@@ -48,7 +48,7 @@ body { background:var(--bg); color:var(--ink); font:15px/1.45 Inter, system-ui, 
 /* на телефоні: карта, моя зупинка, зупинки, погода, радіо */
 @media (max-width:899px) {
   main.page > .panel { display:contents; }
-  .notice { order:1; } .mapwrap { order:2; } .status { order:3; } .mycard { order:4; } .seg { order:5; } .listcard { order:6; } .wxcard { order:7; } .funcard { order:8; } .lostcard { order:9; } .radiocard { order:10; } .note { order:11; }
+  .notice { order:1; } .mapwrap { order:2; } .status { order:3; } .mycard { order:4; } .seg { order:5; } .listcard { order:6; } .wxcard { order:7; } .funcard { order:8; } .gamescard { order:8; } .lostcard { order:9; } .radiocard { order:10; } .note { order:11; }
   main.page #map { height:min(48vh, 420px); min-height:300px; }
 }
 .mapwrap { position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:var(--card); }
@@ -210,6 +210,13 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 .qopts button:disabled { cursor:default; }
 .qexp { margin:0; font-size:13.5px; color:var(--muted); }
 .qprog { font-size:12px; color:var(--muted); }
+.gamescard { padding:0; } .gamescard summary { list-style:none; cursor:pointer; padding:16px; font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; min-height:52px; }
+.gamescard summary::-webkit-details-marker { display:none; } .gamescard summary::after { content:"▾"; margin-left:auto; transition:transform .2s; } .gamescard details[open] summary::after { transform:rotate(180deg); }
+.gamescard summary small { font-weight:600; opacity:.65; font-size:13px; }
+.ggrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 14px 16px; }
+.gtile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; text-decoration:none; font-weight:700; font-size:13.5px; line-height:1.25; padding:14px 8px; min-height:88px; border-radius:12px; background:var(--green-soft); color:var(--green); border:1px solid var(--green); }
+.gtile .gi { font-size:28px; line-height:1; }
+@media (max-width:340px) { .ggrid { grid-template-columns:1fr; } }
 .gamelink { display:block; text-align:center; text-decoration:none; font-weight:700; font-size:15px; padding:12px 14px; border-radius:10px; background:var(--green-soft); color:var(--green); border:1px solid var(--green); }
 
 .ticker { margin-top:12px; background:var(--green); color:#fff; overflow:hidden; white-space:nowrap; font-weight:600; font-size:15px; padding:9px 0; }
@@ -271,18 +278,25 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
       <div><span class="fchip" id="ftag"></span></div>
       <p class="ftext" id="ftext"></p>
       <div class="qbox" id="qbox"></div>
-      <a class="gamelink" href="game.html">🚌 Зіграти в «Автобус-перегони»</a>
-      <a class="gamelink" href="volley.html">🏐 Зіграти у волейбол з «Кунівськими куницями»</a>
-      <a class="gamelink" href="basket.html">🏀 Зіграти в баскетбол з «Бульдозером»</a>
-      <a class="gamelink" href="fizruk.html">🕵️ Квест у 3D «Злий фізрук»</a>
-      <a class="gamelink" href="bob.html">🔦 «Сторож Боб»: нічна зміна в ліцеї (2 поверхи)</a>
-      <a class="gamelink" href="catch.html">🧺 «Фізрук ловить м’ячі»</a>
-      <a class="gamelink" href="goal.html">⚽ «Забий гол Артуровичу» (пенальті 3D)</a>
-      <a class="gamelink" href="hockey.html">🏒 Аерохокей проти Артуровича</a>
-      <a class="gamelink" href="pool.html">🎱 Більярд з Артуровичем</a>
-      <a class="gamelink" href="chess.html">♟️ Шахи з Артуровичем</a>
-      <a class="gamelink" href="pong.html">🏓 Настільний теніс</a>
-      <a class="gamelink" href="#" id="leagueBtn">🏆 Кунівська ліга: рейтинг гравців, монети й магазин</a>
+    </section>
+    <section class="card gamescard" id="games" aria-label="Ігри">
+      <details id="gamesBox">
+        <summary>🎮 Ігри <small id="gcount"></small></summary>
+        <div class="ggrid">
+        <a class="gtile" href="game.html"><span class="gi">🚌</span><span class="gt">Зіграти в «Автобус-перегони»</span></a>
+        <a class="gtile" href="volley.html"><span class="gi">🏐</span><span class="gt">Зіграти у волейбол з «Кунівськими куницями»</span></a>
+        <a class="gtile" href="basket.html"><span class="gi">🏀</span><span class="gt">Зіграти в баскетбол з «Бульдозером»</span></a>
+        <a class="gtile" href="fizruk.html"><span class="gi">🕵️</span><span class="gt">Квест у 3D «Злий фізрук»</span></a>
+        <a class="gtile" href="bob.html"><span class="gi">🔦</span><span class="gt">«Сторож Боб»: нічна зміна в ліцеї (2 поверхи)</span></a>
+        <a class="gtile" href="catch.html"><span class="gi">🧺</span><span class="gt">«Фізрук ловить м’ячі»</span></a>
+        <a class="gtile" href="goal.html"><span class="gi">⚽</span><span class="gt">«Забий гол Артуровичу» (пенальті 3D)</span></a>
+        <a class="gtile" href="hockey.html"><span class="gi">🏒</span><span class="gt">Аерохокей проти Артуровича</span></a>
+        <a class="gtile" href="pool.html"><span class="gi">🎱</span><span class="gt">Більярд з Артуровичем</span></a>
+        <a class="gtile" href="chess.html"><span class="gi">♟️</span><span class="gt">Шахи з Артуровичем</span></a>
+        <a class="gtile" href="pong.html"><span class="gi">🏓</span><span class="gt">Настільний теніс</span></a>
+        <a class="gtile" href="#" id="leagueBtn"><span class="gi">🏆</span><span class="gt">Кунівська ліга: рейтинг гравців, монети й магазин</span></a>
+        </div>
+      </details>
     </section>
     <section class="card lostcard" id="lost" aria-label="Бюро знахідок">
       <h2>Бюро знахідок</h2>
@@ -321,7 +335,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 <script src="track.js"></script>
 <script>window.META_NOPILL = 1;</script>
 <script src="meta.js"></script>
-<script>(function(){var b=document.getElementById("leagueBtn");if(b)b.onclick=function(e){e.preventDefault();META.open("rating");};})();</script>
+<script>(function(){try{var d=document.getElementById("gamesBox"),n=document.querySelectorAll("#games .gtile").length-1;document.getElementById("gcount").textContent="· "+n;if(localStorage.getItem("bus.gamesOpen")==="1")d.open=true;d.addEventListener("toggle",function(){try{localStorage.setItem("bus.gamesOpen",d.open?"1":"0")}catch(e){}});}catch(e){}var b=document.getElementById("leagueBtn");if(b)b.onclick=function(e){e.preventDefault();META.open("rating");};})();</script>
 <script>
 (function () {
   var STOPS = {
