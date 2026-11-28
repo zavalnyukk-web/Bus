@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f2a1a">
+<title>Шахи з Артуровичем</title>
+<style>
+  :root { --y:#ffd23f; --g:#5fb08f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#08140d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:manipulation; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:6px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  .game { position:relative; width:100%; max-width:440px; display:flex; flex-direction:column; gap:6px; flex:1 1 auto; min-height:0; }
+  .bar { display:flex; align-items:center; gap:8px; min-height:52px; background:rgba(255,255,255,.06); border-radius:12px; padding:5px 8px; }
+  .bar canvas { width:50px; height:50px; flex:none; border-radius:10px; background:#1b3a27; }
+  .bar .col { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .nm { font-size:12px; font-weight:700; color:var(--y); display:flex; justify-content:space-between; gap:6px; }
+  .nm i { font-style:normal; color:#cfe9da; font-weight:600; }
+  .bub { background:#fff; color:#1b1b1b; font-size:12.5px; font-weight:600; line-height:1.25; padding:4px 9px; border-radius:10px 10px 10px 3px; min-height:24px; }
+  .cap { min-height:20px; font:16px/1 "Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Apple Symbols",serif; letter-spacing:-1px; display:flex; flex-wrap:wrap; align-items:center; }
+  .cap .w { color:#fff; text-shadow:0 0 2px #000,0 0 1px #000; }
+  .cap .b { color:#1b1512; text-shadow:0 0 2px #fff,0 0 1px rgba(255,255,255,.8); }
+  .cap b { font:700 12px system-ui,sans-serif; color:var(--y); margin-left:6px; letter-spacing:0; }
+  .bw { position:relative; width:min(100%, calc(100vh - 300px)); aspect-ratio:1; align-self:center; min-width:250px; }
+  @supports (height:100dvh) { .bw { width:min(100%, calc(100dvh - 300px)); } }
+  #c { position:absolute; inset:0; width:100%; height:100%; border-radius:8px; display:block; touch-action:manipulation; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .promo { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; gap:6px; padding:10px; background:rgba(15,42,26,.96); border:2px solid var(--y); border-radius:14px; z-index:4; box-shadow:0 6px 24px rgba(0,0,0,.6); }
+  .promo[hidden] { display:none; }
+  .promo button { width:56px; height:56px; font:40px/1 "Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",serif; border-radius:10px; border:0; background:#f0d9b5; color:#fff; -webkit-text-stroke:1.5px #2a1a0a; cursor:pointer; padding:0; }
+  .ml { height:50px; overflow-y:auto; background:rgba(0,0,0,.28); border-radius:10px; padding:5px 9px; font-size:13px; line-height:1.5; color:#dfeee5; touch-action:pan-y; }
+  .ml span { display:inline-block; margin-right:6px; white-space:nowrap; }
+  .ml span.n { color:#8fb6a0; margin-right:2px; }
+  .ml span.cur { color:#1b1500; background:var(--y); border-radius:4px; padding:0 4px; font-weight:700; }
+  .btns { display:flex; gap:6px; }
+  .btns button { flex:1; font:700 12.5px inherit; font-family:inherit; padding:9px 4px; border-radius:10px; border:1.5px solid rgba(255,255,255,.4); background:rgba(10,20,15,.7); color:#fff; cursor:pointer; min-height:40px; }
+  .btns button:disabled { opacity:.4; }
+  .btns button.warn { background:#a8323c; border-color:transparent; }
+  .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; padding:12px; border-radius:14px; background:linear-gradient(rgba(8,20,12,.86),rgba(8,20,12,.94)), url(gym.jpg) center/cover; z-index:6; overflow:auto; }
+  .ov[hidden] { display:none; }
+  .ov img.hero { width:auto; height:84px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:21px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:320px; }
+  .lv { display:grid; grid-template-columns:1fr 1fr; gap:7px; width:100%; max-width:330px; }
+  .lv button, .go { font:inherit; font-weight:700; border:0; border-radius:12px; cursor:pointer; }
+  .lv button { padding:9px 6px; font-size:14px; background:var(--y); color:#2a2200; line-height:1.2; }
+  .lv button small { display:block; font-weight:600; font-size:11px; opacity:.75; margin-top:2px; }
+  .lv button.wide { grid-column:1/-1; background:#5fb08f; color:#04200f; }
+  .lv button.ghost { background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.45); }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="lvlname">Шахи з Артуровичем</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="game" id="game">
+  <div class="bar" id="obar"><canvas id="face" width="100" height="100"></canvas>
+    <div class="col"><div class="nm"><span>Артурович (чорні)</span><i id="olv"></i></div><div class="bub" id="bub">Привіт!</div><div class="cap" id="ocap"></div></div></div>
+  <div class="bw" id="bw"><canvas id="c" aria-label="Шахова дошка. Ти граєш білими."></canvas><div class="promo" id="promo" hidden></div></div>
+  <div class="bar" id="pbar"><div class="col"><div class="nm"><span>Ти (білі)</span><i id="stat">Твій хід</i></div><div class="cap" id="pcap"></div></div></div>
+  <div class="ml" id="ml" aria-label="Список ходів"></div>
+  <div class="btns"><button id="bUndo" type="button">↩ Відмінити хід</button><button id="bRes" type="button">🏳 Здатися</button><button id="bNew" type="button">Нова гра</button></div>
+  <div class="ov" id="ov">
+    <img id="oimg" class="hero" src="art-head-wave.png" alt="Артурович">
+    <h1 id="h">Шахи з Артуровичем</h1>
+    <p id="txt">Ти граєш білими, Артурович чорними. Повні правила: рокіровка, взяття на проході, перетворення пішака. Обери рівень:</p>
+    <div class="lv" id="lv"></div>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+function Engine() {
+  var B = new Int8Array(128), side = 1, castle = 0, ep = -1, half = 0, full = 1, hash = 0, ks = [0, 0], sp = 0;
+  var sCap = [], sCas = [], sEp = [], sHalf = [], sMv = [], H = [0];
+  var KN = [33, 31, 18, 14, -14, -18, -31, -33], KG = [1, -1, 16, -16, 17, 15, -17, -15], BD = [17, 15, -17, -15], RD = [1, -1, 16, -16];
+  var CM = new Int8Array(128); for (var i = 0; i < 128; i++) CM[i] = 15;
+  CM[0] = 13; CM[7] = 14; CM[4] = 12; CM[0x70] = 7; CM[0x77] = 11; CM[0x74] = 3;
+  var seed = 12345; function rnd32() { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) | 0; }
+  var ZP = new Int32Array(14 * 128), ZC = new Int32Array(16), ZE = new Int32Array(128), ZS = rnd32();
+  for (i = 0; i < ZP.length; i++) ZP[i] = rnd32(); for (i = 0; i < 16; i++) ZC[i] = rnd32(); for (i = 0; i < 128; i++) ZE[i] = rnd32();
+  var abs = Math.abs;
+  function epKey(e, s) { if (e < 0) return 0; var b = e - 16 * s; return (B[b - 1] === s || B[b + 1] === s) ? ZE[e] : 0; }
+  function calcHash() {
+    var h = 0; for (var s = 0; s < 120; s++) { if (s & 0x88) continue; var p = B[s]; if (p) h ^= ZP[(p + 6) * 128 + s]; }
+    h ^= ZC[castle]; if (side < 0) h ^= ZS; h ^= epKey(ep, side); return h;
+  }
+  function sqName(s) { return "abcdefgh"[s & 7] + ((s >> 4) + 1); }
+  function nameSq(n) { return (n.charCodeAt(0) - 97) + (n.charCodeAt(1) - 49) * 16; }
+  function setFen(fen) {
+    B.fill(0); var p = fen.split(" "), r = 7, f = 0, c;
+    for (var i = 0; i < p[0].length; i++) {
+      c = p[0][i]; if (c === "/") { r--; f = 0; } else if (c >= "1" && c <= "8") f += +c;
+      else { var t = "pnbrqk".indexOf(c.toLowerCase()) + 1; var v = c === c.toLowerCase() ? -t : t; B[r * 16 + f] = v; if (t === 6) ks[v > 0 ? 0 : 1] = r * 16 + f; f++; }
+    }
+    side = p[1] === "b" ? -1 : 1; castle = 0; var cs = p[2] || "-";
+    if (cs.indexOf("K") >= 0) castle |= 1; if (cs.indexOf("Q") >= 0) castle |= 2; if (cs.indexOf("k") >= 0) castle |= 4; if (cs.indexOf("q") >= 0) castle |= 8;
+    ep = p[3] && p[3] !== "-" ? nameSq(p[3]) : -1; half = +p[4] || 0; full = +p[5] || 1; sp = 0; hash = calcHash(); H = [hash];
+  }
+  function fen() {
+    var s = ""; for (var r = 7; r >= 0; r--) { var e = 0; for (var f = 0; f < 8; f++) { var p = B[r * 16 + f]; if (!p) e++; else { if (e) { s += e; e = 0; } var ch = "pnbrqk"[abs(p) - 1]; s += p > 0 ? ch.toUpperCase() : ch; } } if (e) s += e; if (r) s += "/"; }
+    var c = (castle & 1 ? "K" : "") + (castle & 2 ? "Q" : "") + (castle & 4 ? "k" : "") + (castle & 8 ? "q" : "");
+    return s + " " + (side > 0 ? "w" : "b") + " " + (c || "-") + " " + (ep >= 0 ? sqName(ep) : "-") + " " + half + " " + (full + (sp >> 1));
+  }
+  function attacked(sq, s) {
+    var t, p, k, d;
+    if (s > 0) { if (B[sq - 15] === 1 && !((sq - 15) & 0x88)) return true; if (B[sq - 17] === 1 && !((sq - 17) & 0x88)) return true; }
+    else { if (B[sq + 15] === -1 && !((sq + 15) & 0x88)) return true; if (B[sq + 17] === -1 && !((sq + 17) & 0x88)) return true; }
+    var n = 2 * s, kg = 6 * s;
+    for (k = 0; k < 8; k++) { t = sq + KN[k]; if (!(t & 0x88) && B[t] === n) return true; t = sq + KG[k]; if (!(t & 0x88) && B[t] === kg) return true; }
+    var bq = 3 * s, rq = 4 * s, qn = 5 * s;
+    for (k = 0; k < 4; k++) {
+      d = BD[k]; t = sq + d; while (!(t & 0x88)) { p = B[t]; if (p) { if (p === bq || p === qn) return true; break; } t += d; }
+      d = RD[k]; t = sq + d; while (!(t & 0x88)) { p = B[t]; if (p) { if (p === rq || p === qn) return true; break; } t += d; }
+    }
+    return false;
+  }
+  function inCheck() { return attacked(ks[side > 0 ? 0 : 1], -side); }
+  function gen(L, caps) {
+    var s, p, a, t, k, d, q, r, v, m;
+    for (s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      p = B[s]; if (p * side <= 0) continue; a = abs(p);
+      if (a === 1) {
+        var dir = 16 * side, rk = s >> 4, pr = side > 0 ? 6 : 1, st = side > 0 ? 1 : 6;
+        t = s + dir;
+        if (!(t & 0x88) && B[t] === 0) {
+          if (rk === pr) { if (caps) L.push(s | t << 7 | 5 << 14); else { L.push(s | t << 7 | 5 << 14, s | t << 7 | 2 << 14, s | t << 7 | 3 << 14, s | t << 7 | 4 << 14); } }
+          else if (!caps) { L.push(s | t << 7); if (rk === st && B[t + dir] === 0) L.push(s | (t + dir) << 7 | 8 << 17); }
+        }
+        for (k = -1; k <= 1; k += 2) {
+          t = s + dir + k; if (t & 0x88) continue; v = B[t];
+          if (v * side < 0) { if (rk === pr) { L.push(s | t << 7 | 5 << 14 | 1 << 17); if (!caps) L.push(s | t << 7 | 2 << 14 | 1 << 17, s | t << 7 | 3 << 14 | 1 << 17, s | t << 7 | 4 << 14 | 1 << 17); } else L.push(s | t << 7 | 1 << 17); }
+          else if (t === ep && v === 0) L.push(s | t << 7 | 3 << 17);
+        }
+      } else if (a === 2 || a === 6) {
+        var D = a === 2 ? KN : KG;
+        for (k = 0; k < 8; k++) { t = s + D[k]; if (t & 0x88) continue; v = B[t]; if (v === 0) { if (!caps) L.push(s | t << 7); } else if (v * side < 0) L.push(s | t << 7 | 1 << 17); }
+        if (a === 6 && !caps) {
+          if (side > 0 && s === 4) {
+            if ((castle & 1) && !B[5] && !B[6] && B[7] === 4 && !attacked(4, -1) && !attacked(5, -1)) L.push(4 | 6 << 7 | 4 << 17);
+            if ((castle & 2) && !B[3] && !B[2] && !B[1] && B[0] === 4 && !attacked(4, -1) && !attacked(3, -1)) L.push(4 | 2 << 7 | 4 << 17);
+          } else if (side < 0 && s === 0x74) {
+            if ((castle & 4) && !B[0x75] && !B[0x76] && B[0x77] === -4 && !attacked(0x74, 1) && !attacked(0x75, 1)) L.push(0x74 | 0x76 << 7 | 4 << 17);
+            if ((castle & 8) && !B[0x73] && !B[0x72] && !B[0x71] && B[0x70] === -4 && !attacked(0x74, 1) && !attacked(0x73, 1)) L.push(0x74 | 0x72 << 7 | 4 << 17);
+          }
+        }
+      } else {
+        for (k = a === 4 ? 4 : 0; k < (a === 3 ? 4 : 8); k++) {
+          d = k < 4 ? BD[k] : RD[k - 4]; if (a === 4) d = RD[k - 4]; else if (a === 3) d = BD[k];
+          t = s + d;
+          while (!(t & 0x88)) { v = B[t]; if (v === 0) { if (!caps) L.push(s | t << 7); } else { if (v * side < 0) L.push(s | t << 7 | 1 << 17); break; } t += d; }
+        }
+      }
+    }
+  }
+  // bishops: k 0..3 BD; rooks: k 4..7 RD; queen: k 0..7. handled above (a===5 uses 0..8 with k<4?BD:RD)
+  function make(m) {
+    var f = m & 127, t = (m >> 7) & 127, pr = (m >> 14) & 7, fl = m >> 17, p = B[f], cap = B[t], h = hash, s = side;
+    sMv[sp] = m; sCas[sp] = castle; sEp[sp] = ep; sHalf[sp] = half;
+    h ^= epKey(ep, s) ^ ZC[castle];
+    if (fl & 2) { var cs = t - 16 * s; cap = B[cs]; B[cs] = 0; h ^= ZP[(cap + 6) * 128 + cs]; }
+    else if (cap) h ^= ZP[(cap + 6) * 128 + t];
+    sCap[sp] = cap;
+    var np = pr ? pr * s : p;
+    h ^= ZP[(p + 6) * 128 + f] ^ ZP[(np + 6) * 128 + t]; B[f] = 0; B[t] = np;
+    if (abs(p) === 6) {
+      ks[s > 0 ? 0 : 1] = t;
+      if (fl & 4) { var rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1, rk = 4 * s; B[rf] = 0; B[rt] = rk; h ^= ZP[(rk + 6) * 128 + rf] ^ ZP[(rk + 6) * 128 + rt]; }
+    }
+    castle &= CM[f] & CM[t]; h ^= ZC[castle];
+    ep = (fl & 8) ? (f + t) >> 1 : -1;
+    half = (abs(p) === 1 || cap) ? 0 : half + 1;
+    side = -s; h ^= ZS; h ^= epKey(ep, side);
+    hash = h; sp++; H[sp] = h;
+  }
+  function unmake() {
+    sp--; side = -side; var m = sMv[sp], f = m & 127, t = (m >> 7) & 127, pr = (m >> 14) & 7, fl = m >> 17, cap = sCap[sp], s = side;
+    var p = pr ? s : B[t];
+    B[f] = p;
+    if (fl & 2) { B[t] = 0; B[t - 16 * s] = cap; } else B[t] = cap;
+    if (abs(p) === 6) { ks[s > 0 ? 0 : 1] = f; if (fl & 4) { var rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1; B[rf] = 4 * s; B[rt] = 0; } }
+    castle = sCas[sp]; ep = sEp[sp]; half = sHalf[sp]; hash = H[sp]; H.length = sp + 1;
+  }
+  function legal() {
+    var L = [], R = [], mover = side; gen(L, false);
+    for (var i = 0; i < L.length; i++) { make(L[i]); if (!attacked(ks[mover > 0 ? 0 : 1], -mover)) R.push(L[i]); unmake(); }
+    return R;
+  }
+  function perft(d) {
+    var L = [], n = 0, mover = side; gen(L, false);
+    for (var i = 0; i < L.length; i++) { make(L[i]); if (!attacked(ks[mover > 0 ? 0 : 1], -mover)) n += d > 1 ? perft(d - 1) : 1; unmake(); }
+    return n;
+  }
+  function insufficient() {
+    var minors = 0, bsq = [0, 0], any = 0;
+    for (var s = 0; s < 120; s++) {
+      if (s & 0x88) continue; var a = abs(B[s]); if (!a || a === 6) continue;
+      if (a === 1 || a === 4 || a === 5) return false;
+      minors++; if (a === 3) bsq[((s >> 4) + (s & 7)) & 1]++; else any = 1;
+    }
+    if (minors <= 1) return true;
+    return !any && (bsq[0] === 0 || bsq[1] === 0);
+  }
+  function reps() { var n = 1; for (var i = sp - 2; i >= 0 && i >= sp - half; i -= 2) if (H[i] === hash) n++; return n; }
+  function status() {
+    var L = legal(), chk = inCheck();
+    if (!L.length) return { over: true, code: chk ? "mate" : "stalemate", check: chk, n: 0, winner: chk ? -side : 0 };
+    if (insufficient()) return { over: true, code: "insuf", check: chk, n: L.length, winner: 0 };
+    if (half >= 100) return { over: true, code: "50", check: chk, n: L.length, winner: 0 };
+    if (reps() >= 3) return { over: true, code: "rep", check: chk, n: L.length, winner: 0 };
+    return { over: false, code: "", check: chk, n: L.length, winner: 0 };
+  }
+  function findMove(f, t, promo) {
+    var L = legal(), pr = promo ? "  nbrq".indexOf(promo.toLowerCase()) : 0;
+    for (var i = 0; i < L.length; i++) { var m = L[i]; if ((m & 127) === f && ((m >> 7) & 127) === t) { var mp = (m >> 14) & 7; if (!mp || mp === (pr > 0 ? pr : 5)) return m; } }
+    return 0;
+  }
+  // SAN for a legal move in the current position (without +/#)
+  function san(m, L) {
+    var f = m & 127, t = (m >> 7) & 127, pr = (m >> 14) & 7, fl = m >> 17, a = abs(B[f]), s;
+    if (fl & 4) return t > f ? "O-O" : "O-O-O";
+    s = "";
+    if (a !== 1) {
+      s = "NBRQK"[a - 2]; L = L || legal(); var sf = false, sr = false, o = false;
+      for (var i = 0; i < L.length; i++) { var x = L[i], xf = x & 127; if (xf !== f && ((x >> 7) & 127) === t && abs(B[xf]) === a) { o = true; if ((xf & 7) === (f & 7)) sf = true; if ((xf >> 4) === (f >> 4)) sr = true; } }
+      if (o) { if (!sf) s += "abcdefgh"[f & 7]; else if (!sr) s += (f >> 4) + 1; else s += sqName(f); }
+    } else if (fl & 1) s = "abcdefgh"[f & 7];
+    if (fl & 1) s += "x"; s += sqName(t); if (pr) s += "=" + "NBRQ"[pr - 2];
+    return s;
+  }
+  // ---------- evaluation ----------
+  var VAL = [0, 100, 320, 330, 500, 900, 0];
+  var PST = [null,
+    [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+    [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]];
+  var KEG = [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50];
+  var noiseMask = 0;
+  function evaluate() {
+    var sc = 0, npm = 0, wb = 0, bb = 0, s, p, a, idx, wk = -1, bk = -1;
+    for (s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; } p = B[s]; if (!p) continue; a = abs(p);
+      if (a === 6) { if (p > 0) wk = s; else bk = s; continue; }
+      if (a > 1) npm += VAL[a];
+      if (p > 0) { idx = (7 - (s >> 4)) * 8 + (s & 7); sc += VAL[a] + PST[a][idx]; if (a === 3) wb++; }
+      else { idx = (s >> 4) * 8 + (s & 7); sc -= VAL[a] + PST[a][idx]; if (a === 3) bb++; }
+    }
+    var eg = npm <= 2600;
+    sc += (eg ? KEG[(7 - (wk >> 4)) * 8 + (wk & 7)] - KEG[(bk >> 4) * 8 + (bk & 7)] : PST[6][(7 - (wk >> 4)) * 8 + (wk & 7)] - PST[6][(bk >> 4) * 8 + (bk & 7)]);
+    if (wb > 1) sc += 30; if (bb > 1) sc -= 30;
+    if (noiseMask) sc += (((hash >>> 7) ^ (hash >>> 19)) & noiseMask) - (noiseMask >> 1);
+    return side > 0 ? sc + 8 : -sc + 8;
+  }
+  // ---------- search ----------
+  var MATE = 30000, INF = 32000, TB = 1 << 16, tk = new Int32Array(TB), td = new Int8Array(TB), ts = new Int16Array(TB), tf = new Int8Array(TB), tm = new Int32Array(TB);
+  var nodes = 0, stop = false, deadline = 0, killers = [], maxNodes = 0;
+  var now = (typeof performance !== "undefined" && performance.now) ? function () { return performance.now(); } : Date.now;
+  function order(L, ttm, ply) {
+    var sc = new Array(L.length), i, m, v;
+    for (i = 0; i < L.length; i++) {
+      m = L[i]; v = 0;
+      if (m === ttm) v = 1e7;
+      else if ((m >> 17) & 1) v = 1e6 + abs(B[(m >> 7) & 127] || 1) * 16 - abs(B[m & 127]) + (((m >> 14) & 7) === 5 ? 500 : 0);
+      else if ((m >> 14) & 7) v = 9e5 + ((m >> 14) & 7);
+      else if (killers[ply] && (killers[ply][0] === m)) v = 8e5; else if (killers[ply] && killers[ply][1] === m) v = 7e5;
+      sc[i] = v;
+    }
+    return sc;
+  }
+  function pick(L, sc, i) { var b = i, k; for (k = i + 1; k < L.length; k++) if (sc[k] > sc[b]) b = k; if (b !== i) { var t = L[i]; L[i] = L[b]; L[b] = t; t = sc[i]; sc[i] = sc[b]; sc[b] = t; } }
+  function qs(alpha, beta, ply) {
+    nodes++; if ((nodes & 2047) === 0 && (now() > deadline || (maxNodes && nodes > maxNodes))) stop = true; if (stop) return 0;
+    var sc0 = evaluate(); if (ply > 60 || sc0 >= beta) return sc0; if (sc0 > alpha) alpha = sc0;
+    var L = []; gen(L, true); var sc = order(L, 0, 99), mover = side;
+    for (var i = 0; i < L.length; i++) {
+      pick(L, sc, i); make(L[i]);
+      if (attacked(ks[mover > 0 ? 0 : 1], -mover)) { unmake(); continue; }
+      var v = -qs(-beta, -alpha, ply + 1); unmake(); if (stop) return 0;
+      if (v >= beta) return v; if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function search(depth, alpha, beta, ply) {
+    nodes++; if ((nodes & 2047) === 0 && (now() > deadline || (maxNodes && nodes > maxNodes))) stop = true; if (stop) return 0;
+    if (half >= 100) return 0;
+    for (var r = sp - 2; r >= 0 && r >= sp - half; r -= 2) if (H[r] === hash) return 0;
+    var mover = side, chk = attacked(ks[mover > 0 ? 0 : 1], -mover);
+    if (chk && ply < 40) depth++;
+    if (depth <= 0) return qs(alpha, beta, ply);
+    var slot = hash & (TB - 1), ttm = 0, a0 = alpha;
+    if (tk[slot] === hash) {
+      ttm = tm[slot];
+      if (td[slot] >= depth) {
+        var v0 = ts[slot]; if (v0 > MATE - 100) v0 -= ply; else if (v0 < -MATE + 100) v0 += ply;
+        var fg = tf[slot]; if (fg === 0 || (fg === 1 && v0 >= beta) || (fg === 2 && v0 <= alpha)) return v0;
+      }
+    }
+    var L = []; gen(L, false); var sc = order(L, ttm, ply), best = -INF, bm = 0, legalN = 0;
+    for (var i = 0; i < L.length; i++) {
+      pick(L, sc, i); var m = L[i]; make(m);
+      if (attacked(ks[mover > 0 ? 0 : 1], -mover)) { unmake(); continue; }
+      legalN++;
+      var v = -search(depth - 1, -beta, -alpha, ply + 1); unmake(); if (stop) return 0;
+      if (v > best) { best = v; bm = m; if (v > alpha) { alpha = v; if (v >= beta) { if (!((m >> 17) & 1) && !((m >> 14) & 7)) { var k = killers[ply] || (killers[ply] = [0, 0]); if (k[0] !== m) { k[1] = k[0]; k[0] = m; } } break; } } }
+    }
+    if (!legalN) return chk ? -MATE + ply : 0;
+    var sv = best; if (sv > MATE - 100) sv += ply; else if (sv < -MATE + 100) sv -= ply;
+    tk[slot] = hash; td[slot] = depth; ts[slot] = sv; tm[slot] = bm; tf[slot] = best >= beta ? 1 : (best > a0 ? 0 : 2);
+    return best;
+  }
+  function think(o) {
+    var L = legal(), t0 = now(); nodes = 0; stop = false; killers = []; noiseMask = o.tie || 0;
+    deadline = t0 + (o.time || 1000); maxNodes = o.maxNodes || 0;
+    if (!L.length) return { move: 0 };
+    if (L.length === 1) return { move: L[0], score: 0, depth: 0, nodes: 0, ms: 0 };
+    var i, m, v, mover = side, best = 0, bs;
+    if (o.mode === "random") {
+      var caps = L.filter(function (x) { return (x >> 17) & 1; });
+      best = (caps.length && Math.random() < 0.35) ? caps[Math.floor(Math.random() * caps.length)] : L[Math.floor(Math.random() * L.length)];
+      return { move: best, score: 0, depth: 0, nodes: 0, ms: now() - t0 };
+    }
+    if (o.mode === "scored") {
+      bs = -1e9; deadline = t0 + 4000;
+      for (i = 0; i < L.length; i++) {
+        m = L[i]; make(m); v = -search(o.depth - 1, -INF, INF, 1); unmake();
+        if (stop) { v = 0; }
+        v += (Math.random() * 2 - 1) * o.noise; if (v > bs) { bs = v; best = m; }
+      }
+      return { move: best, score: bs, depth: o.depth, nodes: nodes, ms: now() - t0 };
+    }
+    var sc = order(L, 0, 0), done = 0, d, bsc = 0, rd = 0;
+    for (i = 0; i < L.length; i++) pick(L, sc, i);
+    best = L[0];
+    for (d = 1; d <= o.depth; d++) {
+      var alpha = -INF, cb = 0, cs = -INF, sv = []; 
+      for (i = 0; i < L.length; i++) {
+        m = L[i]; make(m); v = -search(d - 1, -INF, -alpha, 1); unmake(); if (stop) break;
+        sv[i] = v; if (v > cs) { cs = v; cb = m; if (v > alpha) alpha = v; }
+      }
+      if (stop) { if (cb && cs > -INF && i > 0 && cb === L[0]) { /* pv finished, keep */ } break; }
+      best = cb; bsc = cs; rd = d;
+      // reorder: best first, rest by score
+      var idx = []; for (i = 0; i < L.length; i++) idx.push(i); idx.sort(function (a, b) { return (sv[b] === undefined ? -INF : sv[b]) - (sv[a] === undefined ? -INF : sv[a]); });
+      L = idx.map(function (x) { return L[x]; });
+      if (Math.abs(bsc) > MATE - 100) break;
+      if (now() - t0 > (o.time || 1000) * 0.45 && d >= 3) break;
+    }
+    return { move: best, score: bsc, depth: rd, nodes: nodes, ms: Math.round(now() - t0) };
+  }
+  return {
+    setFen: setFen, fen: fen, legal: legal, make: make, unmake: unmake, perft: perft, status: status, inCheck: inCheck, findMove: findMove, san: san, think: think,
+    get side() { return side; }, get ply() { return sp; }, get half() { return half; }, get hash() { return hash; }, board: B, sqName: sqName, nameSq: nameSq, capOf: function (m) { return sp ? 0 : 0; }
+  };
+}
+
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  var E = Engine(), E2 = null;
+  var LVN = [
+    ["Розминка", "ходить майже навмання"], ["Новачок", "думає на хід уперед"], ["Любитель", "бачить тактику на 2 ходи"],
+    ["Розряд", "рахує на 3 ходи"], ["Майстер", "думає на 4 ходи й далі"], ["Артурович-гросмейстер", "найсильніший, без помилок"]
+  ];
+  function opts(l) {
+    var P = DIFF.pick.bind(DIFF);
+    switch (l) {
+      case 0: return { mode: "random" };
+      case 1: return { mode: "scored", depth: 1, noise: P(100, 65, 40) };
+      case 2: return { mode: "scored", depth: 2, noise: P(45, 25, 10) };
+      case 3: return { mode: "id", depth: 3, time: P(700, 1000, 1100), tie: 7 };
+      case 4: return { mode: "id", depth: P(3, 4, 6), time: 1200, tie: 7 };
+      default: return { mode: "id", depth: 14, time: P(900, 1400, 1500) };
+    }
+  }
+  var best = [0, 0, 0, 0, 0, 0];
+  try { var bb = JSON.parse(localStorage.getItem("bus.chess.best") || "[]"); if (bb && bb.length) best = bb; } catch (e) {} while (best.length < 6) best.push(0);
+
+  var lvl = 0, plies = [], startFen = START, over = false, thinking = false, tok = 0, last = null, sel = null, targets = [], anim = null, started = false, promoPend = null, ended = false, noAI = false, resumeOK = true, lastR = null, resSt = null;
+  var cv = $("c"), g = cv.getContext("2d"), S = 320, dpr = 1;
+  var GL = "♟♞♝♜♛♚", VS = "︎", FONT = '"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Apple Symbols",serif';
+  var MV = [0, 1, 3, 3, 5, 9, 0];
+
+  // ---------- worker ----------
+  var worker = null, pending = null;
+  function mkWorker() {
+    try {
+      var src = Engine.toString() + ";var E=Engine();onmessage=function(e){var d=e.data;try{E.setFen(d.fen);for(var i=0;i<d.moves.length;i++)E.make(d.moves[i]);postMessage({id:d.id,r:E.think(d.opts)});}catch(x){postMessage({id:d.id,err:String(x)});}};";
+      var w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+      w.onmessage = function (e) { var d = e.data; if (pending && d.id === pending.id) { var p = pending; pending = null; if (d.err) syncThink(p); else p.cb(d.r); } };
+      w.onerror = function () { worker = null; if (pending) { var p = pending; pending = null; syncThink(p); } };
+      worker = w;
+    } catch (e) { worker = null; }
+  }
+  mkWorker();
+  function syncThink(p) { setTimeout(function () { if (p.id !== tok) return; var r; try { r = E.think(p.opts); } catch (e) { r = { move: 0 }; } p.cb(r); }, 40); }
+  function think(cb) {
+    var p = { id: ++tok, opts: opts(lvl), cb: cb }; pending = p;
+    if (worker) { try { worker.postMessage({ id: p.id, fen: startFen, moves: plies.map(function (x) { return x.m; }), opts: p.opts }); } catch (e) { pending = null; syncThink(p); } }
+    else { pending = null; syncThink(p); }
+  }
+  function cancelThink() { tok++; pending = null; if (worker && thinking) { try { worker.terminate(); } catch (e) {} worker = null; mkWorker(); } thinking = false; }
+
+  // ---------- face ----------
+  var mood = "n", moodT = 0, fc = $("face"), fg = fc.getContext("2d");
+  function drawFace() {
+    var c = fg; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 50, 50);
+    var bg = c.createLinearGradient(0, 0, 0, 50); bg.addColorStop(0, "#2a5a3b"); bg.addColorStop(1, "#173524"); c.fillStyle = bg; c.fillRect(0, 0, 50, 50);
+    // shoulders
+    c.fillStyle = "#2f6fd1"; c.beginPath(); c.ellipse(25, 55, 22, 12, 0, 0, 7); c.fill();
+    // ears
+    c.fillStyle = "#e0a07a"; c.beginPath(); c.ellipse(8.5, 22, 2.8, 4.2, 0, 0, 7); c.ellipse(41.5, 22, 2.8, 4.2, 0, 0, 7); c.fill();
+    // head
+    var hg = c.createRadialGradient(20, 11, 2, 25, 22, 20); hg.addColorStop(0, "#ffe6cc"); hg.addColorStop(.6, "#f3b890"); hg.addColorStop(1, "#d98f66");
+    c.fillStyle = hg; c.beginPath(); c.ellipse(25, 22, 16.5, 18, 0, 0, 7); c.fill(); c.strokeStyle = "rgba(90,45,20,.5)"; c.lineWidth = .8; c.stroke();
+    // shine on bald head
+    c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(19, 8.5, 4.2, 1.8, -.5, 0, 7); c.fill();
+    // beard
+    var bgr = c.createLinearGradient(0, 24, 0, 46); bgr.addColorStop(0, "#e8692c"); bgr.addColorStop(1, "#9a3a10");
+    c.fillStyle = bgr; c.beginPath(); c.moveTo(9, 23); c.bezierCurveTo(8, 46, 42, 46, 41, 23); c.bezierCurveTo(37, 27, 33, 29, 25, 29); c.bezierCurveTo(17, 29, 13, 27, 9, 23); c.fill();
+    // moustache
+    c.beginPath(); c.moveTo(25, 27); c.bezierCurveTo(21, 24, 15, 26, 14, 29); c.bezierCurveTo(19, 29, 22, 30, 25, 28.5); c.bezierCurveTo(28, 30, 31, 29, 36, 29); c.bezierCurveTo(35, 26, 29, 24, 25, 27); c.fillStyle = "#f07a35"; c.fill();
+    var sh = mood === "s", hp = mood === "h", th = mood === "t";
+    // eyes
+    var ey = 18, ex = [18.5, 31.5];
+    ex.forEach(function (x, i) {
+      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x, ey, sh ? 3.6 : 3, sh ? 3.8 : (hp ? 1.9 : 2.8), 0, 0, 7); c.fill(); c.strokeStyle = "rgba(60,30,10,.7)"; c.lineWidth = .6; c.stroke();
+      c.fillStyle = "#2a1608"; c.beginPath(); c.arc(x + (th ? (i ? 1 : 1.1) : 0), ey + (th ? -1 : 0.2), sh ? 1.3 : 1.55, 0, 7); c.fill();
+    });
+    // brows
+    c.strokeStyle = "#a8441a"; c.lineWidth = 1.8; c.lineCap = "round";
+    c.beginPath();
+    if (sh) { c.moveTo(14.5, 11.5); c.lineTo(21, 10.5); c.moveTo(35.5, 11.5); c.lineTo(29, 10.5); }
+    else if (th) { c.moveTo(14.5, 14.5); c.lineTo(21.5, 13); c.moveTo(35.5, 11.5); c.lineTo(28.5, 13.5); }
+    else if (hp) { c.moveTo(14.5, 13); c.quadraticCurveTo(18.5, 10.5, 22, 13); c.moveTo(35.5, 13); c.quadraticCurveTo(31.5, 10.5, 28, 13); }
+    else { c.moveTo(14.5, 13.5); c.lineTo(22, 12.5); c.moveTo(35.5, 13.5); c.lineTo(28, 12.5); }
+    c.stroke();
+    // nose
+    c.fillStyle = "#e39a72"; c.beginPath(); c.ellipse(25, 23.5, 2.4, 2, 0, 0, 7); c.fill();
+    // mouth
+    if (sh) { c.fillStyle = "#4a0f10"; c.beginPath(); c.ellipse(25, 34, 3.2, 4, 0, 0, 7); c.fill(); }
+    else if (hp) { c.fillStyle = "#4a0f10"; c.beginPath(); c.moveTo(19, 31.5); c.quadraticCurveTo(25, 42, 31, 31.5); c.quadraticCurveTo(25, 32.5, 19, 31.5); c.fill(); c.fillStyle = "#fff"; c.fillRect(21.5, 31.8, 7, 1.8); }
+    else { c.strokeStyle = "#4a0f10"; c.lineWidth = 1.5; c.beginPath(); if (th) { c.moveTo(21.5, 34); c.quadraticCurveTo(26, 32.5, 29.5, 34.5); } else { c.moveTo(21.5, 33.5); c.quadraticCurveTo(25, 35.5, 28.5, 33.5); } c.stroke(); }
+    if (th) { c.fillStyle = "rgba(255,255,255,.85)"; for (var k = 0; k < 3; k++) { c.beginPath(); c.arc(40 + k * 3.2 - 3, 6 + (k === 1 ? -1 : 0), 1.2, 0, 7); c.fill(); } }
+  }
+  function setMood(m, ms) { mood = m; drawFace(); clearTimeout(moodT); if (ms) moodT = setTimeout(function () { mood = thinking ? "t" : "n"; drawFace(); }, ms); }
+  var SP = {
+    start: ["Ну що, зіграємо? Білі ходять першими!", "Сідай, суперник. Я вже розставив фігури!", "Шахи це як фізкультура для мозку. Починаймо!"],
+    capP: ["Ой! Це була моя фігура!", "Ай-ай-ай, мій кінь... чи що там було!", "Гм, ти мене зачепив!"],
+    capA: ["Ха-ха, дякую за фігурку!", "Смачненько!", "Це я заберу собі."],
+    chkP: ["Шах?! Та я ж хотів інакше...", "Ого, мій король у небезпеці!", "Ай! Шах! Зараз викручуся."],
+    chkA: ["Шах! Бережи короля!", "Шах! Рухайся, а то буде гірше.", "Шах-шах-шах!"],
+    castle: ["Рокіровка, класика!", "Король ховається у замок."],
+    promo: ["Пішак став ферзем!", "Новий ферзь! Тепер буде цікаво."],
+    think: ["Хм, думаю...", "Зараз-зараз...", "Так-так-так...", "Почекай, рахую..."],
+    your: ["Твій хід.", "Ходи вже!", "Ну, що придумаєш?"],
+    win: ["Мат! Ти переміг, вітаю!", "Не може бути! Ти мене обіграв!"],
+    loss: ["Мат! Ха-ха, Артурович виграв!", "Шах і мат! Ще партійку?"],
+    draw: ["Нічия. Чесно поділили.", "Ну, нічия теж результат."],
+    res: ["Здаєшся? Ну, буває."]
+  };
+  function say(k, m, ms) { var a = SP[k]; $("bub").textContent = a[Math.floor(Math.random() * a.length)]; if (m) setMood(m, ms || 2200); }
+
+  // ---------- helpers ----------
+  function pieceAt(s) { return E.board[s]; }
+  function mat(side) { var t = 0; for (var s = 0; s < 120; s++) { if (s & 0x88) continue; var p = E.board[s]; if (p * side > 0) t += MV[Math.abs(p)]; } return t; }
+  function capHtml(sideCaptured) { // pieces of colour sideCaptured that were captured
+    var arr = []; plies.forEach(function (x) { if (x.cap && x.cap * sideCaptured > 0) arr.push(Math.abs(x.cap)); });
+    arr.sort(function (a, b) { return MV[b] - MV[a]; });
+    return arr.map(function (a) { return '<span class="' + (sideCaptured > 0 ? "w" : "b") + '">' + GL[a === 1 ? 0 : a === 2 ? 1 : a === 3 ? 2 : a === 4 ? 3 : 4] + VS + "</span>"; }).join("");
+  }
+  function updateInfo() {
+    var d = mat(1) - mat(-1);
+    $("pcap").innerHTML = capHtml(-1) + (d > 0 ? "<b>+" + d + "</b>" : ""); $("ocap").innerHTML = capHtml(1) + (d < 0 ? "<b>+" + (-d) + "</b>" : "");
+    var ml = $("ml"), h = "";
+    var st0 = startFen.split(" "), w0 = st0[1] === "b" ? 1 : 0, off = (+st0[5] || 1);
+    plies.forEach(function (x, i) {
+      var idx = i + w0, wm = idx % 2 === 0, no = off + (idx >> 1);
+      if (wm) h += '<span class="n">' + no + ".</span>"; else if (i === 0) h += '<span class="n">' + no + "...</span>";
+      h += "<span" + (i === plies.length - 1 ? ' class="cur"' : "") + ">" + x.s + "</span>";
+    });
+    ml.innerHTML = h || '<span class="n">Ходи з’являться тут</span>'; ml.scrollTop = ml.scrollHeight;
+    $("bUndo").disabled = over || !plies.length;
+  }
+  function setStat(t) { $("stat").textContent = t; }
+
+  // ---------- drawing ----------
+  function resize() {
+    var r = cv.getBoundingClientRect(); S = Math.max(100, r.width); dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); draw();
+  }
+  function glyph(p, cx, cy, sq, a) {
+    var sz = sq * 0.84, a0 = Math.abs(p), white = p > 0;
+    g.font = sz + "px " + FONT; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round";
+    var txt = GL[a0 - 1] + VS, y = cy + sz * 0.3;
+    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = sq * 0.1; g.shadowOffsetY = sq * 0.045;
+    g.lineWidth = sq * (white ? 0.075 : 0.05); g.strokeStyle = white ? "#2b1a0c" : "#f1e4c4"; g.strokeText(txt, cx, y); g.restore();
+    g.fillStyle = white ? "#fffbef" : "#1d1815"; g.fillText(txt, cx, y);
+    if (!white) { g.lineWidth = sq * 0.012; g.strokeStyle = "rgba(255,255,255,.25)"; g.strokeText(txt, cx, y); }
+  }
+  function xy(s) { return { x: (s & 7), y: 7 - (s >> 4) }; }
+  function draw() {
+    var sq = S / 8, i, j, s;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S);
+    var chkSq = -1; if (resSt && resSt.check || (!over && E.inCheck())) chkSq = ksq(E.side);
+    for (j = 0; j < 8; j++) for (i = 0; i < 8; i++) {
+      var light = (i + j) % 2 === 0; g.fillStyle = light ? "#f0d9b5" : "#b58863"; g.fillRect(i * sq, j * sq, sq + .5, sq + .5);
+      s = (7 - j) * 16 + i;
+      if (last && (s === last.f || s === last.t)) { g.fillStyle = "rgba(255,214,60,.5)"; g.fillRect(i * sq, j * sq, sq + .5, sq + .5); }
+      if (sel === s) { g.fillStyle = "rgba(70,200,120,.55)"; g.fillRect(i * sq, j * sq, sq + .5, sq + .5); }
+      if (s === chkSq) { var rg = g.createRadialGradient((i + .5) * sq, (j + .5) * sq, sq * .08, (i + .5) * sq, (j + .5) * sq, sq * .62); rg.addColorStop(0, "rgba(255,40,40,.95)"); rg.addColorStop(1, "rgba(255,40,40,0)"); g.fillStyle = rg; g.fillRect(i * sq, j * sq, sq, sq); }
+      g.font = "700 " + Math.max(9, sq * 0.2) + "px system-ui,sans-serif"; g.textBaseline = "alphabetic"; g.fillStyle = light ? "#b58863" : "#f0d9b5";
+      if (i === 0) { g.textAlign = "left"; g.fillText(String(8 - j), i * sq + sq * 0.05, j * sq + sq * 0.23); }
+      if (j === 7) { g.textAlign = "right"; g.fillText("abcdefgh"[i], (i + 1) * sq - sq * 0.05, (j + 1) * sq - sq * 0.06); }
+    }
+    var hide = anim ? anim.hide : null;
+    for (s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; } var p = E.board[s]; if (!p || (hide && hide.indexOf(s) >= 0)) continue;
+      var q = xy(s); glyph(p, (q.x + .5) * sq, (q.y + .5) * sq, sq, p);
+    }
+    for (i = 0; i < targets.length; i++) {
+      var tq = xy(targets[i].t), cx = (tq.x + .5) * sq, cy = (tq.y + .5) * sq;
+      if (targets[i].cap) { g.strokeStyle = "rgba(200,40,40,.85)"; g.lineWidth = sq * 0.09; g.beginPath(); g.arc(cx, cy, sq * 0.43, 0, 7); g.stroke(); }
+      else { g.fillStyle = "rgba(30,90,50,.55)"; g.beginPath(); g.arc(cx, cy, sq * 0.15, 0, 7); g.fill(); }
+    }
+    if (anim) { var k = Math.min(1, (performance.now() - anim.t0) / anim.dur); k = k * k * (3 - 2 * k);
+      anim.mv.forEach(function (a) { var A = xy(a.f), Bq = xy(a.t); glyph(a.p, (A.x + (Bq.x - A.x) * k + .5) * sq, (A.y + (Bq.y - A.y) * k + .5) * sq, sq, a.p); }); }
+  }
+  function ksq(side) { for (var s = 0; s < 120; s++) { if (!(s & 0x88) && E.board[s] === 6 * side) return s; } return -1; }
+  function runAnim() { if (!anim) return; draw(); if (performance.now() - anim.t0 >= anim.dur) { var cb = anim.done; anim = null; draw(); cb && cb(); } else requestAnimationFrame(runAnim); }
+
+  // ---------- game core ----------
+  function snd(kind) {
+    try {
+      if (kind === "cap") { SFXLIB.noise(0.08, 0.3, 1500); SFXLIB.tone(180, 0.1, "triangle", 0.3, 0, 90); }
+      else if (kind === "chk") { SFXLIB.tone(660, 0.1, "square", 0.12); SFXLIB.tone(880, 0.14, "square", 0.12, 0.1); }
+      else if (kind === "ai") { SFXLIB.tone(260, 0.06, "triangle", 0.22, 0, 200); }
+      else SFXLIB.tone(340, 0.06, "triangle", 0.25, 0, 240);
+    } catch (e) {}
+  }
+  var AIC = 0; // not used
+  function play(m, fast, mover) {
+    var L = E.legal(); if (L.indexOf(m) < 0) return false;
+    var f = m & 127, t = (m >> 7) & 127, fl = m >> 17, mv = E.side, piece = E.board[f], capv = (fl & 2) ? -mv : E.board[t], sn = E.san(m, L);
+    var promo = (m >> 14) & 7;
+    E.make(m);
+    var st = E.status(); sn += st.code === "mate" ? "#" : st.check ? "+" : "";
+    plies.push({ m: m, s: sn, cap: capv });
+    last = { f: f, t: t }; sel = null; targets = []; resSt = st;
+    var mvs = [{ f: f, t: t, p: E.board[t] }], hide = [t];
+    if (fl & 4) { var rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1; mvs.push({ f: rf, t: rt, p: E.board[rt] }); hide.push(rt); }
+    snd(st.check ? "chk" : capv ? "cap" : mv < 0 ? "ai" : "mv");
+    if (!fast) { anim = { mv: mvs, hide: hide, t0: performance.now(), dur: 220, done: null }; requestAnimationFrame(runAnim); }
+    updateInfo(); draw();
+    // reactions
+    var human = mv > 0;
+    if (!st.over) {
+      if (st.check) say(human ? "chkP" : "chkA", human ? "s" : "h");
+      else if (fl & 4) say("castle", "h", 1800);
+      else if (promo) say("promo", human ? "s" : "h");
+      else if (capv) say(human ? "capP" : "capA", human ? "s" : "h");
+    }
+    save();
+    if (st.over) { finish(st); return true; }
+    if (E.side < 0 && !noAI) aiTurn(); else { setStat(st.check ? "Шах! Твій хід" : "Твій хід"); }
+    return true;
+  }
+  function aiTurn() {
+    thinking = true; setStat("Артурович думає..."); setMood("t"); if (Math.random() < 0.5) say("think");
+    var t0 = performance.now(), my = tok + 1;
+    think(function (r) {
+      if (!thinking || over) return;
+      var m = r.move, L = E.legal();
+      if (L.indexOf(m) < 0) m = L[Math.floor(Math.random() * L.length)];
+      if (((m >> 14) & 7) && ((m >> 14) & 7) !== 5 && lvl < 2 && Math.random() < 0.85) { var q = (m & ~(7 << 14)) | (5 << 14); if (L.indexOf(q) >= 0) m = q; }
+      var wait = Math.max(0, 450 - (performance.now() - t0));
+      (function go() { if (!thinking || over) return; if (anim) return setTimeout(go, 60); thinking = false; setMood("n"); play(m, false); })();
+      void wait;
+    });
+  }
+  function tap(s) {
+    if (over || thinking || anim || promoPend || E.side !== 1 || !$("ov").hidden) return;
+    var mine = E.board[s] > 0;
+    if (sel !== null && sel !== s) {
+      var cand = targets.filter(function (x) { return x.t === s; });
+      if (cand.length) {
+        if (cand.length > 1) { showPromo(cand); return; }
+        play(cand[0].m, false); return;
+      }
+    }
+    if (mine && sel !== s) { sel = s; targets = E.legal().filter(function (m) { return (m & 127) === s; }).map(function (m) { return { m: m, t: (m >> 7) & 127, cap: !!((m >> 17) & 3) }; }); }
+    else { sel = null; targets = []; }
+    draw();
+  }
+  function showPromo(cand) {
+    promoPend = cand; var pr = $("promo"); pr.innerHTML = "";
+    [5, 4, 3, 2].forEach(function (a) {
+      var m = cand.filter(function (x) { return ((x.m >> 14) & 7) === a; })[0]; if (!m) return;
+      var b = document.createElement("button"); b.type = "button"; b.textContent = GL[a === 2 ? 1 : a === 3 ? 2 : a === 4 ? 3 : 4] + VS; b.setAttribute("aria-label", "NBRQ"[a - 2]);
+      b.onclick = function () { pr.hidden = true; promoPend = null; play(m.m, false); }; pr.appendChild(b);
+    });
+    pr.hidden = false;
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); try { SFXLIB.ac(); } catch (x) {}
+    var r = cv.getBoundingClientRect(), sq = r.width / 8, fx = Math.floor((e.clientX - r.left) / sq), fy = Math.floor((e.clientY - r.top) / sq);
+    if (fx < 0 || fx > 7 || fy < 0 || fy > 7) return;
+    if (promoPend) { promoPend = null; $("promo").hidden = true; sel = null; targets = []; draw(); return; }
+    tap((7 - fy) * 16 + fx);
+  });
+  window.addEventListener("resize", resize);
+
+  // ---------- results ----------
+  var TITLES = { mate: ["Мат! Ти переміг!", "Мат. Артурович виграв"], stalemate: "Пат: нічия", rep: "Нічия: триразове повторення", "50": "Нічия: правило 50 ходів", insuf: "Нічия: бракує матеріалу для мату", res: "Ти здався" };
+  function finish(st, resigned) {
+    if (ended) return; ended = true; over = true; thinking = false; tok++; pending = null; clearSave();
+    var kind = resigned ? "loss" : st.code === "mate" ? (st.winner > 0 ? "win" : "loss") : "draw";
+    var sc = DIFF.pick(0.7, 1, 1.4), L1 = lvl + 1;
+    var pts = Math.round((kind === "win" ? 100 + L1 * 40 : kind === "draw" ? 40 + L1 * 10 : 10) * sc);
+    var coins = Math.round((kind === "win" ? 10 + L1 * 5 : kind === "draw" ? 4 + L1 * 2 : 1) * (sc > 1 ? 1.2 : sc < 1 ? 0.8 : 1));
+    var rr = META.end("chess", { pts: pts, coins: coins, win: kind === "win" }); lastR = rr;
+    var moves = Math.ceil(plies.length / 2);
+    if (kind === "win" && pts > (best[lvl] || 0) || kind !== "win" && pts > (best[lvl] || 0)) { best[lvl] = pts; try { localStorage.setItem("bus.chess.best", JSON.stringify(best)); } catch (e) {} }
+    var title = resigned ? TITLES.res : st.code === "mate" ? TITLES.mate[kind === "win" ? 0 : 1] : TITLES[st.code];
+    setStat(title);
+    if (kind === "win") { say("win", "s", 6000); SFXLIB.seq([523, 659, 784, 1047, 1319], 0.1, "triangle", 0.22); }
+    else if (kind === "loss") { say(resigned ? "res" : "loss", "h", 6000); SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13); }
+    else { say("draw", "n"); SFXLIB.seq([440, 440], 0.12, "triangle", 0.18); }
+    setTimeout(function () { if (!ended) return; showEnd(title, kind, pts, moves); }, resigned ? 100 : 1100);
+  }
+  function showEnd(title, kind, pts, moves) {
+    $("oimg").src = kind === "win" ? "art-head-thumb.png" : "art-head-win.png";
+    $("h").textContent = title; $("txt").textContent = "Рівень «" + LVN[lvl][0] + "»: " + moves + " ход" + (moves === 1 ? "" : "ів") + ", очки: " + pts + ".";
+    var lv = $("lv"); lv.innerHTML = "";
+    function add(t, fn, cls) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; if (cls) b.className = cls; b.onclick = function () { try { SFXLIB.ac(); } catch (e) {} fn(); }; lv.appendChild(b); }
+    var nxt = kind === "win" && lvl < 5;
+    add(nxt ? "Наступний рівень" : "Ще раз", function () { newGame(nxt ? lvl + 1 : lvl); });
+    add("Усі рівні", function () { menu(); });
+    add("Переглянути позицію", function () { $("ov").hidden = true; }, "wide ghost");
+    META.gain(lastR, $("ov")); $("ov").hidden = false;
+  }
+
+  // ---------- save ----------
+  function save() { if (over || startFen !== START) return; try { localStorage.setItem("bus.chess.save", JSON.stringify({ lvl: lvl, moves: plies.map(function (x) { return x.m; }) })); } catch (e) {} }
+  function clearSave() { try { localStorage.removeItem("bus.chess.save"); } catch (e) {} }
+  function readSave() { try { var s = JSON.parse(localStorage.getItem("bus.chess.save") || "null"); if (s && s.moves && s.moves.length && s.lvl >= 0 && s.lvl < 6) return s; } catch (e) {} return null; }
+
+  // ---------- flow ----------
+  function reset(l, fen) {
+    cancelThink(); lvl = l; E.setFen(fen || START); startFen = fen || START; plies = []; last = null; sel = null; targets = []; anim = null; over = false; ended = false; resSt = null; promoPend = null; $("promo").hidden = true;
+    $("lvlname").textContent = "Рівень " + (l + 1) + ": " + LVN[l][0]; $("olv").textContent = LVN[l][0]; setMood("n");
+  }
+  function newGame(l, fen) {
+    reset(l, fen); $("ov").hidden = true; META.clear($("ov")); try { META.begin("chess"); } catch (e) {}
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("chess"); } catch (e) {} }
+    updateInfo(); setStat("Твій хід"); say("start", "h", 2000); draw(); clearSave();
+  }
+  function resume() {
+    var s = readSave(); if (!s) return false;
+    reset(s.lvl); for (var i = 0; i < s.moves.length; i++) { if (!play(s.moves[i], true)) { reset(s.lvl); clearSave(); return false; } }
+    var wasNo = noAI; noAI = true; noAI = wasNo; $("ov").hidden = true; setStat("Твій хід"); $("bub").textContent = "Продовжуємо партію!"; draw();
+    if (E.side < 0 && !over) aiTurn();
+    return true;
+  }
+  function menu() {
+    $("oimg").src = "art-head-wave.png"; $("h").textContent = "Шахи з Артуровичем"; $("txt").textContent = "Ти граєш білими, Артурович чорними. Повні правила: рокіровка, взяття на проході, перетворення пішака. Обери рівень:";
+    META.clear($("ov")); var lv = $("lv"); lv.innerHTML = ""; var sv = readSave();
+    if (sv && !over) { var c = document.createElement("button"); c.type = "button"; c.className = "wide"; c.innerHTML = "▶ Продовжити партію<small>рівень " + (sv.lvl + 1) + ", ходів: " + Math.ceil(sv.moves.length / 2) + "</small>"; c.onclick = function () { SFXLIB.ac(); if (!resume()) menu(); }; lv.appendChild(c); }
+    else if (!over && plies.length && ended === false && !readSave()) { }
+    LVN.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + L[0] + "<small>" + L[1] + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); newGame(i); }; lv.appendChild(b); });
+    $("ov").hidden = false;
+  }
+  var dm = $("ov"); DIFF.mount(dm, $("lv").nextSibling ? null : null);
+  DIFF.on(function () { if (!$("ov").hidden && !ended) menu(); });
+
+  $("bUndo").onclick = function () {
+    if (over || !plies.length || anim) return;
+    var n = thinking ? 1 : (E.side > 0 ? 2 : 1); n = Math.min(n, plies.length);
+    cancelThink(); while (n--) { E.unmake(); plies.pop(); }
+    last = plies.length ? { f: plies[plies.length - 1].m & 127, t: (plies[plies.length - 1].m >> 7) & 127 } : null;
+    sel = null; targets = []; promoPend = null; $("promo").hidden = true; resSt = null; updateInfo(); setStat("Твій хід"); $("bub").textContent = "Гаразд, пробуй ще раз."; setMood("n"); save(); draw();
+    if (E.side < 0 && !noAI) aiTurn();
+  };
+  var resT = 0;
+  $("bRes").onclick = function () {
+    if (over) return; var b = $("bRes");
+    if (b.className !== "warn") { b.className = "warn"; b.textContent = "Точно здатись?"; clearTimeout(resT); resT = setTimeout(function () { b.className = ""; b.textContent = "🏳 Здатися"; }, 3000); return; }
+    clearTimeout(resT); b.className = ""; b.textContent = "🏳 Здатися"; finish({ code: "res" }, true);
+  };
+  $("bNew").onclick = function () { menu(); };
+  SFXLIB.bind($("snd"));
+
+  // ---------- test hooks ----------
+  var NM = function (s) { return E.nameSq(s); };
+  window.__g = {
+    newGame: function (l, fen) { noAI = false; newGame(l == null ? 0 : l, fen); },
+    setNoAI: function (v) { noAI = !!v; },
+    setFen: function (fen, l) { noAI = true; newGame(l || 0, fen); },
+    move: function (f, t, promo) { var m = E.findMove(NM(f), NM(t), promo); if (!m) return false; return play(m, true); },
+    get s() { var st = E.status(); return { fen: E.fen(), status: over && !st.over ? (resSt && resSt.code) || "resigned" : (st.over ? st.code : "playing"), moves: plies.map(function (x) { return x.s; }), check: st.check, side: E.side, over: over, ended: ended }; },
+    perft: function (d, fen) { var e = Engine(); e.setFen(fen || START); return e.perft(d); },
+    aiMove: function () { var r = E.think(opts(lvl)); if (!r.move) return null; var sn = r.move; play(r.move, true); r.san = plies[plies.length - 1].s; r.ms = r.ms; return r; },
+    board: function () { var o = []; for (var r = 7; r >= 0; r--) { var row = ""; for (var f = 0; f < 8; f++) { var p = E.board[r * 16 + f]; row += p ? (p > 0 ? "PNBRQK"[p - 1] : "pnbrqk"[-p - 1]) : "."; } o.push(row); } return o; },
+    legalCount: function () { return E.legal().length; }
+  };
+
+  drawFace(); resize(); updateInfo(); draw(); menu();
+  if (window.ResizeObserver) { try { new ResizeObserver(function () { var w = cv.getBoundingClientRect().width; if (Math.abs(w - S) > 1) resize(); }).observe(cv); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

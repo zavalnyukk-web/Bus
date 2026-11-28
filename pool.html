@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1a12">
+<title>Більярд з Артуровичем</title>
+<style>
+  :root { --y:#ffd23f; --g:#5fb08f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#08140d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 560)); aspect-ratio:360/560; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 560)); } }
+  canvas#c { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:radial-gradient(circle at 50% 30%, rgba(24,80,48,.9), rgba(6,18,11,.97)); z-index:5; }
+  .ov[hidden] { display:none; }
+  .ov canvas.hero { width:76px; height:76px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:14px; line-height:1.4; max-width:310px; }
+  .lv { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-width:310px; max-height:50vh; overflow:auto; }
+  .lv button, .go { font:inherit; font-weight:700; border:0; border-radius:12px; cursor:pointer; }
+  .lv button { padding:10px 6px; font-size:14px; background:var(--y); color:#2a2200; line-height:1.25; }
+  .lv button small { display:block; font-weight:600; font-size:11px; opacity:.75; }
+  .go { font-size:18px; padding:12px 28px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="lvlname">Більярд</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap">
+  <canvas id="c" width="720" height="1120" aria-label="Більярд: відтягни палець від кулі, як рогатку, і відпусти, щоб ударити. Суперник Артурович."></canvas>
+  <div class="ov" id="ov">
+    <canvas class="hero" id="hd" width="152" height="152"></canvas>
+    <h1 id="h">Більярд з Артуровичем</h1>
+    <p id="txt">Ти розбиваєш першим. Відтягни палець у будь-якому місці, як рогатку, і відпусти: куля полетить у протилежний бік, а чим довше відтягнеш, тим сильніший удар. Забий усі свої кулі (суцільні 1–7 або смугасті 9–15), а потім чорну вісімку. Фол дає суперникові кулю в руці. Обери рівень:</p>
+    <div class="lv" id="lv"></div>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 560;
+  var PL = 55, PR = 305, PT = 62, PB = 540, BR = 9, CX = 180, MIDY = (PT + PB) / 2, HEADY = PT + (PB - PT) * 0.75, FOOTY = PT + (PB - PT) * 0.25, VMAX = 900, STOP = 6, REST = 0.8;
+  var POCK = [[PL - 3, PT - 3, 18, 1], [PR + 3, PT - 3, 18, 1], [PL - 3, PB + 3, 18, 1], [PR + 3, PB + 3, 18, 1], [PL - 5, MIDY, 16, 0], [PR + 5, MIDY, 16, 0]];
+  var COL = ["#f2c012", "#1f56c9", "#d92b2b", "#6b2f9a", "#ef7d12", "#1d8c3c", "#8a2323"];
+  var LV0 = [
+    { n: "Розминка", d: "Артурович майже не цілиться", err: 0.1, perr: 0.3 },
+    { n: "Тренування", d: "починає розуміти гру", err: 0.035, perr: 0.14 },
+    { n: "Матч", d: "грає чисто", err: 0.017, perr: 0.08 },
+    { n: "Фінал", d: "рідко помиляється", err: 0.008, perr: 0.045 },
+    { n: "Швидкий стіл", d: "менше тертя, кулі летять далі", err: 0.014, perr: 0.07, fast: 1 },
+    { n: "Артурович-чемпіон", d: "майже ідеальна гра", err: 0.0012, perr: 0.012 }
+  ];
+  var LV = [];
+  function applyDiff() {
+    var m = DIFF.pick(1.5, 1, 0.7);
+    LV = LV0.map(function (b) { var o = {}; for (var k in b) o[k] = b[k]; o.err = b.err * m; o.perr = b.perr * m; return o; });
+  }
+  applyDiff();
+  var lvl = 0, st = "menu", balls = [], turn = 0, groups = [null, null], inHand = false, breakDone = false, shot = null, over = false, winner = -1, endT = 0, tm = 0, toast = null, anims = [], aimAng = -Math.PI / 2, aimPow = 0, drag = null, cueAnim = null, aiT = 0, aiStage = 0, aiPl = null, mood = "n", started = false, best = [0, 0, 0, 0, 0, 0], pPot = 0, pFouls = 0, FC = 28, FK = 0.55, rollT = 0, sfxT = 0, aiShots = 0, aiPots = 0, placing = false, lastR = null, tipT = 0;
+  try { best = JSON.parse(localStorage.getItem("bus.pool.best") || "[]"); } catch (e) {} while (best.length < 6) best.push(0);
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2831853 * v); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function inGroup(n, grp) { return grp === "S" ? (n >= 1 && n <= 7) : (n >= 9); }
+  function remain(grp) { var c = 0; balls.forEach(function (b) { if (b.on && b.n > 0 && b.n !== 8 && inGroup(b.n, grp)) c++; }); return c; }
+  function sfxHit(v) { if (tm - sfxT < 0.025) return; sfxT = tm; SFXLIB.tone(700 + Math.random() * 400, 0.05, "triangle", Math.min(0.28, 0.04 + v / 1800), 0, 400); }
+  function sfxCush(v) { if (tm - sfxT < 0.025) return; sfxT = tm; SFXLIB.tone(170, 0.08, "sine", Math.min(0.2, 0.03 + v / 3000), 0, 110); }
+
+  /* ---------- спрайти куль ---------- */
+  var SPR = [], SHD = null;
+  function mkSprites() {
+    var S = 3, sz = BR * 2 * S;
+    for (var n = 0; n <= 15; n++) {
+      var c = document.createElement("canvas"); c.width = c.height = sz; var x = c.getContext("2d"); x.translate(sz / 2, sz / 2); x.scale(S, S);
+      var col = n === 0 ? "#f6f6ee" : n === 8 ? "#15151a" : COL[(n - 1) % 7];
+      x.beginPath(); x.arc(0, 0, BR, 0, 7); x.fillStyle = n > 8 ? "#f4f4ec" : col; x.fill();
+      if (n > 8) { x.save(); x.beginPath(); x.arc(0, 0, BR, 0, 7); x.clip(); x.fillStyle = col; x.fillRect(-BR, -4.6, BR * 2, 9.2); x.restore(); }
+      if (n > 0) { x.beginPath(); x.arc(0, 0, 4.4, 0, 7); x.fillStyle = "#fff"; x.fill(); x.fillStyle = "#111"; x.font = "bold 6.4px Arial,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 0, 0.4); }
+      SPR.push(c);
+    }
+    var s = document.createElement("canvas"); s.width = s.height = sz; var q = s.getContext("2d"); q.translate(sz / 2, sz / 2); q.scale(S, S);
+    var gr = q.createRadialGradient(-2.5, -3, 0.5, 0, 0, BR); gr.addColorStop(0, "rgba(255,255,255,.28)"); gr.addColorStop(0.45, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,0,0,.42)");
+    q.beginPath(); q.arc(0, 0, BR, 0, 7); q.fillStyle = gr; q.fill();
+    q.beginPath(); q.ellipse(-3, -3.6, 2.6, 1.7, -0.7, 0, 7); q.fillStyle = "rgba(255,255,255,.85)"; q.fill();
+    SHD = s;
+  }
+  mkSprites();
+  function drawBall(b, scale) {
+    var s = scale || 1;
+    g.save(); g.translate(b.x, b.y); g.scale(s, s);
+    g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(2, 3, BR, BR * 0.92, 0, 0, 7); g.fill();
+    g.save(); g.rotate(b.rot || 0); g.drawImage(SPR[b.n], -BR, -BR, BR * 2, BR * 2); g.restore();
+    g.drawImage(SHD, -BR, -BR, BR * 2, BR * 2); g.restore();
+  }
+  function icon(x, y, n, r, fade) {
+    var col = n === 8 ? "#15151a" : COL[(n - 1) % 7]; g.globalAlpha = fade ? 0.22 : 1;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = n > 8 ? "#f4f4ec" : col; g.fill();
+    if (n > 8) { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = col; g.fillRect(x - r, y - r * 0.5, r * 2, r); g.restore(); }
+    g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 0.7; g.stroke(); g.globalAlpha = 1;
+  }
+
+  /* ---------- Артурович (голова кодом) ---------- */
+  function drawHead(c, x, y, r, md) {
+    c.save(); c.translate(x, y); c.scale(r / 20, r / 20);
+    function el(ex, ey, rx, ry, f, rot) { c.beginPath(); c.ellipse(ex, ey, rx, ry, rot || 0, 0, 7); c.fillStyle = f; c.fill(); }
+    el(-19, 3, 3.6, 6, "#e0a47f"); el(19, 3, 3.6, 6, "#e0a47f");
+    var gr = c.createRadialGradient(-6, -8, 2, 0, 0, 22); gr.addColorStop(0, "#ffe0c4"); gr.addColorStop(0.55, "#f2b18a"); gr.addColorStop(1, "#d58d63");
+    c.beginPath(); c.arc(0, 0, 19, 0, 7); c.fillStyle = gr; c.fill(); c.strokeStyle = "rgba(90,45,20,.55)"; c.lineWidth = 1; c.stroke();
+    el(-6, -12, 5.5, 2.4, "rgba(255,255,255,.55)", -0.5);
+    var bg = c.createLinearGradient(0, 2, 0, 28); bg.addColorStop(0, "#e2682c"); bg.addColorStop(1, "#8f360d");
+    c.beginPath(); c.moveTo(-19.5, 1); c.bezierCurveTo(-21, 31, 21, 31, 19.5, 1); c.bezierCurveTo(15, 9, 9, 10, 0, 10); c.bezierCurveTo(-9, 10, -15, 9, -19.5, 1); c.fillStyle = bg; c.fill();
+    c.beginPath(); c.moveTo(-8, 10); c.quadraticCurveTo(0, 7, 8, 10); c.strokeStyle = "#b8481a"; c.lineWidth = 2; c.stroke();
+    var mw = md === "h" ? 7 : 5.5, dd = md === "h" ? 7 : md === "s" ? -3.5 : 3.5;
+    c.beginPath(); c.moveTo(-mw, 15); c.quadraticCurveTo(0, 15 + dd * 1.6, mw, 15); c.quadraticCurveTo(0, 14.5 + (dd < 0 ? dd * 0.4 : 0), -mw, 15); c.fillStyle = "#4d1414"; c.fill();
+    [-1, 1].forEach(function (sd) {
+      var ex = sd * 7; el(ex, -3, 4.4, 3.6, "#fff"); el(ex - sd * 0.5, -2.8, 2.2, 2.2, "#3f6e9c"); el(ex - sd * 0.5, -2.8, 1.1, 1.1, "#0a0a0a");
+      c.beginPath(); c.moveTo(ex - 5, md === "s" ? -9 + sd * 0 : -8); c.lineTo(ex + 5, md === "s" ? -8 : -9.5 - (md === "h" ? 1.5 : 0)); c.strokeStyle = "#a14a1c"; c.lineWidth = 1.8; c.lineCap = "round"; c.stroke();
+    });
+    c.restore();
+  }
+
+  /* ---------- стіл (фон) ---------- */
+  var bgc = null;
+  function rrp(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function makeBg() {
+    bgc = document.createElement("canvas"); bgc.width = W * 2; bgc.height = H * 2; var x = bgc.getContext("2d"); x.scale(2, 2);
+    x.fillStyle = "#0b1510"; x.fillRect(0, 0, W, H);
+    var wd = x.createLinearGradient(35, 0, 325, 0); wd.addColorStop(0, "#7a4b20"); wd.addColorStop(0.5, "#9a6330"); wd.addColorStop(1, "#6a3f19");
+    rrp(x, 35, 42, 290, 518, 16); x.fillStyle = wd; x.fill();
+    x.strokeStyle = "rgba(40,20,5,.35)"; x.lineWidth = 1; for (var i = 0; i < 34; i++) { var yy = 46 + i * 15.2; x.beginPath(); x.moveTo(37, yy); x.bezierCurveTo(120, yy + 3, 240, yy - 3, 323, yy + 1); x.stroke(); }
+    rrp(x, 35.5, 42.5, 289, 517, 16); x.strokeStyle = "rgba(0,0,0,.6)"; x.lineWidth = 1.5; x.stroke();
+    rrp(x, 38.5, 45.5, 283, 511, 13); x.strokeStyle = "rgba(255,220,160,.25)"; x.lineWidth = 1; x.stroke();
+    rrp(x, PL - 8, PT - 8, PR - PL + 16, PB - PT + 16, 5); x.fillStyle = "#0d5a30"; x.fill();
+    x.strokeStyle = "rgba(0,0,0,.45)"; x.lineWidth = 1.5; x.stroke();
+    var fg = x.createRadialGradient(CX, MIDY, 40, CX, MIDY, 330); fg.addColorStop(0, "#23964f"); fg.addColorStop(1, "#146b38");
+    x.fillStyle = fg; x.fillRect(PL, PT, PR - PL, PB - PT);
+    x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 1; x.strokeRect(PL + 0.5, PT + 0.5, PR - PL - 1, PB - PT - 1);
+    x.strokeStyle = "rgba(0,0,0,.25)"; x.lineWidth = 2; x.strokeRect(PL - 1, PT - 1, PR - PL + 2, PB - PT + 2);
+    x.fillStyle = "#f3e9c8";
+    function dia(px, py) { x.save(); x.translate(px, py); x.rotate(0.785); x.fillRect(-2.2, -2.2, 4.4, 4.4); x.restore(); }
+    [1, 2, 3, 5, 6, 7].forEach(function (k) { var yy = PT + (PB - PT) * k / 8; dia(PL - 15, yy); dia(PR + 15, yy); });
+    [1, 2, 3].forEach(function (k) { var xx = PL + (PR - PL) * k / 4; dia(xx, PT - 15); dia(xx, PB + 15); });
+    POCK.forEach(function (p) {
+      var r = p[3] ? 15.5 : 13.5, pg = x.createRadialGradient(p[0], p[1], 2, p[0], p[1], r); pg.addColorStop(0, "#000"); pg.addColorStop(0.8, "#0a0a0a"); pg.addColorStop(1, "#2a1a0a");
+      x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fillStyle = pg; x.fill(); x.strokeStyle = "rgba(210,170,90,.55)"; x.lineWidth = 1.4; x.stroke();
+    });
+    x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 1; x.beginPath(); x.moveTo(PL, HEADY); x.lineTo(PR, HEADY); x.stroke();
+    x.fillStyle = "rgba(255,255,255,.4)"; x.beginPath(); x.arc(CX, FOOTY, 2, 0, 7); x.fill(); x.beginPath(); x.arc(CX, HEADY, 2, 0, 7); x.fill();
+  }
+  makeBg();
+
+  /* ---------- фізика ---------- */
+  function zoneY(y) { return y < PT + 14 || y > PB - 14 || Math.abs(y - MIDY) < 12; }
+  function zoneX(x) { return x < PL + 14 || x > PR - 14; }
+  function pot(a, p) {
+    a.on = false; a.vx = a.vy = 0;
+    if (shot) { if (a.n === 0) shot.cuePot = true; else shot.pots.push(a.n); }
+    anims.push({ x: a.x, y: a.y, px: p[0], py: p[1], t: 0, n: a.n });
+    SFXLIB.tone(150, 0.2, "sine", 0.22, 0, 70); SFXLIB.noise(0.08, 0.12, 500);
+  }
+  function potNear(a) { var bp = POCK[0], bd = 1e9; POCK.forEach(function (p) { var d = Math.hypot(a.x - p[0], a.y - p[1]); if (d < bd) { bd = d; bp = p; } }); pot(a, bp); }
+  function sub(h) {
+    var i, j, a, b, sp, lo = PL + BR, hi = PR - BR, to = PT + BR, bo = PB - BR;
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i]; if (!a.on) continue;
+      a.x += a.vx * h; a.y += a.vy * h; sp = Math.hypot(a.vx, a.vy);
+      if (sp > 0) { var ns = sp - (FC + FK * sp) * h; if (ns < STOP) { a.vx = a.vy = 0; } else { var f = ns / sp; a.vx *= f; a.vy *= f; } a.rot += sp * h / BR * 0.5; }
+    }
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i]; if (!a.on) continue;
+      for (j = i + 1; j < balls.length; j++) {
+        b = balls[j]; if (!b.on) continue;
+        var dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+        if (d2 >= 4 * BR * BR) continue;
+        var d = Math.sqrt(d2); if (d < 0.001) { d = 0.001; dx = 0.001; dy = 0; }
+        var nx = dx / d, ny = dy / d, ov = (2 * BR - d) / 2;
+        a.x += nx * ov; a.y += ny * ov; b.x -= nx * ov; b.y -= ny * ov;
+        var vr = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (vr < 0) {
+          var jj = -(1 + 0.96) * vr / 2; a.vx += jj * nx; a.vy += jj * ny; b.vx -= jj * nx; b.vy -= jj * ny; sfxHit(-vr);
+          if (shot && shot.first === null && (a.n === 0 || b.n === 0)) shot.first = a.n === 0 ? b.n : a.n;
+        }
+      }
+    }
+    for (i = 0; i < balls.length; i++) {
+      a = balls[i]; if (!a.on) continue;
+      for (j = 0; j < POCK.length; j++) { var p = POCK[j]; if (Math.hypot(a.x - p[0], a.y - p[1]) < p[2]) { pot(a, p); break; } }
+      if (!a.on) continue;
+      var my = zoneY(a.y), mx = zoneX(a.x);
+      if (a.x < lo) { if (my) { if (a.x < PL - 2) { potNear(a); continue; } } else { a.x = lo; if (a.vx < 0) { sfxCush(-a.vx); a.vx = -a.vx * REST; a.vy *= 0.985; } } }
+      else if (a.x > hi) { if (my) { if (a.x > PR + 2) { potNear(a); continue; } } else { a.x = hi; if (a.vx > 0) { sfxCush(a.vx); a.vx = -a.vx * REST; a.vy *= 0.985; } } }
+      if (a.y < to) { if (mx) { if (a.y < PT - 2) { potNear(a); continue; } } else { a.y = to; if (a.vy < 0) { sfxCush(-a.vy); a.vy = -a.vy * REST; a.vx *= 0.985; } } }
+      else if (a.y > bo) { if (mx) { if (a.y > PB + 2) { potNear(a); continue; } } else { a.y = bo; if (a.vy > 0) { sfxCush(a.vy); a.vy = -a.vy * REST; a.vx *= 0.985; } } }
+      if (a.vx === 0 && a.vy === 0 && (a.x < lo - 0.2 || a.x > hi + 0.2 || a.y < to - 0.2 || a.y > bo + 0.2)) potNear(a);
+    }
+  }
+  function stepPhys(dt) {
+    var mv = 0; balls.forEach(function (b) { if (b.on) { var s = Math.hypot(b.vx, b.vy); if (s > mv) mv = s; } });
+    var n = Math.max(1, Math.ceil(mv * dt / 2.5)), h = dt / n; for (var i = 0; i < n; i++) sub(h);
+  }
+  function stopped() { for (var i = 0; i < balls.length; i++) if (balls[i].on && (balls[i].vx !== 0 || balls[i].vy !== 0)) return false; return true; }
+
+  /* ---------- стіл: розстановка ---------- */
+  function mk(n, x, y) { return { n: n, x: x, y: y, vx: 0, vy: 0, on: true, rot: Math.random() * 6 }; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function rack() {
+    balls = [mk(0, CX, HEADY)];
+    var so = shuffle([1, 2, 3, 4, 5, 6, 7]), stp = shuffle([9, 10, 11, 12, 13, 14, 15]), slot = [];
+    slot[4] = 8; slot[10] = so.pop(); slot[14] = stp.pop();
+    var rest = shuffle(so.concat(stp));
+    for (var i = 0; i < 15; i++) if (slot[i] === undefined) slot[i] = rest.pop();
+    var sp = 2 * BR + 0.3, idx = 0;
+    for (var k = 0; k < 5; k++) for (var j = 0; j <= k; j++) balls.push(mk(slot[idx++], CX + (j - k / 2) * sp, FOOTY - k * sp * 0.866));
+  }
+  function valid(x, y) {
+    if (x < PL + BR || x > PR - BR || y < PT + BR || y > PB - BR) return false;
+    for (var i = 1; i < balls.length; i++) { var b = balls[i]; if (b.on && Math.hypot(b.x - x, b.y - y) < 2 * BR + 0.5) return false; }
+    return true;
+  }
+  function free(x, y) {
+    x = clamp(x, PL + BR, PR - BR); y = clamp(y, PT + BR, PB - BR); if (valid(x, y)) return { x: x, y: y };
+    for (var r = 3; r < 400; r += 3) for (var a = 0; a < 6.283; a += 0.26) { var px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (valid(px, py)) return { x: px, y: py }; }
+    return { x: x, y: y };
+  }
+  function setCue(x, y) { var c = balls[0], f = free(x, y); c.x = f.x; c.y = f.y; c.vx = c.vy = 0; c.on = true; }
+
+  /* ---------- правила ---------- */
+  function legalTargets(p) {
+    var grp = groups[p], out = [];
+    balls.forEach(function (b) {
+      if (!b.on || b.n === 0) return;
+      if (!grp) { if (b.n !== 8) out.push(b); } else if (remain(grp) === 0) { if (b.n === 8) out.push(b); } else if (b.n !== 8 && inGroup(b.n, grp)) out.push(b);
+    });
+    return out;
+  }
+  function legalFirst(n, p, remBefore) {
+    var grp = groups[p];
+    if (!grp) return n !== 8;
+    if (n === 8) return remBefore === 0;
+    return remBefore > 0 && inGroup(n, grp);
+  }
+  function say(s, sub, l) { toast = { s: s, sub: sub || "", t: 0, l: l || 2.2 }; }
+  var NAMES = ["Ти", "Артурович"], GN = { S: "суцільні", T: "смугасті" };
+  function respot8() { var b = balls[8 - 0], i; for (i = 0; i < balls.length; i++) if (balls[i].n === 8) b = balls[i]; var f = free(CX, FOOTY); b.x = f.x; b.y = f.y; b.vx = b.vy = 0; b.on = true; }
+  function endShot() {
+    var s = shot, p = turn, opp = 1 - p, grp = groups[p], foul = false, reason = "", pots = s.pots.slice();
+    if (s.cuePot) { foul = true; reason = "біла куля в лузі"; }
+    else if (s.first === null) { foul = true; reason = "жодної кулі не зачеплено"; }
+    else if (!legalFirst(s.first, p, s.remBefore)) { foul = true; reason = "не та куля першою"; }
+    if (pots.indexOf(8) >= 0 && s.brk) { respot8(); pots = pots.filter(function (n) { return n !== 8; }); }
+    if (pots.indexOf(8) >= 0) {
+      var win = !foul && !!grp && s.remBefore === 0;
+      shot = null; return gameEnd(win ? p : opp, win ? "legal" : (foul ? "foul8" : "early8"));
+    }
+    var good = false, msg = "", sub = "";
+    if (foul) { if (p === 0) pFouls++; }
+    else if (pots.length) {
+      if (!grp) {
+        if (!s.brk) { var f0 = pots[0]; groups[p] = f0 < 8 ? "S" : "T"; groups[opp] = f0 < 8 ? "T" : "S"; grp = groups[p]; sub = NAMES[p] + ": " + GN[grp] + ", " + NAMES[opp] + ": " + GN[groups[opp]]; }
+        good = true;
+      } else good = pots.some(function (n) { return inGroup(n, grp); });
+    }
+    if (p === 0 && groups[0]) pPot += pots.filter(function (n) { return inGroup(n, groups[0]); }).length;
+    if (p === 1) { aiShots++; if (good) aiPots++; mood = good ? "h" : (foul ? "s" : "n"); } else mood = good ? "s" : "n";
+    shot = null;
+    if (foul) {
+      turn = opp; inHand = true; if (!balls[0].on) { var fp = free(CX, HEADY); setCue(fp.x, fp.y); }
+      msg = "Фол! Куля в руці"; sub = (sub ? sub + ". " : "") + reason + " (" + (opp === 0 ? "для тебе" : "для Артуровича") + ")";
+    } else if (good) { msg = p === 0 ? "Гарний удар! Ще удар" : "Артурович забив і б’є ще"; }
+    else { turn = opp; msg = pots.length ? "Не твоя куля. Хід переходить" : "Промах. Хід переходить"; if (p === 1) msg = "Артурович не забив"; else if (pots.length) msg = "Чужа куля. Хід переходить"; }
+    say(msg, sub, 2.4); beginTurn();
+  }
+  function gameEnd(w, why) {
+    over = true; winner = w; st = "gameover"; endT = 0;
+    var t = w === 0 ? (why === "legal" ? "Чорна вісімка! Перемога!" : "Артурович забив вісімку не так") : (why === "foul8" ? "Вісімка з фолом: поразка" : why === "early8" ? "Вісімку забито зарано: поразка" : "Артурович виграв");
+    if (w === 1 && why === "legal") t = "Артурович забив вісімку";
+    mood = w === 0 ? "s" : "h"; say(t, "", 2.5);
+  }
+  function beginTurn() {
+    if (over) return;
+    if (turn === 0) { st = inHand ? "place" : "aim"; drag = null; placing = false; }
+    else { st = "ai"; aiT = 0; aiStage = 0; aiPl = null; }
+  }
+
+  /* ---------- удар ---------- */
+  function launch(a, p) {
+    var c = balls[0]; p = clamp(p, 0.03, 1);
+    shot = { first: null, pots: [], cuePot: false, brk: !breakDone, remBefore: groups[turn] ? remain(groups[turn]) : 99, who: turn };
+    breakDone = true; c.vx = Math.cos(a) * p * VMAX; c.vy = Math.sin(a) * p * VMAX; st = "roll"; rollT = 0; drag = null; cueAnim = null; aimPow = 0;
+    SFXLIB.tone(260, 0.06, "square", 0.12 + p * 0.15, 0, 120); SFXLIB.noise(0.05, 0.1 + p * 0.2, 1500);
+  }
+  function startCue(a, p) { aimAng = a; cueAnim = { a: a, p: clamp(p, 0.03, 1), t: 0 }; st = "cue"; drag = null; }
+
+  /* ---------- ШІ ---------- */
+  function S(v) { return v / FK - FC / (FK * FK) * Math.log(1 + FK * v / FC); }
+  function invS(D) { var lo = 0, hi = 4000; for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (S(m) < D) lo = m; else hi = m; } return (lo + hi) / 2; }
+  function segDist(px, py, x0, y0, x1, y1) { var dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, t = l2 ? clamp(((px - x0) * dx + (py - y0) * dy) / l2, 0, 1) : 0; return Math.hypot(px - x0 - t * dx, py - y0 - t * dy); }
+  function clearSeg(x0, y0, x1, y1, skip) {
+    for (var i = 1; i < balls.length; i++) { var b = balls[i]; if (!b.on || b.n === skip) continue; if (segDist(b.x, b.y, x0, y0, x1, y1) < 2 * BR - 0.5) return false; }
+    return true;
+  }
+  function pathOK(x0, y0, p) {
+    var d = Math.hypot(p[0] - x0, p[1] - y0), n = Math.ceil(d / 3), lo = PL + BR, hi = PR - BR, to = PT + BR, bo = PB - BR;
+    for (var i = 0; i <= n; i++) {
+      var x = x0 + (p[0] - x0) * i / n, y = y0 + (p[1] - y0) * i / n;
+      if (Math.hypot(x - p[0], y - p[1]) < p[2]) return true;
+      if ((x < lo || x > hi) && !zoneY(y)) return false;
+      if ((y < to || y > bo) && !zoneX(x)) return false;
+    }
+    return true;
+  }
+  function plan(cx, cy) {
+    var tg = legalTargets(1), best = null, lo = PL + BR, hi = PR - BR, to = PT + BR, bo = PB - BR;
+    tg.forEach(function (b) {
+      POCK.forEach(function (p) {
+        var ex = p[0] - b.x, ey = p[1] - b.y, d2 = Math.hypot(ex, ey); ex /= d2; ey /= d2;
+        var gx = b.x - ex * 2 * BR, gy = b.y - ey * 2 * BR;
+        if (gx < lo - 1 || gx > hi + 1 || gy < to - 1 || gy > bo + 1) return;
+        var dx = gx - cx, dy = gy - cy, d1 = Math.hypot(dx, dy); if (d1 < 2) return; dx /= d1; dy /= d1;
+        var cos = dx * ex + dy * ey; if (cos < 0.28) return;
+        if (!clearSeg(cx, cy, gx, gy, b.n)) return;
+        if (!clearSeg(b.x, b.y, p[0], p[1], b.n)) return;
+        if (!pathOK(b.x, b.y, p)) return;
+        var ang = Math.acos(Math.min(1, cos)), sc = 100 - d1 * 0.1 - d2 * 0.16 - ang * 45;
+        if (!best || sc > best.score) best = { score: sc, ang: Math.atan2(dy, dx), d1: d1, d2: d2, cos: cos, n: b.n };
+      });
+    });
+    if (best) { var vo = invS(best.d2 + 28), vi = vo / (0.97 * best.cos), v0 = invS(S(vi) + best.d1); best.pw = clamp(v0 / VMAX, 0.12, 1); }
+    return best;
+  }
+  function safePlan(cx, cy) {
+    var tg = legalTargets(1), bst = null;
+    tg.forEach(function (b) { var dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy), sc = -d - (clearSeg(cx, cy, b.x, b.y, b.n) ? 0 : 1000); if (!bst || sc > bst.s) bst = { s: sc, ang: Math.atan2(dy, dx), d: d }; });
+    if (!bst) return { ang: -Math.PI / 2, pw: 0.3 };
+    var v0 = invS(S(120) + Math.max(0, bst.d - 2 * BR)); return { ang: bst.ang, pw: clamp(v0 / VMAX, 0.12, 0.8) };
+  }
+  function aiMakePlan() {
+    var c = balls[0], lv = LV[lvl], ang, pw, pl = null;
+    if (shotCount0()) { var nb = null, nd = 1e9; balls.forEach(function (b) { if (b.on && b.n > 0) { var d = Math.hypot(b.x - c.x, b.y - c.y); if (d < nd) { nd = d; nb = b; } } }); ang = Math.atan2(nb.y - c.y, nb.x - c.x); pw = 0.92; }
+    else { pl = plan(c.x, c.y); if (pl) { ang = pl.ang; pw = pl.pw; } else { var sp = safePlan(c.x, c.y); ang = sp.ang; pw = sp.pw; } }
+    ang += gauss() * lv.err; pw = clamp(pw * (1 + gauss() * lv.perr), 0.1, 1);
+    return { ang: ang, pw: pw, safe: !pl };
+  }
+  function shotCount0() { return !breakDone; }
+  function aiPlace() {
+    var cands = [], tg = legalTargets(1), bs = -1e9, bp = null, i;
+    tg.forEach(function (b) { POCK.forEach(function (p) { var ex = p[0] - b.x, ey = p[1] - b.y, d = Math.hypot(ex, ey); ex /= d; ey /= d; [40, 90, 150, 230].forEach(function (k) { cands.push([b.x - ex * (2 * BR + k), b.y - ey * (2 * BR + k)]); }); }); });
+    for (i = 0; i < 25; i++) cands.push([rnd(PL + BR, PR - BR), rnd(PT + BR, PB - BR)]);
+    cands.forEach(function (c) { if (!valid(c[0], c[1])) return; var pl = plan(c[0], c[1]), sc = pl ? pl.score : -50; if (sc > bs) { bs = sc; bp = c; } });
+    if (!bp) { var f = free(CX, HEADY); bp = [f.x, f.y]; }
+    return bp;
+  }
+
+  /* ---------- старт / кінець ---------- */
+  function menu() {
+    st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    LV.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + L.n + "<small>" + L.d + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
+    $("ov").hidden = false;
+  }
+  DIFF.mount($("ov"), $("lv"));
+  DIFF.on(function () { applyDiff(); if (st === "menu") menu(); });
+  function start(i) {
+    lvl = i; META.begin("pool"); $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + LV[i].n;
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("pool"); } catch (e) {} }
+    var fast = !!LV[i].fast; FC = fast ? 14 : 28; FK = fast ? 0.3 : 0.55;
+    rack(); turn = 0; groups = [null, null]; inHand = false; breakDone = false; shot = null; over = false; winner = -1; anims = []; aimAng = -Math.PI / 2; aimPow = 0; drag = null; cueAnim = null; mood = "n"; pPot = 0; pFouls = 0; aiShots = 0; aiPots = 0; tipT = 0;
+    st = "aim"; say("Ти розбиваєш!", "Відтягни палець від кулі й відпусти", 2.6);
+    SFXLIB.tone(2600, 0.28, "square", 0.08, 0, 2400);
+  }
+  function finish() {
+    st = "over"; var win = winner === 0, mult = DIFF.pick(0.7, 1, 1.4);
+    var pts = win ? Math.max(10, Math.round((100 + (lvl + 1) * 30 + pPot * 5 - pFouls) * mult)) : Math.round(pPot * 4 * mult);
+    var coins = win ? 6 + lvl * 2 + pPot : Math.min(5, pPot);
+    if (pts > (best[lvl] || 0)) { best[lvl] = pts; try { localStorage.setItem("bus.pool.best", JSON.stringify(best)); } catch (e) {} }
+    lastR = META.end("pool", { pts: pts, coins: coins });
+    var last = win && lvl === LV.length - 1;
+    $("h").textContent = last ? "Ти переміг чемпіона!" : (win ? "Перемога!" : "Артурович виграв");
+    $("txt").textContent = (win ? "Ти забив усі свої кулі й вісімку. " : "Цього разу не вийшло. ") + "Твоїх куль у лузі: " + pPot + ", фолів: " + pFouls + ", очок: " + pts + ". " + (win ? (last ? "Легенда ліцею!" : "Далі Артурович гратиме краще.") : "Спробуєш ще?");
+    var lv = $("lv"); lv.innerHTML = "";
+    var nxt = win && lvl < LV.length - 1;
+    var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = nxt ? "Наступний рівень" : "Ще раз"; b1.onclick = function () { SFXLIB.ac(); start(nxt ? lvl + 1 : lvl); }; lv.appendChild(b1);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Усі рівні"; b2.onclick = function () { $("h").textContent = "Більярд з Артуровичем"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    if (win) SFXLIB.seq([523, 659, 784, 1047, 1319], 0.1, "triangle", 0.22); else SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13);
+    META.gain(lastR, $("ov")); $("ov").hidden = false;
+  }
+
+  /* ---------- оновлення ---------- */
+  function upd(dt) {
+    tm += dt; tipT += dt;
+    if (toast) { toast.t += dt; if (toast.t > toast.l) toast = null; }
+    anims.forEach(function (a) { a.t += dt; }); anims = anims.filter(function (a) { return a.t < 0.35; });
+    if (st === "roll") {
+      rollT += dt; stepPhys(dt);
+      if (stopped() || rollT > 45) { balls.forEach(function (b) { b.vx = b.vy = 0; }); endShot(); }
+    } else if (st === "cue") {
+      cueAnim.t += dt; if (cueAnim.t >= 0.13) launch(cueAnim.a, cueAnim.p);
+    } else if (st === "ai") {
+      aiT += dt;
+      if (aiStage === 0 && aiT > 0.8) {
+        if (inHand) { var pp = aiPlace(); setCue(pp[0], pp[1]); inHand = false; aiStage = 1; aiT = 0; }
+        else { aiStage = 2; aiT = 0; aiPl = aiMakePlan(); aimAng = aiPl.ang; }
+      } else if (aiStage === 1 && aiT > 0.6) { aiStage = 2; aiT = 0; aiPl = aiMakePlan(); aimAng = aiPl.ang; }
+      else if (aiStage === 2) { aimAng = aiPl.ang; aimPow = Math.min(1, aiT / 0.7) * aiPl.pw; if (aiT > 0.75) startCue(aiPl.ang, aiPl.pw); }
+    } else if (st === "gameover") { endT += dt; if (endT > 1.6) finish(); }
+  }
+  function update(dt) { while (dt > 1e-6) { var d = Math.min(dt, 1 / 60); upd(d); dt -= d; } }
+
+  /* ---------- малювання ---------- */
+  function rayBall(ox, oy, dx, dy) {
+    var best = null;
+    for (var i = 1; i < balls.length; i++) {
+      var b = balls[i]; if (!b.on) continue; var fx = b.x - ox, fy = b.y - oy, pr = fx * dx + fy * dy; if (pr <= 0) continue;
+      var pe = fx * fx + fy * fy - pr * pr, r2 = 4 * BR * BR; if (pe >= r2) continue; var t = Math.max(0, pr - Math.sqrt(r2 - pe)); if (!best || t < best.t) best = { t: t, b: b };
+    }
+    return best;
+  }
+  function rayWall(ox, oy, dx, dy) {
+    var t = 1e9; if (dx > 1e-6) t = Math.min(t, (PR - BR - ox) / dx); else if (dx < -1e-6) t = Math.min(t, (PL + BR - ox) / dx);
+    if (dy > 1e-6) t = Math.min(t, (PB - BR - oy) / dy); else if (dy < -1e-6) t = Math.min(t, (PT + BR - oy) / dy); return Math.max(0, t);
+  }
+  function drawGuide(a) {
+    var c = balls[0], dx = Math.cos(a), dy = Math.sin(a), h = rayBall(c.x, c.y, dx, dy), tw = rayWall(c.x, c.y, dx, dy), t = h && h.t < tw ? h.t : tw;
+    g.save(); g.lineCap = "round"; g.setLineDash([5, 5]); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.x + dx * BR, c.y + dy * BR); g.lineTo(c.x + dx * t, c.y + dy * t); g.stroke(); g.setLineDash([]);
+    var ex = c.x + dx * t, ey = c.y + dy * t;
+    g.beginPath(); g.arc(ex, ey, BR, 0, 7); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.3; g.stroke();
+    if (h && h.t < tw) {
+      var nx = h.b.x - ex, ny = h.b.y - ey, nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      g.strokeStyle = "rgba(255,230,90,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(h.b.x, h.b.y); g.lineTo(h.b.x + nx * 46, h.b.y + ny * 46); g.stroke();
+      var dot = dx * nx + dy * ny, tx = dx - dot * nx, ty = dy - dot * ny, tl = Math.hypot(tx, ty);
+      if (tl > 0.05) { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex + tx / tl * 28 * Math.min(1, tl + 0.3), ey + ty / tl * 28 * Math.min(1, tl + 0.3)); g.stroke(); }
+    }
+    g.restore();
+  }
+  function drawStick(a, gap) {
+    var c = balls[0], dx = Math.cos(a), dy = Math.sin(a), tx = c.x - dx * (BR + gap), ty = c.y - dy * (BR + gap), L1 = 200;
+    function seg(f0, f1, w, col) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(tx - dx * f0, ty - dy * f0); g.lineTo(tx - dx * f1, ty - dy * f1); g.stroke(); }
+    g.save(); g.lineCap = "butt"; g.globalAlpha = 0.28; seg(0, L1, 6, "#000"); g.restore();
+    g.save(); g.translate(1.5, 2.5); g.globalAlpha = 0.25; seg(0, L1, 4.6, "#000"); g.restore();
+    g.save(); g.lineCap = "round"; seg(0, 3, 3.2, "#2f6fb3"); g.lineCap = "butt"; seg(3, 7, 3.2, "#f1efe6"); seg(7, L1 * 0.62, 4, "#e5c48a"); seg(L1 * 0.62, L1, 5.4, "#4a2b14"); seg(L1 * 0.62, L1 * 0.66, 5.6, "#c9a24a"); g.restore();
+  }
+  function hud() {
+    var gr = g.createLinearGradient(0, 0, 0, 42); gr.addColorStop(0, "#14261c"); gr.addColorStop(1, "#0b1610"); g.fillStyle = gr; g.fillRect(0, 0, W, 42);
+    g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, 41, W, 1);
+    [0, 1].forEach(function (p) {
+      var x0 = p ? 182 : 4, act = (turn === p && !over);
+      rrp(g, x0, 3, 174, 36, 9); g.fillStyle = act ? "rgba(255,210,63,.16)" : "rgba(255,255,255,.05)"; g.fill(); g.strokeStyle = act ? "#ffd23f" : "rgba(255,255,255,.18)"; g.lineWidth = act ? 1.8 : 1; g.stroke();
+      var tx = x0 + 8;
+      if (p) { drawHead(g, x0 + 19, 21, 13, mood); tx = x0 + 38; }
+      g.font = "bold 11px system-ui,sans-serif"; g.fillStyle = act ? "#ffd23f" : "#cfe"; g.textAlign = "left"; g.fillText(p ? "Артурович" : "Ти", tx, 16);
+      var grp = groups[p]; g.font = "10px system-ui,sans-serif"; g.fillStyle = "#9ab"; if (grp) g.fillText(GN[grp], tx + (p ? 58 : 20), 16); else g.fillText("стіл відкритий", tx + (p ? 58 : 20) - (p ? 0 : 0), 16);
+      var y = 29, ix = tx + 4;
+      if (grp) { for (var k = 0; k < 7; k++) { var n = (grp === "S" ? 1 : 9) + k; icon(ix + k * 11, y, n, 4.4, !balls.some(function (b) { return b.n === n && b.on; })); } var clear = remain(grp) === 0; icon(ix + 7 * 11 + 3, y, 8, 4.6, !clear); }
+      else { for (var k2 = 0; k2 < 8; k2++) { g.beginPath(); g.arc(ix + k2 * 11, y, 4.2, 0, 7); g.strokeStyle = "rgba(255,255,255,.3)"; g.lineWidth = 1; g.stroke(); } }
+    });
+  }
+  function statusText() {
+    if (over) return ""; if (st === "aim") return inHand ? "" : "Твій хід: відтягни палець і відпусти";
+    if (st === "place") return "Куля в руці: перетягни білу кулю й відпусти";
+    if (st === "ai") return aiStage === 0 ? "Артурович думає…" : "Артурович цілиться…";
+    if (st === "roll" || st === "cue") return turn === 0 ? "Куди ж вона покотиться…" : "Удар Артуровича";
+    return "";
+  }
+  function render() {
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(bgc, 0, 0, W, H);
+    balls.forEach(function (b) { if (b.on && b.n !== 0) drawBall(b); });
+    anims.forEach(function (a) { var k = a.t / 0.35, o = { n: a.n, x: a.x + (a.px - a.x) * k, y: a.y + (a.py - a.y) * k, rot: 0 }; g.globalAlpha = 1 - k * 0.6; drawBall(o, 1 - k * 0.7); g.globalAlpha = 1; });
+    var c = balls[0];
+    if (c && c.on) {
+      if (st === "place") { var pu = 0.5 + 0.5 * Math.sin(tm * 6); g.beginPath(); g.arc(c.x, c.y, BR + 4 + pu * 3, 0, 7); g.strokeStyle = "rgba(255,230,90," + (0.5 + pu * 0.4) + ")"; g.lineWidth = 2; g.stroke(); }
+      drawBall(c);
+    }
+    var showAim = (st === "aim" && drag && drag.len >= 10) || (st === "ai" && aiStage === 2 && aiPl) || st === "cue";
+    if (c && c.on && showAim) drawGuide(aimAng);
+    if (c && c.on && (st === "aim" || st === "ai" && aiStage === 2 || st === "cue")) {
+      var gap = 16 + aimPow * 70; if (st === "cue") gap = (16 + cueAnim.p * 70) * (1 - cueAnim.t / 0.13) - 2; if (st === "ai" && aiStage < 2) gap = 16;
+      drawStick(aimAng, gap);
+    }
+    if ((st === "aim" && drag && drag.len >= 4) || (st === "ai" && aiStage === 2) || st === "cue") {
+      var pw = st === "cue" ? cueAnim.p : aimPow, bx = 9, by = 150, bh = 270;
+      g.fillStyle = "rgba(0,0,0,.6)"; rrp(g, bx - 3, by - 3, 18, bh + 6, 7); g.fill();
+      var pg = g.createLinearGradient(0, by + bh, 0, by); pg.addColorStop(0, "#3fd07a"); pg.addColorStop(0.55, "#ffd23f"); pg.addColorStop(1, "#e63946");
+      g.fillStyle = "rgba(255,255,255,.12)"; rrp(g, bx, by, 12, bh, 5); g.fill();
+      g.save(); rrp(g, bx, by, 12, bh, 5); g.clip(); g.fillStyle = pg; g.fillRect(bx, by + bh * (1 - pw), 12, bh * pw); g.restore();
+      g.fillStyle = "#fff"; g.font = "bold 8px system-ui"; g.textAlign = "center"; g.fillText("СИЛА", bx + 6, by - 8); g.fillText(Math.round(pw * 100) + "%", bx + 6, by + bh + 12); g.textAlign = "left";
+    }
+    if (st === "aim" && drag) { g.beginPath(); g.arc(drag.cx, drag.cy, 6, 0, 7); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.stroke(); }
+    hud();
+    var stx = statusText(); if (stx) { g.font = "bold 11px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#f3e2b8"; g.fillText(stx, CX, 553); g.textAlign = "left"; }
+    if (toast) {
+      var al = Math.min(1, toast.t / 0.15, (toast.l - toast.t) / 0.4); g.globalAlpha = Math.max(0, al); var hh = toast.sub ? 52 : 36;
+      g.font = "bold 17px system-ui,sans-serif"; var tw = Math.max(150, g.measureText(toast.s).width + 36); g.font = "11px system-ui,sans-serif"; tw = Math.max(tw, Math.min(330, g.measureText(toast.sub).width + 28));
+      g.fillStyle = "rgba(8,16,12,.82)"; rrp(g, CX - tw / 2, 296 - hh / 2, tw, hh, 12); g.fill(); g.strokeStyle = "rgba(255,210,63,.7)"; g.lineWidth = 1.3; g.stroke();
+      g.textAlign = "center"; g.font = "bold 17px system-ui,sans-serif"; g.fillStyle = "#ffd23f"; g.fillText(toast.s, CX, toast.sub ? 292 : 302); if (toast.sub) { g.font = "11px system-ui,sans-serif"; g.fillStyle = "#e8f2ea"; g.fillText(toast.sub, CX, 310); }
+      g.textAlign = "left"; g.globalAlpha = 1;
+    }
+  }
+
+  /* ---------- керування ---------- */
+  function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function placeAt(e) { var p = pt(e); setCue(p.x, p.y - (e.pointerType === "touch" ? 26 : 0)); }
+  cv.addEventListener("pointerdown", function (e) {
+    SFXLIB.ac();
+    if (st === "aim") { var p = pt(e); drag = { sx: p.x, sy: p.y, cx: p.x, cy: p.y, len: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+    else if (st === "place") { placing = true; placeAt(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (st === "aim" && drag) { var p = pt(e), dx = p.x - drag.sx, dy = p.y - drag.sy, len = Math.hypot(dx, dy); drag.cx = p.x; drag.cy = p.y; drag.len = len; if (len > 3) { aimAng = Math.atan2(-dy, -dx); aimPow = Math.min(1, len / 130); } else aimPow = 0; }
+    else if (st === "place" && placing) placeAt(e);
+  });
+  cv.addEventListener("pointerup", function (e) {
+    if (st === "aim" && drag) { var d = drag; drag = null; if (d.len >= 12) startCue(aimAng, aimPow); else aimPow = 0; }
+    else if (st === "place" && placing) { placing = false; placeAt(e); inHand = false; st = "aim"; }
+  });
+  cv.addEventListener("pointercancel", function () { drag = null; placing = false; aimPow = 0; });
+  SFXLIB.bind($("snd"));
+  var hc = $("hd").getContext("2d"); drawHead(hc, 76, 76, 70, "n");
+  var last = 0; function loop(t) { var dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; update(dt); render(); requestAnimationFrame(loop); }
+  menu(); requestAnimationFrame(loop);
+  window.__g = {
+    tick: function (dt) { update(dt); render(); },
+    start: start,
+    shoot: function (a, p) { if (st !== "aim") return false; launch(a, p); return true; },
+    place: function (x, y) { if (st !== "place") return false; setCue(x, y); inHand = false; st = "aim"; return true; },
+    setBalls: function (list, o) {
+      o = o || {}; balls = [mk(0, CX, HEADY)]; balls[0].on = false;
+      list.forEach(function (q) { if (q.n === 0) { balls[0].x = q.x; balls[0].y = q.y; balls[0].on = true; } else balls.push(mk(q.n, q.x, q.y)); });
+      turn = o.turn || 0; groups = o.groups || [null, null]; breakDone = !o.brk; inHand = !!o.inHand; shot = null; over = false; drag = null; cueAnim = null; beginTurn();
+    },
+    get s() {
+      return { st: st, turn: turn, groups: groups.slice(), left: balls.filter(function (b) { return b.on && b.n > 0; }).map(function (b) { return b.n; }).sort(function (a, b) { return a - b; }), cue: { x: balls[0].x, y: balls[0].y, on: balls[0].on }, moving: !stopped(), inHand: inHand, over: over, winner: winner, fouls: pFouls, pPot: pPot, msg: toast ? toast.s : "", sub: toast ? toast.sub : "", aiShots: aiShots, aiPots: aiPots, balls: balls.filter(function (b) { return b.on; }).map(function (b) { return { n: b.n, x: b.x, y: b.y, vx: b.vx, vy: b.vy }; }), lvl: lvl };
+    }
+  };
+})();
+</script>
+</body>
+</html>

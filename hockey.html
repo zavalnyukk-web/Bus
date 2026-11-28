@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b2a4a">
+<title>Аерохокей</title>
+<style>
+  :root { --y:#ffd23f; --g:#5fb08f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#06121f; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 110px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 110px) * 360 / 480)); } }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(6,18,31,.84),rgba(6,18,31,.93)), url(gym.jpg) center/cover; }
+  .ov{z-index:5}
+  .ov[hidden] { display:none; }
+  .ov img.hero { width:auto; height:104px; border:0; border-radius:0; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:14px; line-height:1.4; max-width:300px; }
+  .lv { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-width:300px; }
+  .lv button, .go { font:inherit; font-weight:700; border:0; border-radius:12px; cursor:pointer; }
+  .lv button { padding:10px 6px; font-size:14px; background:var(--y); color:#2a2200; line-height:1.25; }
+  .lv button small { display:block; font-weight:600; font-size:11px; opacity:.75; }
+  .lv{max-height:50vh;overflow:auto}
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="lvlname">Аерохокей</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap">
+  <canvas id="c" width="720" height="960" aria-label="Аерохокей: веди пальцем по нижній половині столу, щоб бити шайбу у ворота Артуровича."></canvas>
+  <div class="ov" id="ov">
+    <img id="oimg" class="hero" src="art-win.png" alt="Артурович">
+    <h1 id="h">Аерохокей</h1>
+    <p id="txt">Зіграй в аерохокей з Артуровичем! Веди пальцем по своїй половині столу (внизу) і заганяй шайбу у ворота зверху. Хто першим заб’є потрібну кількість голів, той переміг. Обери рівень:</p>
+    <div class="lv" id="lv"></div>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  var L = 16, R = 344, T = 20, B = 460, MID = 240, GX0 = 125, GX1 = 235, PR = 11, MR = 20, CR = 28, VMAX = 700;
+  var LV0 = [
+    { n: "Розминка", d: "Артурович не поспішає", need: 3, sp: 170, gain: 4, ag: 0.3, er: 70, pe: 46, fr: 0.22 },
+    { n: "Тренування", d: "уже розім’явся", need: 4, sp: 230, gain: 6, ag: 0.5, er: 44, pe: 34, fr: 0.22 },
+    { n: "Матч", d: "грає всерйоз", need: 5, sp: 290, gain: 8, ag: 0.65, er: 30, pe: 24, fr: 0.22 },
+    { n: "Фінал", d: "швидкий і хитрий", need: 5, sp: 350, gain: 10, ag: 0.8, er: 18, pe: 14, fr: 0.22 },
+    { n: "«Лід»", d: "майже без тертя", need: 5, sp: 300, gain: 8, ag: 0.65, er: 28, pe: 22, fr: 0.02 },
+    { n: "«Дві шайби»", d: "дві шайби одразу", need: 5, sp: 300, gain: 8, ag: 0.6, er: 30, pe: 24, fr: 0.2, two: 1 },
+    { n: "«Туман»", d: "шайба зникає біля центру", need: 5, sp: 300, gain: 9, ag: 0.7, er: 24, pe: 20, fr: 0.2, fog: 1 },
+    { n: "Артурович-чемпіон", d: "швидкий і точний", need: 6, sp: 430, gain: 12, ag: 0.95, er: 8, pe: 6, fr: 0.2 }
+  ];
+  var LV = [];
+  function applyDiff() {
+    LV = LV0.map(function (b) {
+      var o = {}; for (var k in b) o[k] = b[k];
+      o.sp = b.sp * DIFF.pick(0.82, 1, 1.15); o.er = b.er * DIFF.pick(1.4, 1, 0.7); o.pe = b.pe * DIFF.pick(1.4, 1, 0.7);
+      o.ag = Math.max(0.1, Math.min(1, b.ag + DIFF.pick(-0.15, 0, 0.08))); o.need = Math.max(2, b.need + DIFF.pick(-1, 0, 0));
+      return o;
+    });
+  }
+  applyDiff();
+  var lvl = 0, st = "menu", me = 0, opp = 0, aiNeed = 3, pucks = [], tm = 0, fx = [], conf = [], started = false, best = [0, 0, 0, 0, 0, 0, 0, 0], lastR = null, coinsRun = 0, perk = { life: 0 };
+  var pl = { x: 180, y: 400, vx: 0, vy: 0 }, ai = { x: 180, y: T + 52, vx: 0, vy: 0, dvx: 0, dvy: 0, rt: 0, perr: 0, att: false, aimx: 180 };
+  var tgt = { x: 180, y: 400 }, drag = false, keys = {}, endT = 0, moodT = 0, mood = "n", hint = 0, sfxT = 0, shake = 0;
+  try { best = JSON.parse(localStorage.getItem("bus.hockey.best") || "[]"); } catch (e) {} while (best.length < 8) best.push(0);
+
+  function lg(x0, y0, x1, y1, s) { var gr = g.createLinearGradient(x0, y0, x1, y1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
+  function rg(x, y, r0, r1, s) { var gr = g.createRadialGradient(x, y, r0, x, y, r1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ---------- стіл ---------- */
+  var bgc = null;
+  function makeBg() {
+    bgc = document.createElement("canvas"); bgc.width = 720; bgc.height = 960; var t = g; g = bgc.getContext("2d"); g.scale(2, 2);
+    g.fillStyle = lg(0, 0, 0, H, [[0, "#1b2f55"], [0.5, "#102240"], [1, "#1b2f55"]]); g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, 0, W, 2); g.fillRect(0, 0, 2, H);
+    // поле
+    rr(g, L, T, R - L, B - T, CR); g.save(); g.clip();
+    g.fillStyle = lg(0, T, 0, B, [[0, "#1a8fd0"], [0.5, "#1578c2"], [1, "#0f5fa8"]]); g.fillRect(L, T, R - L, B - T);
+    g.fillStyle = rg(180, MID, 10, 260, [[0, "rgba(120,220,255,.35)"], [1, "rgba(120,220,255,0)"]]); g.fillRect(L, T, R - L, B - T);
+    g.fillStyle = "rgba(255,255,255,.07)"; for (var y = T + 6; y < B; y += 9) for (var x = L + 6 + ((y / 9 | 0) % 2) * 4.5; x < R; x += 9) { g.beginPath(); g.arc(x, y, 0.9, 0, 7); g.fill(); }
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(L, MID); g.lineTo(R, MID); g.stroke();
+    g.beginPath(); g.arc(180, MID, 42, 0, 7); g.stroke();
+    g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(180, MID, 4, 0, 7); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(180, T, 62, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(180, B, 62, Math.PI, 2 * Math.PI); g.stroke();
+    [[90, 140], [270, 140], [90, 340], [270, 340]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fillStyle = "rgba(255,255,255,.45)"; g.fill(); g.beginPath(); g.arc(p[0], p[1], 14, 0, 7); g.strokeStyle = "rgba(255,255,255,.25)"; g.stroke(); });
+    g.fillStyle = lg(0, T, W, B, [[0, "rgba(255,255,255,.14)"], [0.45, "rgba(255,255,255,.03)"], [0.5, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,0)"]]); g.fillRect(L, T, R - L, B - T);
+    g.restore();
+    rr(g, L, T, R - L, B - T, CR); g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 3; g.stroke();
+    rr(g, L - 1.5, T - 1.5, R - L + 3, B - T + 3, CR + 1.5); g.strokeStyle = "rgba(190,215,255,.55)"; g.lineWidth = 1.2; g.stroke();
+    // ворота-щілини
+    [[T, -1], [B, 1]].forEach(function (q) {
+      var y0 = q[1] < 0 ? 0 : B - 1, hh = q[1] < 0 ? T + 1 : H - B + 1;
+      g.fillStyle = "#050b14"; g.fillRect(GX0, y0, GX1 - GX0, hh);
+      g.fillStyle = q[1] < 0 ? "rgba(255,90,80,.55)" : "rgba(255,210,63,.55)"; g.fillRect(GX0, q[1] < 0 ? T - 3 : B + 1, GX1 - GX0, 2);
+      g.fillStyle = "#cfd8ea"; g.beginPath(); g.arc(GX0, q[0], 2.6, 0, 7); g.arc(GX1, q[0], 2.6, 0, 7); g.fill();
+    });
+    g = t;
+  }
+  makeBg();
+
+  /* ---------- малювання ---------- */
+  function drawPuck(p) {
+    var a = 1;
+    if (LV[lvl].fog) { var k = Math.max(0, 1 - Math.abs(p.y - MID) / 85); a = 1 - k * (0.78 + 0.22 * Math.sin(tm * 17 + p.x * 0.05)); }
+    var tr = p.tr; for (var i = 0; i < tr.length; i++) { g.globalAlpha = a * (i / tr.length) * 0.22; g.fillStyle = "#bfeaff"; g.beginPath(); g.arc(tr[i].x, tr[i].y, PR * (0.45 + 0.5 * i / tr.length), 0, 7); g.fill(); }
+    g.globalAlpha = a;
+    g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(p.x + 2, p.y + 3, PR, PR * 0.9, 0, 0, 7); g.fill();
+    g.fillStyle = rg(p.x, p.y, PR * 0.6, PR + 9, [[0, "rgba(140,235,255,.55)"], [1, "rgba(140,235,255,0)"]]); g.beginPath(); g.arc(p.x, p.y, PR + 9, 0, 7); g.fill();
+    g.fillStyle = rg(p.x - 3, p.y - 3, 1, PR + 1, [[0, "#ffffff"], [0.6, "#c7d0de"], [1, "#7f8aa0"]]); g.beginPath(); g.arc(p.x, p.y, PR, 0, 7); g.fill();
+    g.strokeStyle = "rgba(20,30,50,.7)"; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = "rgba(40,60,90,.45)"; g.lineWidth = 1; g.beginPath(); g.arc(p.x, p.y, PR * 0.55, 0, 7); g.stroke();
+    g.globalAlpha = 1;
+  }
+  function drawFace(x, y, md) {
+    var s = 13.5;
+    g.fillStyle = "#e9a982"; g.beginPath(); g.ellipse(x - s, y + 1, 2.4, 4, 0, 0, 7); g.ellipse(x + s, y + 1, 2.4, 4, 0, 0, 7); g.fill();
+    g.fillStyle = rg(x - 4, y - 5, 1, s + 2, [[0, "#ffe3c9"], [0.6, "#f2b48e"], [1, "#d58d63"]]); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
+    g.strokeStyle = "rgba(90,45,20,.55)"; g.lineWidth = 1; g.stroke();
+    g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(x - 4.5, y - 8.5, 4.2, 2, -0.5, 0, 7); g.fill();
+    // борода
+    g.fillStyle = lg(0, y, 0, y + s + 4, [[0, "#e8702f"], [1, "#8f360d"]]);
+    g.beginPath(); g.moveTo(x - s - 0.5, y - 1); g.bezierCurveTo(x - s - 1, y + s + 6, x + s + 1, y + s + 6, x + s + 0.5, y - 1); g.bezierCurveTo(x + 8, y + 3.5, x + 4, y + 5, x, y + 5); g.bezierCurveTo(x - 4, y + 5, x - 8, y + 3.5, x - s - 0.5, y - 1); g.fill();
+    // очі
+    var sad = md === "sad", hp = md === "happy";
+    [-1, 1].forEach(function (sd) {
+      var ex = x + sd * 4.8, ey = y - 3;
+      g.fillStyle = "#fff"; g.beginPath(); g.ellipse(ex, ey, 2.7, sad ? 2.1 : 2.5, 0, 0, 7); g.fill();
+      g.fillStyle = "#1a1208"; g.beginPath(); g.arc(ex - sd * 0.3, ey + (sad ? 0.6 : 0.2), 1.2, 0, 7); g.fill();
+      g.strokeStyle = "#5a2a0c"; g.lineWidth = 1.4; g.lineCap = "round"; g.beginPath();
+      if (sad) { g.moveTo(ex - sd * 3, ey - 3.2 - 1.8 * 0); g.lineTo(ex + sd * 3, ey - 5.8); g.moveTo(ex - sd * 3, ey - 3.2); g.lineTo(ex - sd * 3, ey - 3.2); } else if (hp) { g.moveTo(ex - 3, ey - 5.2); g.lineTo(ex + 3, ey - 5.8); } else { g.moveTo(ex - 3, ey - 5); g.lineTo(ex + 3, ey - 5); }
+      g.stroke();
+    });
+    g.fillStyle = "rgba(190,100,70,.8)"; g.beginPath(); g.ellipse(x, y + 1.5, 1.8, 1.4, 0, 0, 7); g.fill();
+    // рот
+    if (sad) { g.strokeStyle = "#3a0e08"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 4.5, y + 10.5); g.quadraticCurveTo(x, y + 6.2, x + 4.5, y + 10.5); g.stroke(); }
+    else {
+      var w = hp ? 6.5 : 4.5, dp = hp ? 6.5 : 3;
+      g.fillStyle = "#4a0e0e"; g.beginPath(); g.moveTo(x - w, y + 7.5); g.quadraticCurveTo(x, y + 7.5 + dp * 2, x + w, y + 7.5); g.quadraticCurveTo(x, y + 6.2, x - w, y + 7.5); g.fill();
+      if (hp) { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(x - 5, y + 7.9); g.quadraticCurveTo(x, y + 9.3, x + 5, y + 7.9); g.quadraticCurveTo(x, y + 7.2, x - 5, y + 7.9); g.fill(); }
+    }
+  }
+  function drawMallet(m, isAi) {
+    var x = m.x, y = m.y, c1 = isAi ? "#ff7468" : "#fff1a0", c2 = isAi ? "#c8372c" : "#ffd23f", c3 = isAi ? "#7a1a14" : "#c98f00";
+    g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.ellipse(x + 3, y + 5, MR, MR * 0.92, 0, 0, 7); g.fill();
+    g.fillStyle = rg(x - 7, y - 8, 2, MR + 3, [[0, c1], [0.55, c2], [1, c3]]); g.beginPath(); g.arc(x, y, MR, 0, 7); g.fill();
+    g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 1.4; g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, MR - 2.2, Math.PI * 1.05, Math.PI * 1.7); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, MR - 5, 0, 7); g.stroke();
+    if (isAi) { drawFace(x, y, mood); }
+    else {
+      g.fillStyle = rg(x - 3, y - 4, 1, 12, [[0, "#ffffff"], [0.45, "#ffe27a"], [1, "#d89a00"]]); g.beginPath(); g.arc(x, y, 10.5, 0, 7); g.fill();
+      g.strokeStyle = "rgba(90,60,0,.5)"; g.lineWidth = 1; g.stroke();
+      g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(x - 3.5, y - 4.5, 3.4, 1.7, -0.6, 0, 7); g.fill();
+    }
+  }
+  function render() {
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    if (shake > 0) g.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+    g.drawImage(bgc, 0, 0, W, H);
+    var Lv = LV[lvl];
+    if (st !== "menu") {
+      g.textAlign = "center"; g.font = "bold 96px system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.1)";
+      g.fillText(opp, 180, 215); g.fillText(me, 180, 330);
+      g.font = "bold 11px system-ui,sans-serif"; g.textAlign = "left";
+      [[opp, "АРТУРОВИЧ", 214, "#ff9a8f"], [me, "ТИ", 258, "#ffe27a"]].forEach(function (q) {
+        g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 22, q[2] - 14, 98, 20, 8); g.fill(); g.fillStyle = q[3]; g.fillText(q[1], 29, q[2]); g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(q[0], 113, q[2]); g.textAlign = "left";
+      });
+      g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 270, 200, 68, 20, 8); g.fill(); g.fillStyle = "#cfe8ff"; g.textAlign = "center"; g.fillText("ДО " + Lv.need, 304, 214); g.textAlign = "left";
+      if (Lv.fog) { g.fillStyle = lg(0, 140, 0, 340, [[0, "rgba(220,235,255,0)"], [0.5, "rgba(220,235,255,.22)"], [1, "rgba(220,235,255,0)"]]); g.fillRect(L, 140, R - L, 200); }
+      pucks.forEach(function (p) { if (p.alive) drawPuck(p); else if (p.wait > 0 && st === "play" && p.wait < 0.5 && (Math.floor(tm * 10) % 2)) { g.globalAlpha = 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(p.sx, p.sy, PR, 0, 7); g.stroke(); g.globalAlpha = 1; } });
+      drawMallet(ai, true); drawMallet(pl, false);
+      if (hint > 0 && st === "play") { g.globalAlpha = Math.min(1, hint); g.fillStyle = "rgba(5,15,30,.6)"; rr(g, 50, 392, 260, 40, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("Веди пальцем по своїй половині,", 180, 409); g.fillText("щоб влучити шайбою у ворота Артуровича", 180, 425); g.textAlign = "left"; g.globalAlpha = 1; }
+    }
+    g.textAlign = "center"; g.lineJoin = "round";
+    fx.forEach(function (f) { g.globalAlpha = Math.max(0, 1 - f.t / f.l); g.font = "bold " + f.sz + "px system-ui,sans-serif"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.7)"; g.strokeText(f.s, f.x, f.y - f.t * 10); g.fillStyle = f.c; g.fillText(f.s, f.x, f.y - f.t * 10); g.globalAlpha = 1; });
+    g.textAlign = "left";
+    conf.forEach(function (p) { g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-3, -2, 6, 4); g.restore(); });
+  }
+
+  /* ---------- меню ---------- */
+  function menu() {
+    st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    LV.forEach(function (Lv, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + Lv.n + "<small>" + Lv.d + " · до " + Lv.need + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
+    $("ov").hidden = false;
+  }
+  DIFF.mount($("ov"), $("lv"));
+  DIFF.on(function () { applyDiff(); if (st === "menu") menu(); });
+
+  function newPuck() { return { x: 180, y: MID, vx: 0, vy: 0, alive: false, wait: 0, tr: [], still: 0, sx: 180, sy: MID }; }
+  function serve(p, side, delay) { // side: 1 = нижня половина (гравця), -1 = верхня
+    var x = 180 + rnd(-40, 40), y = MID + side * rnd(70, 95);
+    if (Math.abs(x - (side > 0 ? pl.x : ai.x)) < 36 && Math.abs(y - (side > 0 ? pl.y : ai.y)) < 36) x = x < 180 ? x + 70 : x - 70;
+    p.sx = x; p.sy = y; p.alive = false; p.wait = delay; p.vx = p.vy = 0; p.tr = []; p.still = 0;
+  }
+  function start(i) {
+    lvl = i; var Lv = LV[i]; me = 0; opp = 0; coinsRun = 0; perk = META.begin("hockey"); aiNeed = Lv.need + (perk.life ? 1 : 0);
+    fx = []; conf = []; mood = "n"; moodT = 0; endT = 0; hint = 3.5; drag = false;
+    pl.x = 180; pl.y = 400; pl.vx = pl.vy = 0; tgt.x = 180; tgt.y = 400;
+    ai.x = 180; ai.y = T + 52; ai.vx = ai.vy = ai.dvx = ai.dvy = 0; ai.rt = 0; ai.att = false;
+    pucks = [newPuck()]; serve(pucks[0], 1, 0.9);
+    if (Lv.two) { pucks.push(newPuck()); serve(pucks[1], -1, 1.1); }
+    $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + Lv.n;
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("hockey"); } catch (e) {} }
+    SFXLIB.tone(2200, 0.25, "square", 0.07, 0, 1800);
+    fx.push({ s: "ГОТОВІ?", x: 180, y: 240, c: "#fff", sz: 34, t: 0, l: 1.0 });
+    st = "play";
+  }
+
+  /* ---------- звуки ---------- */
+  function hitSnd(v, kind) {
+    if (tm - sfxT < 0.04) return; sfxT = tm; var k = Math.min(1, v / 500);
+    if (kind === "m") { SFXLIB.tone(240 + k * 200, 0.08, "triangle", 0.12 + k * 0.2, 0, 110); SFXLIB.noise(0.04, 0.08 + k * 0.1, 2200); }
+    else SFXLIB.tone(520 + k * 300, 0.05, "sine", 0.06 + k * 0.1, 0, 380);
+  }
+
+  /* ---------- фізика ---------- */
+  function clampM(m, isPl) {
+    m.x = cl(m.x, L + MR + 1, R - MR - 1);
+    if (isPl) m.y = cl(m.y, MID + MR, B - MR - 1); else m.y = cl(m.y, T + MR + 1, MID - MR);
+  }
+  function corner(p, cx, cy) {
+    var dx = p.x - cx, dy = p.y - cy, d = Math.sqrt(dx * dx + dy * dy), lim = CR - PR;
+    if (d > lim && d > 1e-6) {
+      var ux = dx / d, uy = dy / d; p.x = cx + ux * lim; p.y = cy + uy * lim;
+      var vn = p.vx * ux + p.vy * uy; if (vn > 0) { p.vx -= 1.9 * vn * ux; p.vy -= 1.9 * vn * uy; hitSnd(vn, "w"); }
+    }
+  }
+  function post(p, px, py) {
+    var dx = p.x - px, dy = p.y - py, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < PR && d > 1e-6) {
+      var ux = dx / d, uy = dy / d; p.x = px + ux * PR; p.y = py + uy * PR;
+      var vn = p.vx * ux + p.vy * uy; if (vn < 0) { p.vx -= 1.9 * vn * ux; p.vy -= 1.9 * vn * uy; hitSnd(-vn, "w"); }
+    }
+  }
+  function walls(p) {
+    if (p.x < L + CR && p.y < T + CR) corner(p, L + CR, T + CR);
+    else if (p.x > R - CR && p.y < T + CR) corner(p, R - CR, T + CR);
+    else if (p.x < L + CR && p.y > B - CR) corner(p, L + CR, B - CR);
+    else if (p.x > R - CR && p.y > B - CR) corner(p, R - CR, B - CR);
+    if (p.x < L + PR) { p.x = L + PR; if (p.vx < 0) { hitSnd(-p.vx, "w"); p.vx = -p.vx * 0.94; } }
+    if (p.x > R - PR) { p.x = R - PR; if (p.vx > 0) { hitSnd(p.vx, "w"); p.vx = -p.vx * 0.94; } }
+    if (p.y < T + PR) { post(p, GX0, T); post(p, GX1, T); if (p.y < T + PR && (p.x <= GX0 || p.x >= GX1)) { p.y = T + PR; if (p.vy < 0) { hitSnd(-p.vy, "w"); p.vy = -p.vy * 0.94; } } }
+    if (p.y > B - PR) { post(p, GX0, B); post(p, GX1, B); if (p.y > B - PR && (p.x <= GX0 || p.x >= GX1)) { p.y = B - PR; if (p.vy > 0) { hitSnd(p.vy, "w"); p.vy = -p.vy * 0.94; } } }
+  }
+  function mhit(p, m, isPl) {
+    var dx = p.x - m.x, dy = p.y - m.y, d2 = dx * dx + dy * dy, rr2 = MR + PR;
+    if (d2 >= rr2 * rr2) return;
+    var d = Math.sqrt(d2), nx, ny; if (d < 1e-4) { nx = 0; ny = isPl ? -1 : 1; d = 0; } else { nx = dx / d; ny = dy / d; }
+    p.x = m.x + nx * rr2; p.y = m.y + ny * rr2;
+    var vn = (p.vx - m.vx) * nx + (p.vy - m.vy) * ny;
+    if (vn < 0) { p.vx -= 1.88 * vn * nx; p.vy -= 1.88 * vn * ny; hitSnd(-vn, "m"); p.still = 0; }
+  }
+  function unpin(p, m, isPl) { // шайбу затисло між стіною і биткою: відсуваємо биту
+    var dx = p.x - m.x, dy = p.y - m.y, d = Math.sqrt(dx * dx + dy * dy), rr2 = MR + PR;
+    if (d < rr2 - 0.5 && d > 1e-4) { m.x = p.x - dx / d * rr2; m.y = p.y - dy / d * rr2; clampM(m, isPl); }
+  }
+  function goal(p, who) {
+    p.alive = false; p.tr = [];
+    if (who === "me") { me++; mood = "sad"; fx.push({ s: "ГОЛ!", x: 180, y: 230, c: "#ffd23f", sz: 52, t: 0, l: 1.6 }); fx.push({ s: me >= LV[lvl].need ? "Артурович у шоці!" : "Артурович: «Ну добре...»", x: 180, y: 275, c: "#fff", sz: 14, t: 0, l: 1.6 }); coinsRun += 2; SFXLIB.seq([523, 659, 784, 1047], 0.09, "triangle", 0.25); for (var i = 0; i < 40; i++) conf.push({ x: rnd(40, 320), y: rnd(-20, 80), vx: rnd(-30, 30), vy: rnd(60, 140), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5] }); }
+    else { opp++; mood = "happy"; fx.push({ s: "ГОЛ У ТВОЇ ВОРОТА", x: 180, y: 250, c: "#ff7a6e", sz: 26, t: 0, l: 1.6 }); fx.push({ s: "Артурович: «Ха-ха!»", x: 180, y: 285, c: "#fff", sz: 14, t: 0, l: 1.6 }); SFXLIB.seq([392, 330, 262], 0.12, "sawtooth", 0.13); }
+    moodT = 1.8; shake = 0.2;
+    if (me >= LV[lvl].need || opp >= aiNeed) { st = "end"; endT = 1.5; pucks.forEach(function (q) { q.alive = false; q.wait = 99; }); }
+    else serve(p, who === "me" ? -1 : 1, 1.1);
+  }
+  function aiThink(dt) {
+    var Lv = LV[lvl], a = ai, bp = null, bs = 1e9;
+    pucks.forEach(function (p) { if (!p.alive) return; var s = p.y + (p.vy < -20 ? -250 : 0) + (p.y < MID ? -150 : 0); if (s < bs) { bs = s; bp = p; } });
+    a.rt -= dt;
+    if (a.rt <= 0) { a.rt = 0.45; a.perr = rnd(-Lv.pe, Lv.pe); a.att = Math.random() < Lv.ag; a.aimx = 180 + rnd(-45, 45) + rnd(-Lv.er, Lv.er); }
+    var tx = 180, ty = T + 52, defY = T + 46;
+    if (bp) {
+      var sp = Math.sqrt(bp.vx * bp.vx + bp.vy * bp.vy);
+      if (bp.y < MID - 2 && bp.y > a.y - 6 && (a.att || sp < 25)) {
+        var ax = a.aimx, ay = B + 10, dx = ax - bp.x, dy = ay - bp.y, dd = Math.sqrt(dx * dx + dy * dy); dx /= dd; dy /= dd;
+        var bx = bp.x - dx * (MR + PR + 9), by = bp.y - dy * (MR + PR + 9);
+        var rx = a.x - bp.x, ry = a.y - bp.y, along = rx * dx + ry * dy, perp = Math.abs(rx * dy - ry * dx);
+        if ((Math.hypot(a.x - bx, a.y - by) < 20) || (along < -(MR + PR - 6) && perp < 18)) { tx = bp.x + dx * 30; ty = bp.y + dy * 30; } else { tx = bx; ty = by; }
+      } else if (bp.y < a.y - 6 && bp.y < MID) {
+        if (Math.abs(bp.x - 180) < 62) { tx = bp.x; ty = bp.y + MR + PR + 3; } else { tx = bp.x; ty = bp.y - 4; }
+      } else {
+        var px = bp.x;
+        if (bp.vy < -5) { var tt = (bp.y - defY) / -bp.vy, X = bp.x + bp.vx * tt, lo = L + PR, hi = R - PR, w = hi - lo; X = ((X - lo) % (2 * w) + 2 * w) % (2 * w); px = lo + (X > w ? 2 * w - X : X); }
+        tx = cl(180 + (px - 180) * 0.8 + a.perr, 128, 232); ty = defY + (bp.y > MID + 40 ? 14 : 0);
+      }
+    }
+    tx = cl(tx, L + MR + 1, R - MR - 1); ty = cl(ty, T + MR + 1, MID - MR);
+    var vx = (tx - a.x) * Lv.gain, vy = (ty - a.y) * Lv.gain, v = Math.sqrt(vx * vx + vy * vy);
+    if (v > Lv.sp) { vx *= Lv.sp / v; vy *= Lv.sp / v; }
+    a.dvx = vx; a.dvy = vy;
+  }
+  function update(dt) {
+    tm += dt; if (shake > 0) shake -= dt; if (hint > 0) hint -= dt;
+    fx.forEach(function (f) { f.t += dt; }); fx = fx.filter(function (f) { return f.t < f.l; });
+    conf.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }); conf = conf.filter(function (p) { return p.y < 500; });
+    if (moodT > 0) { moodT -= dt; if (moodT <= 0) mood = "n"; }
+    if (st === "menu" || st === "over") return;
+    if (st === "play") {
+      var kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+      if (kx || ky) { tgt.x += kx * 380 * dt; tgt.y += ky * 380 * dt; }
+      aiThink(dt);
+    } else { ai.dvx = (180 - ai.x) * 3; ai.dvy = (T + 52 - ai.y) * 3; }
+    tgt.x = cl(tgt.x, L + MR, R - MR); tgt.y = cl(tgt.y, MID + MR, B - MR);
+    pucks.forEach(function (p) { if (!p.alive && p.wait > 0) { p.wait -= dt; if (p.wait <= 0 && st === "play") { p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; p.alive = true; p.tr = []; } } });
+    var n = Math.max(6, Math.ceil(dt / 0.003)), h = dt / n;
+    for (var s = 0; s < n; s++) step(h);
+    pucks.forEach(function (p) {
+      if (!p.alive) return;
+      p.tr.push({ x: p.x, y: p.y }); if (p.tr.length > 7) p.tr.shift();
+      var sp2 = p.vx * p.vx + p.vy * p.vy; p.still = sp2 < 144 ? p.still + dt : 0;
+      if (p.still > 2.5) { var an = rnd(0, 6.28); p.vx = Math.cos(an) * 160; p.vy = Math.sin(an) * 160; p.still = 0; }
+      if (!(p.x > 0 && p.x < W && p.y > -30 && p.y < H + 30)) { p.x = 180; p.y = MID; p.vx = p.vy = 0; }
+    });
+    if (st === "end") { endT -= dt; if (endT <= 0) finish(); }
+  }
+  function step(h) {
+    var Lv = LV[lvl], ox = pl.x, oy = pl.y, k = 1 - Math.exp(-h * 28), dx = (tgt.x - pl.x) * k, dy = (tgt.y - pl.y) * k, d = Math.sqrt(dx * dx + dy * dy), mx = 1500 * h;
+    if (d > mx) { dx *= mx / d; dy *= mx / d; }
+    pl.x += dx; pl.y += dy; clampM(pl, true); pl.vx = (pl.x - ox) / h; pl.vy = (pl.y - oy) / h;
+    ox = ai.x; oy = ai.y; ai.x += ai.dvx * h; ai.y += ai.dvy * h; clampM(ai, false); ai.vx = (ai.x - ox) / h; ai.vy = (ai.y - oy) / h;
+    var f = Math.exp(-Lv.fr * h);
+    for (var i = 0; i < pucks.length; i++) {
+      var p = pucks[i]; if (!p.alive) continue;
+      p.vx *= f; p.vy *= f; var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy); if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; }
+      p.x += p.vx * h; p.y += p.vy * h;
+      walls(p); mhit(p, pl, true); mhit(p, ai, false); walls(p); unpin(p, pl, true); unpin(p, ai, false);
+      if (p.x > GX0 && p.x < GX1) { if (p.y < T - 4) { goal(p, "me"); continue; } if (p.y > B + 4) { goal(p, "ai"); continue; } }
+    }
+    if (pucks.length > 1 && pucks[0].alive && pucks[1].alive) {
+      var a = pucks[0], b = pucks[1], ex = b.x - a.x, ey = b.y - a.y, dd = Math.sqrt(ex * ex + ey * ey);
+      if (dd < 2 * PR && dd > 1e-4) {
+        var nx = ex / dd, ny = ey / dd, ov = (2 * PR - dd) / 2; a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+        var vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (vn < 0) { a.vx += vn * nx; a.vy += vn * ny; b.vx -= vn * nx; b.vy -= vn * ny; hitSnd(-vn, "w"); }
+      }
+    }
+  }
+  function finish() {
+    st = "over"; var Lv = LV[lvl], win = me >= Lv.need, score = me * 10 + (win ? 30 + Math.max(0, aiNeed - opp) * 5 : 0);
+    if (score > (best[lvl] || 0)) { best[lvl] = score; try { localStorage.setItem("bus.hockey.best", JSON.stringify(best)); } catch (e) {} }
+    var pts = Math.round((me * 10 + (win ? 40 + lvl * 20 + Math.max(0, aiNeed - opp) * 4 : 0)) * DIFF.pick(0.7, 1, 1.4));
+    lastR = META.end("hockey", { pts: pts, coins: coinsRun + (win ? 5 + lvl * 2 : 0) });
+    var last = win && lvl === LV.length - 1;
+    $("h").textContent = win ? "Перемога!" : "Артурович виграв";
+    $("txt").textContent = "Рахунок: " + me + " : " + opp + ", очок: " + score + ". " + (last ? "Ти переміг самого чемпіона! Артурович іде тренуватись." : (win ? "Далі Артурович гратиме краще." : "Артурович вдає, що це було легко. Спробуєш ще раз?"));
+    if (win) SFXLIB.seq([523, 659, 784, 1047, 1319], 0.1, "triangle", 0.22); else SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13);
+    var lv = $("lv"); lv.innerHTML = ""; var nxt = win && lvl < LV.length - 1;
+    var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = nxt ? "Наступний рівень" : "Ще раз"; b1.onclick = function () { SFXLIB.ac(); start(nxt ? lvl + 1 : lvl); }; lv.appendChild(b1);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Усі рівні"; b2.onclick = function () { $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    META.gain(lastR, $("ov")); $("ov").hidden = false;
+  }
+
+  /* ---------- керування ---------- */
+  function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function setT(e) { var p = pt(e); tgt.x = p.x; tgt.y = p.y + (e.pointerType === "touch" ? -26 : 0); }
+  cv.addEventListener("pointerdown", function (e) { drag = true; setT(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} SFXLIB.ac(); e.preventDefault(); });
+  cv.addEventListener("pointermove", function (e) { if (drag || e.pointerType === "mouse") setT(e); });
+  cv.addEventListener("pointerup", function () { drag = false; });
+  cv.addEventListener("pointercancel", function () { drag = false; });
+  addEventListener("keydown", function (e) { if (e.key.indexOf("Arrow") === 0) { keys[e.key] = 1; if (st === "play") e.preventDefault(); } });
+  addEventListener("keyup", function (e) { delete keys[e.key]; });
+  SFXLIB.bind($("snd"));
+  var last = 0; function loop(t) { var dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; update(dt); render(); requestAnimationFrame(loop); }
+  document.addEventListener("visibilitychange", function () { last = performance.now(); });
+  menu(); requestAnimationFrame(loop);
+  window.__g = {
+    tick: function (dt) { update(Math.min(0.05, dt)); render(); }, start: start, movePlayer: function (x, y) { tgt.x = x; tgt.y = y; },
+    get s() { return { st: st, me: me, opp: opp, need: LV[lvl].need, aiNeed: aiNeed, lvl: lvl, mood: mood, pl: { x: pl.x, y: pl.y }, ai: { x: ai.x, y: ai.y }, pucks: pucks.map(function (p) { return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, alive: p.alive }; }) }; },
+    setPuck: function (i, x, y, vx, vy) { var p = pucks[i]; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.alive = true; p.wait = 0; }
+  };
+})();
+</script>
+</body>
+</html>
