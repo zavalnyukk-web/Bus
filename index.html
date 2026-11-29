@@ -233,6 +233,10 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 .tk-run span::after { content:"  ★  "; color:var(--bus); }
 @keyframes tkrun { to { transform:translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .tk-run { animation:none; padding-left:0; display:block; white-space:normal; text-align:center; padding:0 16px; } }
+.clockbar { max-width:1100px; margin:10px auto 0; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.clockbar .cd { font-size:14px; color:var(--muted); line-height:1.3; } .clockbar .cd b { display:block; color:var(--ink); font-size:16px; }
+.clockbar .ct { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--green); letter-spacing:.5px; }
+@media (max-width:480px){ .clockbar{ margin:10px 16px 0; } }
 </style>
 </head>
 <body>
@@ -243,6 +247,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 </header>
 
 <div class="ticker" id="ticker" hidden role="marquee" aria-label="Побажання дня"><div class="tk-run" id="tkrun"></div></div>
+<div class="clockbar" role="timer" aria-label="Дата й час"><div class="cd"><b id="cdate">—</b><span id="cyear"></span></div><div class="ct" id="ctime">--:--:--</div></div>
 <main class="page">
   <div class="mapwrap">
     <div id="map" role="region" aria-label="Карта маршруту"></div>
@@ -943,6 +948,12 @@ function show(){b.textContent=L[cur()]}
 b.addEventListener("click",function(){var n={auto:"light",light:"dark",dark:"auto"}[cur()];
 if(n==="auto")R.removeAttribute("data-theme");else R.setAttribute("data-theme",n);
 try{if(n==="auto")localStorage.removeItem("bus.theme");else localStorage.setItem("bus.theme",n)}catch(e){}show()});show()})();
+</script>
+<script>
+(function(){var d=document.getElementById("cdate"),y=document.getElementById("cyear"),t=document.getElementById("ctime"),Z="Europe/Kyiv",f1,f2,f3;
+try{f1=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,weekday:"long"});f2=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,day:"numeric",month:"long",year:"numeric"});f3=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})}catch(e){}
+function tick(){var n=new Date();try{var wd=f1.format(n);d.textContent=f2.format(n).replace(" р.","");y.textContent=wd.charAt(0).toUpperCase()+wd.slice(1);t.textContent=f3.format(n)}catch(e){var p=function(x){return(x<10?"0":"")+x};t.textContent=p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds());d.textContent=n.toLocaleDateString()}}
+tick();setInterval(tick,1000)})();
 </script>
 <script>
 /* радіо: пісні беруться з файлу tracks.js */
