@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=localStorage.getItem("bus.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="theme-color" content="#1F6F5C">
 <meta name="description" content="Де зараз шкільний автобус Кунівського ліцею і коли він приїде на вашу зупинку.">
 <meta property="og:type" content="website">
@@ -32,9 +33,13 @@
   --casing:#FFFFFF; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#0C1311; --card:#141D1A; --ink:#E9F0EC; --muted:#94A39C; --line:#25312C;
+  :root:not([data-theme="light"]) { --bg:#0C1311; --card:#141D1A; --ink:#E9F0EC; --muted:#94A39C; --line:#25312C;
     --green:#4DBA9A; --green-soft:#17332B; --casing:#0C1311; color-scheme: dark; }
 }
+:root[data-theme="dark"] { --bg:#0C1311; --card:#141D1A; --ink:#E9F0EC; --muted:#94A39C; --line:#25312C; --green:#4DBA9A; --green-soft:#17332B; --casing:#0C1311; color-scheme: dark; }
+:root[data-theme="dark"] .delay.late { color:#F0A25A; }
+.hero-wrap { position:relative; }
+#themebtn { position:fixed; bottom:14px; left:14px; z-index:40; height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.22); }
 * { box-sizing:border-box; }
 html, body { margin:0; }
 body { background:var(--bg); color:var(--ink); font:15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -98,7 +103,7 @@ li:last-child .row .m::before { bottom:50%; }
 .notice small { font-weight:500; opacity:.8; }
 .delay { font-size:13px; font-weight:600; }
 .delay.late { color:#B4560A; } .delay.ok { color:var(--live); } .delay.early { color:var(--green); }
-@media (prefers-color-scheme: dark) { .delay.late { color:#F0A25A; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .delay.late { color:#F0A25A; } }
 .mycard { padding:16px; display:grid; gap:10px; }
 .mycard h2 { margin:0; font-size:15px; font-weight:700; }
 .field { width:100%; font:inherit; font-size:15px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
@@ -232,6 +237,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 </head>
 <body>
 <header class="hero-wrap">
+  <button type="button" id="themebtn" aria-label="Режим сайту"></button>
   <h1 class="sr-only">Шкільний автобус Кунівського ліцею</h1>
   <img class="hero" src="bus-header.jpg" width="1200" height="253" alt="Кунівський ліцей. Шкільний автобус. Безпечно, надійно, з комфортом. Разом до знань!">
 </header>
@@ -928,6 +934,14 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   if (cb) cb.addEventListener("change", function () { on = cb.checked; try { localStorage.setItem("bus.fx", on ? "1" : "0"); } catch (e) {} if (on) go(); else stop(); });
   window.__fxTest = function (code, ws) { on = true; API.set(code, ws); };
 })();
+</script>
+<script>
+(function(){var b=document.getElementById("themebtn"),R=document.documentElement,L={auto:"🌗 Авто",light:"☀️ Світлий",dark:"🌙 Темний"};
+function cur(){var t=R.getAttribute("data-theme");return t==="light"||t==="dark"?t:"auto"}
+function show(){b.textContent=L[cur()]}
+b.addEventListener("click",function(){var n={auto:"light",light:"dark",dark:"auto"}[cur()];
+if(n==="auto")R.removeAttribute("data-theme");else R.setAttribute("data-theme",n);
+try{if(n==="auto")localStorage.removeItem("bus.theme");else localStorage.setItem("bus.theme",n)}catch(e){}show()});show()})();
 </script>
 <script>
 /* радіо: пісні беруться з файлу tracks.js */
