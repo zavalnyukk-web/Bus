@@ -3,1459 +3,414 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0f2238">
+<meta name="theme-color" content="#0b2a4a">
 <title>Кунівські куниці: волейбол</title>
 <style>
-  :root { --gold:#E8B923; --navy:#0f2238; --ink:#fff; }
+  :root { --y:#ffd23f; --g:#5fb08f; --ink:#fff; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-  html, body { margin:0; height:100%; background:#08121f; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
-  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 12px; gap:8px; }
-  header { width:100%; max-width:460px; display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:14px; font-weight:700; }
-  header a { color:var(--gold); text-decoration:none; }
-  .wrap { position:relative; width:min(100%, 460px, calc((100vh - 210px) * 360 / 440)); aspect-ratio:360/440; min-width:260px; }
-  @supports (height:100dvh) { .wrap { width:min(100%, 460px, calc((100dvh - 210px) * 360 / 440)); } }
-  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; }
-  .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; text-align:center; padding:14px; background:rgba(5,12,22,.92); border-radius:14px; overflow:auto; }
+  html, body { margin:0; height:100%; background:#06121f; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 170px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 170px) * 360 / 480)); } }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(6,18,31,.84),rgba(6,18,31,.93)), url(gym.jpg) center/cover; z-index:5; }
   .ov[hidden] { display:none; }
-  .ov > img { width:64px; height:64px; border-radius:50%; object-fit:cover; }
-  .ov h1 { margin:0; font-size:20px; color:var(--gold); } .ov p { margin:0; font-size:13px; line-height:1.4; max-width:300px; }
-  .lvl { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--gold); font-weight:700; }
-  .go { font:inherit; font-size:16px; font-weight:700; padding:11px 22px; border:0; border-radius:12px; background:var(--gold); color:#241a00; cursor:pointer; }
-  .go.sec { background:#14304d; color:#fff; border:1px solid #2c4a6b; }
-  .ctl { width:100%; max-width:460px; display:grid; grid-template-columns:1fr 1fr 1.2fr 1fr 1.3fr; gap:6px; }
-  .ctl button { font:inherit; font-size:20px; padding:14px 4px; border-radius:12px; border:1px solid #2c4a6b; background:#14304d; color:#fff; cursor:pointer; touch-action:none; position:relative; overflow:hidden; }
-  .ctl button.on, .ctl button:active { background:#1f4a78; }
-  .ctl .jump { background:var(--gold); color:#241a00; border-color:var(--gold); font-weight:700; font-size:14px; }
-  .ctl .hit { background:#2d7dd2; border-color:#2d7dd2; font-weight:700; font-size:14px; }
-  .ctl .skill { background:#5a2d7a; border-color:#7d3fa8; font-weight:700; font-size:13px; }
-  .ctl .skill.cd { opacity:.55; }
-  .ctl .skill .bar { position:absolute; left:0; bottom:0; height:3px; background:var(--gold); transition:width .1s linear; }
-  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; white-space:nowrap; }
-  .hb { display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
-  .trophy { font-size:12px; color:var(--gold); white-space:nowrap; }
-  .tourbadge { font-size:11px; padding:3px 7px; border-radius:6px; background:#14304d; border:1px solid #2c4a6b; color:#fff; white-space:nowrap; }
-  .team { width:100%; max-width:460px; display:flex; justify-content:space-between; gap:4px; font-size:10.5px; }
-  .chip { flex:1; padding:4px 3px; border-radius:8px; background:#12283f; border:1px solid #23405e; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
-  .chip.act { outline:2px solid var(--gold); }
-  .chip b { display:block; font-size:11px; }
-  .chip small { opacity:.75; font-size:9.5px; }
-  .pick { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%; max-width:360px; max-height:300px; overflow-y:auto; }
-  .card { background:#12283f; border:2px solid #23405e; border-radius:10px; padding:6px 7px; text-align:left; cursor:pointer; font-size:11px; line-height:1.25; position:relative; }
-  .card.sel { border-color:var(--gold); background:#1c3a5c; }
-  .card.super { border-color:#E8B923; box-shadow:0 0 8px rgba(232,185,35,.45); }
-  .card b { display:block; font-size:12px; margin-bottom:1px; }
-  .card small { opacity:.8; display:block; }
-  .card .masktag { display:inline-block; margin-top:2px; padding:1px 5px; border-radius:5px; font-size:9.5px; font-weight:700; }
-  .card .ord { position:absolute; top:4px; right:6px; font-size:10px; font-weight:700; color:var(--gold); background:#0a1729; padding:1px 5px; border-radius:6px; }
-  .tabs { display:flex; gap:5px; margin-bottom:4px; flex-wrap:wrap; justify-content:center; }
-  .tabs button { font:inherit; font-size:11px; padding:5px 9px; border-radius:8px; border:1px solid #2c4a6b; background:#14304d; color:#fff; cursor:pointer; }
-  .tabs button.on { background:var(--gold); color:#241a00; border-color:var(--gold); font-weight:700; }
-  .row { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
-  .panel { width:100%; max-width:340px; max-height:230px; overflow:auto; text-align:left; display:flex; flex-direction:column; gap:6px; }
-  .item { background:#12283f; border:1px solid #23405e; border-radius:8px; padding:7px 9px; font-size:12px; line-height:1.35; }
-  .item b { font-size:13px; }
-  .item.done { border-color:var(--gold); background:#1c3a5c; }
-  .item .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:3px; }
-  .item .meta button { font:inherit; font-size:11px; padding:4px 10px; border-radius:6px; border:0; background:var(--gold); color:#241a00; font-weight:700; cursor:pointer; }
-  .item .meta button:disabled { background:#2c4a6b; color:#9ab; cursor:not-allowed; }
-  .bar2 { height:5px; background:#0a1729; border-radius:3px; overflow:hidden; margin-top:4px; }
-  .bar2 > i { display:block; height:100%; background:var(--gold); }
-  .maskpick { display:grid; grid-template-columns:1fr 1fr; gap:5px; width:100%; max-width:340px; }
-  .maskopt { padding:5px 7px; border-radius:7px; background:#12283f; border:1px solid #23405e; font-size:11px; cursor:pointer; text-align:left; }
-  .maskopt.sel { border-color:var(--gold); background:#1c3a5c; }
-  .maskopt.locked { opacity:.4; cursor:not-allowed; }
-  .mvp-row { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border-radius:8px; background:#12283f; border:1px solid #23405e; font-size:12px; }
-  .mvp-row.gold { border-color:var(--gold); background:#1c3a5c; }
-  .mvp-row .pts { color:var(--gold); font-weight:700; }
-  .tourgrid { display:grid; grid-template-columns:1fr; gap:8px; width:100%; max-width:300px; }
-  .tourbtn { padding:12px 14px; border-radius:12px; border:2px solid #2c4a6b; background:#14304d; color:#fff; font:inherit; font-size:14px; font-weight:700; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; }
-  .tourbtn.on { border-color:var(--gold); background:#1c3a5c; }
-  .tourbtn small { display:block; font-size:11px; opacity:.75; font-weight:400; margin-top:2px; }
-  .modebar { display:flex; gap:6px; justify-content:center; margin-bottom:6px; flex-wrap:wrap; }
-  .modebar button { font:inherit; font-size:12px; font-weight:700; padding:6px 14px; border-radius:8px; border:1px solid #2c4a6b; background:#14304d; color:#fff; cursor:pointer; }
-  .modebar button.on { background:var(--gold); color:#241a00; border-color:var(--gold); }
-  .hint { font-size:11px; opacity:.75; line-height:1.35; max-width:300px; }
-  .err { color:#ffb3b3; font-size:12px; max-width:300px; }
+  .ov img.hero { width:auto; height:104px; border:0; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:14px; line-height:1.4; max-width:310px; }
+  .lv { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-width:310px; max-height:46vh; overflow:auto; }
+  .lv button { font:inherit; font-weight:700; border:0; border-radius:12px; cursor:pointer; padding:10px 6px; font-size:14px; background:var(--y); color:#2a2200; line-height:1.25; }
+  .lv button small { display:block; font-weight:600; font-size:11px; opacity:.75; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #jb { width:100%; max-width:440px; min-height:64px; font:inherit; font-weight:800; font-size:20px; border:0; border-radius:16px; background:var(--y); color:#2a2200; cursor:pointer; box-shadow:0 4px 0 #b88f00; touch-action:none; }
+  #jb:active { transform:translateY(3px); box-shadow:0 1px 0 #b88f00; }
 </style>
 </head>
 <body>
-<header>
-  <a href="./">← На сайт</a>
-  <span id="lvlname" style="font-size:12px"></span>
-  <span class="hb">
-    <span class="tourbadge" id="tourbadge">👥 6×6</span>
-    <span class="trophy" id="trophy">🏆 0</span>
-    <button class="snd" id="vw" type="button" aria-label="Вигляд">3D</button>
-    <button class="snd" id="voice" type="button" aria-label="Озвучка імен">🔊</button>
-    <button class="snd" id="snd" type="button" aria-label="Звук"></button>
-  </span>
-</header>
+<header><a href="./">← На сайт</a><span id="lvlname">Кунівські куниці</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
 <div class="wrap">
-  <canvas id="c" width="360" height="440" aria-label="Гра у волейбол"></canvas>
+  <canvas id="c" width="720" height="960" aria-label="Волейбол 2 на 2: веди пальцем, щоб рухати гравця, торкнись, щоб стрибнути й вдарити."></canvas>
   <div class="ov" id="ov">
-    <div id="ovContent"></div>
-    <div class="row" id="ovBtns"></div>
+    <img id="oimg" class="hero" src="art-win.png" alt="Артурович">
+    <h1 id="h">Кунівські куниці</h1>
+    <p id="txt">Волейбол 2 на 2! Ти й напарник з «Кунівських куниць» проти Артуровича та вчительки біології Євгенії Вікторівни. Веди пальцем: гравець біжить за ним. Кнопка «Стрибок» (або торкнись екрана) стрибає й б’є. Максимум 3 дотики. Рух у момент удару задає напрямок смеша. Обери рівень:</p>
+    <div class="lv" id="lv"></div>
   </div>
 </div>
-<div class="team" id="team"></div>
-<div class="ctl">
-  <button id="bl" type="button" aria-label="Вліво">◀</button>
-  <button id="bj" class="jump" type="button">Стрибок</button>
-  <button id="bh" class="hit" type="button">Удар</button>
-  <button id="bs" class="skill" type="button">Скіл<span class="bar" id="cdbar" style="width:0"></span></button>
-  <button id="br" type="button" aria-label="Вправо">▶</button>
-</div>
+<button id="jb" type="button">⬆ СТРИБОК / ПОДАЧА</button>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
 <script>
-/* ================= ВБУДОВАНІ ЗАГЛУШКИ ================= */
-window.SFXLIB = window.SFXLIB || (function () {
-  var ctx = null, on = true;
-  function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return ctx; }
-  function tone(freq, dur, type, vol, delay, slide) {
-    if (!on) return; var c = ac(); if (!c) return;
-    try {
-      var t0 = c.currentTime + (delay || 0);
-      var o = c.createOscillator(), gn = c.createGain();
-      o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
-      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), t0 + dur);
-      gn.gain.setValueAtTime(vol || 0.1, t0);
-      gn.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      o.connect(gn).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
-    } catch (e) {}
-  }
-  function noise(dur, vol, lp) {
-    if (!on) return; var c = ac(); if (!c) return;
-    try {
-      var buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
-      var d = buf.getChannelData(0);
-      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-      var s = c.createBufferSource(); s.buffer = buf;
-      var gn = c.createGain(); gn.gain.value = vol || 0.1;
-      var f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = lp || 1000;
-      s.connect(f).connect(gn).connect(c.destination); s.start();
-    } catch (e) {}
-  }
-  function seq(arr, dur, type, vol) { arr.forEach(function (f, i) { tone(f, dur, type || "sine", vol || 0.12, i * dur); }); }
-  function bind(btn) {
-    if (!btn) return;
-    function upd() { btn.textContent = on ? "🔊" : "🔇"; }
-    upd();
-    btn.onclick = function () { on = !on; upd(); };
-  }
-  return { tone: tone, noise: noise, seq: seq, bind: bind };
-})();
-window.DIFF = window.DIFF || (function () {
-  var mode = "normal", cbs = [];
-  function pick(a, b, c) { return mode === "easy" ? a : mode === "hard" ? c : b; }
-  function mount(ov, btn) {}
-  function on(cb) { cbs.push(cb); }
-  function coachFor(ov, kind) {}
-  return { pick: pick, mount: mount, on: on, coachFor: coachFor };
-})();
-window.trackPlay = window.trackPlay || function () {};
-/* ===================================================== */
-
 (function () {
-  "use strict";
-  function showFatal(msg) {
-    try {
-      var ov = document.getElementById("ov");
-      ov.hidden = false;
-      document.getElementById("ovContent").innerHTML = '<h1 style="color:#ffb3b3">Помилка</h1><p class="err">' + msg + '</p><p>Спробуй відкрити файл у Chrome/Safari (не в Telegram), або онови сторінку.</p>';
-      document.getElementById("ovBtns").innerHTML = "";
-    } catch (e) {}
-  }
-  window.addEventListener("error", function (e) { showFatal("Сталася помилка: " + (e.message || "невідома")); });
-
-  var cv = document.getElementById("c"), g = cv.getContext("2d");
-  var W = 360, H = 440;
-  var NETX = 180, NETTOP = 286, FLOOR = 392;
   var $ = function (i) { return document.getElementById(i); };
-  function save(k, v) { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} }
-  function load(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-
-  var PLAYERS = [
-    { id:"shyshkina", n:"Шишкіна Віталіна", team:"girls" },
-    { id:"zav_d", n:"Завальнюк Дарина", team:"girls", super:true, superSkill:"lightning" },
-    { id:"perch_v", n:"Перчук Вероніка", team:"girls" },
-    { id:"honchar", n:"Гончар Христина", team:"girls" },
-    { id:"komaryn", n:"Комаринська Аміна", team:"girls" },
-    { id:"perch_d", n:"Перчук Діана", team:"girls" },
-    { id:"sakal", n:"Сакал Яна", team:"girls" },
-    { id:"antipova", n:"Антіпова Дарина", team:"girls" },
-    { id:"marchuk", n:"Марчук Вероніка", team:"girls" },
-    { id:"rybak", n:"Рибак Яна", team:"girls" },
-    { id:"balabei", n:"Балабей Марія", team:"girls" },
-    { id:"korol", n:"Король Діна", team:"girls" },
-    { id:"bondar_a", n:"Бондарчук Анна", team:"girls" },
-    { id:"kachur", n:"Качур Злата", team:"girls" },
-    { id:"zav_v", n:"Завальнюк Вікторія", team:"girls", super:true, superSkill:"lightning" },
-    { id:"ivchuk", n:"Івчук Артем", team:"boys" },
-    { id:"lukyan", n:"Лук'янчук Назар", team:"boys" },
-    { id:"novohrad", n:"Новоградський Михайло", team:"boys" },
-    { id:"kondrat", n:"Кондратюк Артем", team:"boys" },
-    { id:"stratiuk", n:"Стратюк Захар", team:"boys" },
-    { id:"bondar_m", n:"Бондарчук Микола", team:"boys" },
-    { id:"syvuk", n:"Сивук Костя", team:"boys" },
-    { id:"sokolovskyi", n:"Соколовський Максим", team:"boys" }
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  var G = 410, NH = 125, NX = 180, BR = 13, GB = 860, PG = 1700, JV = 560, S = 1.3, CL = 14, CRT = 346;
+  var LV0 = [
+    { n: "Розминка", d: "Артурович і Євгенія Вікторівна не поспішають", need: 5, sp: 120, er: 70, ae: 80, sm: 0.15, jp: 0.2, srv: 0.55 },
+    { n: "Тренування", d: "уже розім’ялися", need: 6, sp: 150, er: 48, ae: 55, sm: 0.3, jp: 0.4, srv: 0.65 },
+    { n: "Матч", d: "грають всерйоз", need: 7, sp: 185, er: 30, ae: 38, sm: 0.5, jp: 0.6, srv: 0.75 },
+    { n: "Дружній турнір", d: "блоки на сітці", need: 8, sp: 215, er: 22, ae: 28, sm: 0.6, jp: 0.75, srv: 0.8 },
+    { n: "Фінал району", d: "швидкі й точні", need: 9, sp: 245, er: 14, ae: 18, sm: 0.75, jp: 0.85, srv: 0.9 },
+    { n: "Кубок Артуровича", d: "майже без помилок", need: 10, sp: 275, er: 7, ae: 10, sm: 0.9, jp: 0.95, srv: 0.95 }
   ];
-
-  var ROLES = [
-    { id:"libero",   n:"Ліберо",       d:"прийом +20%",             receive:1.2 },
-    { id:"hitter",   n:"Догравальник", d:"сила удару +15%",         power:1.15 },
-    { id:"center",   n:"Центральний",  d:"блок/стрибок +15%",       jump:1.15, recovery:0.85 },
-    { id:"setter",   n:"Зв'язуючий",   d:"точність пасу +25%",      aim:1.25 },
-    { id:"opposite", n:"Діагональний", d:"швидкість +10%, КД -15%", speed:1.10, cd:0.85 },
-    { id:"captain",  n:"Капітан",      d:"+5% команді (аура)",      aura:1.05 }
-  ];
-
-  var MASKS = [
-    { id:"wind",   n:"Вітер",   c:"#4ad9a4", skill:"dash",     sd:"Ривок",        d:"швидкість +25%",         cool:180, need:0 },
-    { id:"thunder",n:"Грім",    c:"#d94a4a", skill:"block",    sd:"Блок",         d:"сила удару +30%",        cool:240, need:0 },
-    { id:"mountain",n:"Гора",   c:"#8a4ad9", skill:"superjump",sd:"Суперстрибок", d:"стрибок +25%",           cool:200, need:0 },
-    { id:"moon",   n:"Місяць",  c:"#4a90d9", skill:"ace",      sd:"Ейс",          d:"точність +40%",          cool:260, need:0 },
-    { id:"fire",   n:"Вогонь",  c:"#e8842e", skill:"boom",     sd:"Вибух",        d:"сила +15%, швид. +10%",  cool:220, need:0 },
-    { id:"star",   n:"Зоря",    c:"#e8b923", skill:"tp",       sd:"Телепорт",     d:"швид. +15%, стриб. +15%",cool:200, need:0 },
-    { id:"lion",   n:"Лев",     c:"#c9a227", skill:"roar",     sd:"Рев",          d:"суперники завмирають",   cool:300, need:2 },
-    { id:"wave",   n:"Хвиля",   c:"#2d9dd2", skill:"wave",     sd:"Хвиля",        d:"м'яч по дузі",           cool:240, need:3 },
-    { id:"phoenix",n:"Фенікс",  c:"#ff6b35", skill:"rebirth",  sd:"Відродження",  d:"наступний удар +50%",    cool:280, need:4 },
-    { id:"frost",  n:"Крига",   c:"#7fd4e8", skill:"freeze",   sd:"Заморозка",    d:"суперники -50% швид.",   cool:300, need:5 },
-    { id:"tornado",n:"Смерч",   c:"#8a8a9e", skill:"whirl",    sd:"Вихор",        d:"м'яч крутиться",         cool:260, need:6 },
-    { id:"crystal",n:"Кристал", c:"#a0e8ff", skill:"crystal",  sd:"Кристал",      d:"щит усій команді",       cool:340, need:7 },
-    { id:"dragon", n:"Дракон",  c:"#e84a4a", skill:"dragon",   sd:"Подих дракона",d:"вогняний удар",          cool:320, need:9 },
-    { id:"lightning",n:"Блискавка",c:"#ffe15a",skill:"lightning",sd:"Блискавка", d:"суперсила ⚡",           cool:360, need:0, superOnly:true }
-  ];
-
-  var CHALLENGES = [
-    { id:"streak5",  n:"Забий 5 очок поспіль",              goal:5, rew:2, key:"streak" },
-    { id:"clean",    n:"Виграй матч без програних очок",    goal:1, rew:3, key:"clean" },
-    { id:"skills10", n:"Використай 10 скілів за день",      goal:10,rew:1, key:"skills" },
-    { id:"combo5",   n:"Зроби 5 комбо ×3+",                 goal:5, rew:2, key:"combo" },
-    { id:"allmasks", n:"Виграй матч, використавши 6 різних масок", goal:1, rew:3, key:"allmasks" },
-    { id:"eachskill",n:"Використай 13 різних типів скілів", goal:13,rew:2, key:"types" }
-  ];
-  var ACHS = [
-    { id:"firstwin", n:"Перша перемога",       d:"Виграй перший матч",        goal:1,  key:"wins" },
-    { id:"wins10",   n:"10 перемог",            d:"Виграй 10 матчів",          goal:10, key:"wins" },
-    { id:"wins25",   n:"25 перемог",            d:"Виграй 25 матчів",          goal:25, key:"wins" },
-    { id:"allunlock",n:"Колекціонер",           d:"Відкрий усі 13 масок",      goal:13, key:"unlocked" },
-    { id:"maxupg",   n:"Майстер масок",         d:"Прокачай будь-яку маску до 3", goal:1, key:"maxupg" },
-    { id:"combo10",  n:"Комбо-майстер",         d:"Зроби 10 комбо ×3+",        goal:10, key:"comboTotal" },
-    { id:"champion", n:"Чемпіон турніру",       d:"Пройди всі 3 матчі",        goal:1,  key:"champion" },
-    { id:"dailymaster",n:"Денний герой",        d:"Виконай 3 щоденні виклики", goal:3,  key:"dailyDone" }
-  ];
-
-  var OPP0 = [
-    { name:"Сусіди-новачки", speed:1.7, err:40, jump:0.55, color:"#4a90d9", txt:"Розминка! Перші суперники ще вчаться грати." },
-    { name:"Збірна району",  speed:2.3, err:26, jump:0.8,  color:"#d94a4a", txt:"Серйозніші суперники швидше біжать до м’яча." },
-    { name:"Чемпіони області", speed:2.9, err:14, jump:1,  color:"#8a4ad9", txt:"Фінал! Суперник майже не помиляється." }
-  ];
-  var OPP = [], TARGET = 7, DIFFX = { sp:1, er:1, jp:1 };
-
-  var lineup = [];
-  var totalWins = 0, upgrades = {}, achDone = {}, champDone = false;
-  var todayKey, dailyState, stats = { comboTotal: 0, rating: {} };
-  var tournament = "mix";
-  var teamSize = 6;
-  var tourData = { girls: { level:0, wins:0 }, boys: { level:0, wins:0 }, mix: { level:0, wins:0 } };
-  var voiceOn = true;
-
-  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
-  function initDaily() {
-    todayKey = todayStr();
-    dailyState = load("bus.volley.daily", null);
-    if (!dailyState || dailyState.date !== todayKey) {
-      var pool = CHALLENGES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
-      dailyState = { date: todayKey, ids: pool.map(function(c){return c.id;}), prog: {}, done: {}, claimed: {}, dailyDone: 0 };
-      save("bus.volley.daily", dailyState);
-    }
-  }
-  function dailyChallenge(id) { return CHALLENGES.filter(function(c){return c.id===id;})[0]; }
-  function dailyAdd(key, add) {
-    if (!dailyState) return;
-    dailyState.ids.forEach(function (id) {
-      var c = dailyChallenge(id); if (!c || c.key !== key) return;
-      if (dailyState.done[id]) return;
-      dailyState.prog[id] = Math.min(c.goal, (dailyState.prog[id] || 0) + add);
-      if (dailyState.prog[id] >= c.goal) dailyState.done[id] = true;
-    });
-    save("bus.volley.daily", dailyState);
-  }
-  function dailySet(key, value) {
-    if (!dailyState) return;
-    dailyState.ids.forEach(function (id) {
-      var c = dailyChallenge(id); if (!c || c.key !== key) return;
-      if (dailyState.done[id]) return;
-      dailyState.prog[id] = Math.min(c.goal, value);
-      if (dailyState.prog[id] >= c.goal) dailyState.done[id] = true;
-    });
-    save("bus.volley.daily", dailyState);
-  }
-  function claimDaily(id) {
-    var c = dailyChallenge(id); if (!c || !dailyState.done[id] || dailyState.claimed[id]) return;
-    dailyState.claimed[id] = true; dailyState.dailyDone = (dailyState.dailyDone || 0) + 1;
-    totalWins += c.rew; save("bus.volley.wins", totalWins); save("bus.volley.daily", dailyState);
-    trophyHud(); checkAch(); SFXLIB.seq([660, 880, 1200], 0.1);
-    renderDaily();
-  }
-
-  function initStats() {
-    stats = load("bus.volley.stats2", { comboTotal: 0, rating: {} });
-    if (!stats.rating) stats.rating = {};
-    upgrades = load("bus.volley.upgrades", {});
-    achDone = load("bus.volley.ach", {});
-    champDone = !!load("bus.volley.champ", false);
-    tourData = load("bus.volley.tours", tourData);
-    if (!tourData.girls) tourData = { girls: { level:0, wins:0 }, boys: { level:0, wins:0 }, mix: { level:0, wins:0 } };
-    tournament = load("bus.volley.tour", "mix");
-    teamSize = load("bus.volley.teamsize", 6);
-    if ([1,3,6].indexOf(teamSize) < 0) teamSize = 6;
-    var savedView = load("bus.game.view", null);
-    if (savedView === "5d") viewMode = 2; else if (savedView === "2d") viewMode = 0; else viewMode = 1;
-  }
-  function upgLevel(id) { return upgrades[id] || 0; }
-  function upgCost(l) { return l === 0 ? 3 : l === 1 ? 6 : 0; }
-
-  function checkAch() {
-    var unlockedCount = MASKS.filter(function(m){return !m.superOnly && totalWins >= m.need;}).length;
-    var maxUpg = MASKS.some(function (m) { return upgLevel(m.id) >= 3; });
-    var dailyDone = dailyState ? Object.keys(dailyState.done || {}).filter(function(k){return dailyState.done[k];}).length : 0;
-    var ctx = { wins: totalWins, unlocked: unlockedCount, maxupg: maxUpg ? 1 : 0, comboTotal: stats.comboTotal || 0, champion: champDone ? 1 : 0, dailyDone: dailyDone };
-    ACHS.forEach(function (a) {
-      if (achDone[a.id]) return;
-      if ((ctx[a.key] || 0) >= a.goal) { achDone[a.id] = true; save("bus.volley.ach", achDone); SFXLIB.seq([880, 1100, 1400], 0.1); }
-    });
-  }
-
+  var LV = [];
   function applyDiff() {
-    TARGET = teamSize === 1 ? 5 : teamSize === 3 ? 5 : (DIFF.pick ? DIFF.pick(5, 7, 9) : 7);
-    OPP = OPP0.map(function (b) {
-      var L = {}; for (var k in b) L[k] = b[k];
-      var mult = teamSize === 1 ? 1.15 : teamSize === 3 ? 1.05 : 1;
-      L.speed = b.speed * DIFFX.sp * mult;
-      L.err = b.err * DIFFX.er / mult;
-      L.jump = Math.min(1, b.jump * DIFFX.jp);
-      return L;
+    LV = LV0.map(function (b) {
+      var o = {}; for (var k in b) o[k] = b[k];
+      o.sp = b.sp * DIFF.pick(0.85, 1, 1.12); o.er = b.er * DIFF.pick(1.4, 1, 0.7); o.ae = b.ae * DIFF.pick(1.4, 1, 0.7);
+      o.need = Math.max(3, b.need + DIFF.pick(-1, 0, 0));
+      return o;
     });
   }
   applyDiff();
-  var head = new Image(); head.src = "kunytsi-head.jpg";
-  var lvl = 0, saved = 0, sy = 0, so = 0, run = false, acc = 0, last = 0, wait = 0, msg = "", msgT = 0;
-  var particles = [], flashes = [], combo = 0, comboT = 0, rally = 0;
-  var active = 0, you = [], opp = [], ball = { x:90, y:150, vx:0, vy:0, spin:0 };
-  var keys = { l:0, r:0 }, jumpReq = 0, hitReq = 0, skillReq = 0;
-  var viewMode = 1;
-  var aiErr = 0, oppFreeze = 0, oppSlow = 0, teamShield = 0, nextHitBoost = 0;
-  var cleanMatch = true, matchSkillUsed = {}, matchMasksUsed = {}, skillTypesToday = {};
-  var mvpScores = {};
-  var tick = 0;
-  var ballTrail = [];
-  var slowmo = 0;
-  var camX = 0;
+  var lvl = 0, st = "menu", sc = [0, 0], aiNeed = 5, started = false, best = [0, 0, 0, 0, 0, 0], lastR = null, coinsRun = 0, perk = { life: 0 };
+  var tm = 0, fx = [], conf = [], trail = [], rings = [], shake = 0, endT = 0, srvTeam = 0, srvT = 0, hint = 0, rallyN = 0, maxRally = 0;
+  var lastTeam = -1, touches = 0, lastHit = null, msgT = 0;
+  var ball = { x: 0, y: 0, vx: 0, vy: 0, hold: null, rot: 0 };
+  var P = [], me, drag = false, fingerX = 100, keys = {}, tdown = null;
+  try { best = JSON.parse(localStorage.getItem("bus.volley2.best") || "[]"); } catch (e) {} while (best.length < 6) best.push(0);
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lg(x0, y0, x1, y1, s) { var gr = g.createLinearGradient(x0, y0, x1, y1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
+  function rg(x, y, r0, r1, s) { var gr = g.createRadialGradient(x, y, r0, x, y, r1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
-  try {
-    var ls = load("bus.volley.lineup2", null);
-    if (Array.isArray(ls) && ls.length === 6) lineup = ls;
-  } catch (e) {}
-  initStats(); initDaily();
-  skillTypesToday = load("bus.volley.skilltypes." + todayKey, {});
+  /* ---------- меню ---------- */
+  function menu() {
+    st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    LV.forEach(function (Lv, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + Lv.n + "<small>до " + Lv.need + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
+    $("ov").hidden = false;
+  }
+  DIFF.mount($("ov"), $("lv"));
+  DIFF.on(function () { applyDiff(); if (st === "menu") menu(); });
 
-  if (!lineup || lineup.length !== 6) {
-    lineup = [
-      { playerId:"zav_d", maskId:"lightning" },
-      { playerId:"shyshkina", maskId:"wind" },
-      { playerId:"honchar", maskId:"thunder" },
-      { playerId:"ivchuk", maskId:"moon" },
-      { playerId:"kondrat", maskId:"fire" },
-      { playerId:"zav_v", maskId:"lightning" }
-    ];
-  }
+  /* ---------- гравці ---------- */
+  function mk(team, who, x, human) { return { team: team, who: who, x: x, y: 0, vy: 0, vx: 0, home: x, human: !!human, hitT: 0, cd: 0, plan: false, tx: x, face: team ? -1 : 1, walk: 0 }; }
+  function spotX(team, k) { return team === 0 ? NX - k : NX + k; }
+  function bounds(team) { return team === 0 ? [CL + 8, NX - 18] : [NX + 18, CRT - 8]; }
 
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function maskUnlocked(m) { return !m.superOnly && totalWins >= m.need; }
-  function maskById(id) { return MASKS.filter(function(m){return m.id===id;})[0]; }
-  function playerById(id) { return PLAYERS.filter(function(p){return p.id===id;})[0]; }
-  function tourLabel() { return tournament === "girls" ? "👧 Дівчата" : tournament === "boys" ? "👦 Хлопці" : "👥 Мікс"; }
-  function modeLabel() { return teamSize === 1 ? "1×1" : teamSize === 3 ? "3×3" : "6×6"; }
-  function viewLabel() { return viewMode === 2 ? "5D" : viewMode === 1 ? "3D" : "2D"; }
+  function start(i) {
+    lvl = i; var Lv = LV[i]; sc = [0, 0]; coinsRun = 0; perk = META.begin("volley"); aiNeed = Lv.need + (perk.life ? 1 : 0);
+    fx = []; conf = []; trail = []; rings = []; endT = 0; hint = 4; rallyN = 0; maxRally = 0; drag = false;
+    P = [mk(0, "kid", 90, true), mk(0, "girl", 55), mk(1, "artur", 270), mk(1, "evg", 305)]; me = P[0];
+    fingerX = 90; srvTeam = 0; $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + Lv.n;
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("volley"); } catch (e) {} }
+    SFXLIB.tone(2200, 0.25, "square", 0.07, 0, 1800);
+    fx.push({ s: "ГОТОВІ?", x: 180, y: 200, c: "#fff", sz: 34, t: 0, l: 1.1 });
+    beginServe();
+  }
+  function beginServe() {
+    st = "serve"; lastTeam = -1; touches = 0; lastHit = null; rallyN = 0; srvT = 1.1;
+    var t = srvTeam, a = P[t * 2], b = P[t * 2 + 1];
+    a.x = t ? 336 : 24; a.y = 0; a.vy = 0; a.home = a.x; b.x = t ? 236 : 124; b.y = 0; b.vy = 0;
+    var o1 = P[(1 - t) * 2], o2 = P[(1 - t) * 2 + 1]; o1.x = (1 - t) ? 275 : 95; o2.x = (1 - t) ? 320 : 50; o1.y = o2.y = 0; o1.vy = o2.vy = 0;
+    ball.hold = a; ball.vx = ball.vy = 0; trail = []; syncHold();
+    if (t === 0) hint = Math.max(hint, 2.5);
+  }
+  function syncHold() { var p = ball.hold; if (!p) return; ball.x = p.x + p.face * 17; ball.y = 100 + p.y; }
 
-  function speakName(name) {
-    if (!voiceOn) return;
-    try {
-      if (window.speechSynthesis) {
-        var u = new SpeechSynthesisUtterance(name);
-        u.lang = "uk-UA"; u.rate = 1.05; u.pitch = 1.05; u.volume = 0.7;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
-      } else {
-        SFXLIB.tone(700, 0.1, "sine", 0.12);
-      }
-    } catch (e) {}
-  }
-
-  function mkPlayer(x, side, idx, entry) {
-    var mask = maskById(entry.maskId) || MASKS[0];
-    var player = playerById(entry.playerId) || PLAYERS[idx];
-    var role = ROLES[idx % ROLES.length];
-    return { x:x, y:FLOOR, vx:0, vy:0, side:side, idx:idx, mask:mask, role:role, player:player,
-      cool:0, hitFlash:0, skCd:0, shield:0, dash:0, upg:upgLevel(mask.id),
-      super:!!player.super, anim:0, pulse:0 };
-  }
-  function activeLineup() {
-    if (teamSize === 1) return lineup.slice(0, 1);
-    if (teamSize === 3) return lineup.slice(0, 3);
-    return lineup.slice(0, 6);
-  }
-  function reset(server) {
-    you = []; opp = [];
-    var n = teamSize;
-    var xs6 = [70,130,120,40,90,160], os6 = [290,230,240,320,270,200];
-    var xs3 = [85,130,60], os3 = [275,230,300];
-    var xs1 = [110], os1 = [250];
-    var xs = n === 1 ? xs1 : n === 3 ? xs3 : xs6;
-    var os = n === 1 ? os1 : n === 3 ? os3 : os6;
-    var lu = activeLineup();
-    for (var i = 0; i < n; i++) you.push(mkPlayer(xs[i], "you", i, lu[i]));
-    for (var j = 0; j < n; j++) opp.push(mkPlayer(os[j], "opp", j, { playerId:PLAYERS[j].id, maskId:MASKS[j%MASKS.length].id }));
-    active = n === 1 ? 0 : n === 3 ? 1 : 2;
-    ball = { x: server === "you" ? you[active].x : opp[active].x, y:150, vx:0, vy:0, spin:0 };
-    ballTrail = [];
-    wait = n === 1 ? 40 : 70; rally = 0; aiErr = 0; combo = 0; comboT = 0;
-    oppFreeze = 0; oppSlow = 0; teamShield = 0; slowmo = 0;
-  }
-  function hud() { $("lvlname").textContent = "Матч " + (lvl + 1) + "/" + OPP.length + ": " + OPP[lvl].name; }
-  function trophyHud() { $("trophy").textContent = "🏆 " + totalWins; }
-  function tourHud() { $("tourbadge").textContent = tourLabel() + " " + modeLabel(); }
-  function newMatch(l) {
-    lvl = l; sy = 0; so = 0; cleanMatch = true; matchSkillUsed = {}; matchMasksUsed = {};
-    mvpScores = {};
-    activeLineup().forEach(function (e) { mvpScores[e.playerId] = 0; });
-    reset("you"); hud(); trophyHud(); tourHud(); teamBar(); draw();
-  }
-  function teamBar() {
-    var bar = $("team"); bar.innerHTML = "";
-    you.forEach(function (p, i) {
-      var d = document.createElement("div"); d.className = "chip" + (i === active ? " act" : "");
-      d.innerHTML = "<b style='color:" + p.mask.c + "'>" + p.player.n.split(" ")[0] + "</b><small>" + p.player.n.split(" ").slice(1).join(" ") + "</small>";
-      d.onclick = (function (idx) { return function () { setActive(idx); }; })(i);
-      bar.appendChild(d);
-    });
-  }
-  function setActive(i) {
-    if (i === active || !you[i]) return;
-    active = i; teamBar();
-    SFXLIB.tone(880, 0.06, "sine", 0.08);
-    flash(you[active].x, you[active].y - 34, you[active].mask.c, 22);
-    speakName(you[active].player.n);
-  }
-  function burst(x, y, col, n) { for (var i = 0; i < n; i++) particles.push({ x:x, y:y, vx:rand(-3,3), vy:rand(-4,1), life:rand(18,34), col:col }); }
-  function flash(x, y, col, r) { flashes.push({ x:x, y:y, r:r||18, life:12, col:col }); }
-  function addMVP(p, n) { if (p && p.player && mvpScores[p.player.id] != null) mvpScores[p.player.id] += n; }
-
-  function captainAura() { for (var i = 0; i < you.length; i++) if (you[i].role.id === "captain") return you[i].role.aura; return 1; }
-  function superBonus(p) { return p.super ? 1.25 : 1; }
-  function roleSpeed(p)   { return (p.role.speed || 1) * superBonus(p); }
-  function rolePower(p)   { return (p.role.power || 1) * superBonus(p); }
-  function roleJump(p)    { return (p.role.jump || 1) * superBonus(p); }
-  function roleAim(p)     { return (p.role.aim || 1) * superBonus(p); }
-  function roleCd(p)      { return (p.role.cd || 1); }
-  function upgPower(p)    { return 1 + p.upg * 0.15; }
-  function upgCd(p)       { return 1 - p.upg * 0.10; }
-
-  function stepPlayer(p, ctl, speed, left) {
-    if (p.side === "opp" && oppFreeze > 0) ctl = 0;
-    if (p.side === "opp" && oppSlow > 0) speed *= 0.5;
-    var lo = left ? 12 : NETX + 14, hi = left ? NETX - 14 : W - 12;
-    p.vx = ctl * speed; p.x = clamp(p.x + p.vx, lo, hi);
-    if (p.y < FLOOR || p.vy < 0) {
-      p.vy += 0.52; p.y += p.vy;
-      if (p.y >= FLOOR) { p.y = FLOOR; p.vy = 0; }
+  /* ---------- фізика м'яча й розв'язання ударів ---------- */
+  function solveShot(x0, y0, tx, Tmin) {
+    var T = Tmin, vx, vy, cross = (x0 - NX) * (tx - NX) < 0;
+    for (; T < 2.2; T += 0.05) {
+      vx = (tx - x0) / T; vy = (0.5 * GB * T * T - (y0 - BR)) / T;
+      if (!cross) break;
+      var tc = (NX - x0) / vx, yc = y0 + vy * tc - 0.5 * GB * tc * tc;
+      if (yc > NH + BR + 8) break;
     }
-    if (Math.abs(p.vx) > 0.5 || p.y < FLOOR) p.anim += 0.18 + Math.abs(p.vx) * 0.08;
-    else p.anim += 0.04;
-    if (p.cool > 0) p.cool--;
-    if (p.hitFlash > 0) p.hitFlash--;
-    if (p.skCd > 0) p.skCd--;
-    if (p.shield > 0) p.shield--;
-    if (p.pulse > 0) p.pulse--;
-    if (p.dash > 0) { p.x = clamp(p.x + p.vx * 2.2, lo, hi); p.dash--; }
+    return { vx: vx, vy: vy, T: T };
   }
-  function skillSpeed(p) { var b = (p.mask.skill === "speed" || p.mask.skill === "dash") ? 1.25 : (p.mask.skill === "fire" || p.mask.skill === "star" ? 1.1 : 1); return b * roleSpeed(p); }
-  function skillJump(p)  { var b = (p.mask.skill === "jump" || p.mask.skill === "superjump") ? 1.25 : (p.mask.skill === "star" ? 1.15 : 1); return b * roleJump(p); }
-  function skillPower(p) { var b = (p.mask.skill === "power" || p.mask.skill === "block") ? 1.3 : (p.mask.skill === "fire" ? 1.15 : 1); return b * rolePower(p) * upgPower(p); }
-  function skillAim(p)   { var b = (p.mask.skill === "aim" || p.mask.skill === "ace") ? 1.4 : 1; return b * roleAim(p); }
-
-  function hitPlayer(p) {
-    var dx = ball.x - p.x, dy = ball.y - (p.y - 34), d = Math.hypot(dx, dy);
-    if (d < 26 + 11 && dy < 10 && p.cool <= 0) {
-      var nx = dx / (d || 1), ny = dy / (d || 1);
-      ball.x = p.x + nx * (26 + 11); ball.y = (p.y - 34) + ny * (26 + 11);
-      var rvx = ball.vx - p.vx, rvy = ball.vy - p.vy, dot = rvx * nx + rvy * ny;
-      if (dot < 0) { ball.vx -= 1.9 * dot * nx; ball.vy -= 1.9 * dot * ny; }
-      ball.vy -= 2.2 * skillPower(p);
-      if (p.shield > 0 || (p.side === "you" && teamShield > 0)) { ball.vx *= 1.15; ball.vy = -Math.abs(ball.vy) * 1.1; }
-      var sp = Math.hypot(ball.vx, ball.vy), maxSp = 11 * skillPower(p);
-      if (sp > maxSp) { ball.vx *= maxSp / sp; ball.vy *= maxSp / sp; }
-      ball.spin += p.vx * 0.15 * skillAim(p);
-      if (p.side === "you" && nextHitBoost > 0) { ball.vx *= 1.5; ball.vy *= 1.5; nextHitBoost = 0; flash(ball.x, ball.y, "#ff6b35", 34); }
-      p.cool = 6; p.hitFlash = 8; p.pulse = 12;
-      burst(ball.x, ball.y, p.mask.c, 6); flash(ball.x, ball.y, p.mask.c, 20);
-      SFXLIB.tone(180 + Math.random() * 90, 0.08, "triangle", 0.16, 0, 90);
-      SFXLIB.noise(0.04, 0.1, 1500);
-      rally++;
-      if (p.side === "opp") aiErr = rand(-1, 1) * OPP[lvl].err * 0.35;
-      if (p.side === "you") {
-        addMVP(p, 2);
-        combo++; comboT = 90;
-        if (combo === 3 || (combo > 3 && combo % 3 === 0)) {
-          dailyAdd("combo", 1);
-          stats.comboTotal = (stats.comboTotal || 0) + 1;
-          save("bus.volley.stats2", stats); checkAch();
-        }
-      }
-    }
+  function solveApex(x0, y0, tx, ay) {
+    var vy = Math.sqrt(2 * GB * Math.max(30, ay - y0)), T = vy / GB; return { vx: (tx - x0) / T, vy: vy };
   }
-
-  function predict() {
+  function predictX(h) {
     var x = ball.x, y = ball.y, vx = ball.vx, vy = ball.vy;
-    for (var i = 0; i < 260; i++) {
-      vy += 0.28; x += vx; y += vy;
-      if (x < 11 || x > W - 11) { vx = -vx; x = clamp(x, 11, W - 11); }
-      if (y >= FLOOR - 30) return x;
-    }
+    for (var i = 0; i < 160; i++) { x += vx * 0.02; y += vy * 0.02; vy -= GB * 0.02; if (y <= h && vy < 0) return x; }
     return x;
   }
-  function ai() {
-    var O = OPP[lvl], best = null, bd = 1e9;
-    var tgt = (ball.x > NETX - 10 || (ball.vx > 0 && ball.x > NETX - 70)) ? predict() + 14 + aiErr : 280;
-    tgt = clamp(tgt, NETX + 20, W - 16);
-    for (var i = 0; i < opp.length; i++) { var d = Math.abs(opp[i].x - tgt); if (d < bd) { bd = d; best = opp[i]; } }
-    opp.forEach(function (p) {
-      if (p === best) {
-        var ctl = Math.abs(tgt - p.x) > 4 ? (tgt > p.x ? 1 : -1) : 0;
-        if (p.y >= FLOOR && ball.x > NETX && Math.abs(ball.x - p.x) < 70 && ball.y > FLOOR - 150 && ball.y < FLOOR - 30 && ball.vy > -1 && Math.random() < O.jump * 0.18) p.vy = -9.5 * skillJump(p);
-        stepPlayer(p, ctl, O.speed * skillSpeed(p), false);
-      } else {
-        var home = NETX + 30 + (p.idx * 30) % (W - NETX - 60);
-        var c2 = Math.abs(home - p.x) > 6 ? (home > p.x ? 1 : -1) : 0;
-        stepPlayer(p, c2, O.speed * 0.45 * skillSpeed(p), false);
-      }
-    });
+  function other(p) { return P[P.indexOf(p) ^ 1]; }
+  function aiAim(team) { // куди бити: далі від суперників
+    var opp = [P[(1 - team) * 2], P[(1 - team) * 2 + 1]], Lv = LV[lvl], best = 0, bx = team ? 120 : 250;
+    for (var k = 0; k < 7; k++) {
+      var cx = team ? rnd(26, 160) : rnd(200, 334), d = Math.min(Math.abs(cx - opp[0].x), Math.abs(cx - opp[1].x));
+      if (d > best) { best = d; bx = cx; }
+    }
+    return cl(bx + rnd(-Lv.ae, Lv.ae), team ? 22 : 196, team ? 164 : 338);
   }
 
-  function useSkill() {
-    var ap = you[active];
-    if (!ap || ap.skCd > 0) return false;
-    var cdMul = upgCd(ap) * roleCd(ap) / captainAura();
-    ap.skCd = Math.floor(ap.mask.cool * cdMul);
-    var s = ap.mask.skill;
-    matchSkillUsed[ap.mask.id] = true; matchMasksUsed[ap.mask.id] = true;
-    dailyAdd("skills", 1);
-    skillTypesToday[ap.mask.skill] = true;
-    save("bus.volley.skilltypes." + todayKey, skillTypesToday);
-    dailySet("types", Object.keys(skillTypesToday).length);
-    addMVP(ap, 1);
-    var pw = upgPower(ap) * (ap.super ? 1.25 : 1);
-    if (s === "dash") {
-      ap.dash = 18; ap.vx = (keys.r - keys.l || (ball.x > ap.x ? 1 : -1)) * 3;
-      burst(ap.x, ap.y - 34, ap.mask.c, 12); SFXLIB.tone(700, 0.12, "sawtooth", 0.16);
-    } else if (s === "block") {
-      ap.shield = 90; flash(ap.x, ap.y - 34, ap.mask.c, 34); SFXLIB.tone(220, 0.18, "square", 0.18);
-    } else if (s === "superjump") {
-      if (ap.y >= FLOOR) ap.vy = -13.5 * pw;
-      burst(ap.x, ap.y, ap.mask.c, 10); SFXLIB.tone(520, 0.14, "triangle", 0.16);
-    } else if (s === "ace") {
-      var dir = ball.x < NETX ? 1 : -1;
-      ball.vx = dir * 12 * pw; ball.vy = -9; ball.spin += dir * 0.8;
-      burst(ball.x, ball.y, ap.mask.c, 14); flash(ball.x, ball.y, ap.mask.c, 30);
-      SFXLIB.tone(880, 0.12, "sine", 0.18);
-    } else if (s === "boom") {
-      var bx = ap.x, by = ap.y - 34;
-      opp.forEach(function (o) { if (Math.hypot(o.x - bx, o.y - by) < 110) { o.x += (o.x < bx ? -30 : 30); o.vy = -4; } });
-      if (Math.hypot(ball.x - bx, ball.y - by) < 130) { ball.vx = (ball.x < NETX ? 1 : -1) * 10 * pw; ball.vy = -10; }
-      burst(bx, by, "#ffb347", 26); flash(bx, by, "#ffb347", 60);
-      SFXLIB.tone(140, 0.25, "sawtooth", 0.22);
-    } else if (s === "tp") {
-      ap.x = clamp(ball.x + (ball.x < NETX ? 24 : -24), 14, W - 14);
-      burst(ap.x, ap.y - 34, ap.mask.c, 16); flash(ap.x, ap.y - 34, ap.mask.c, 30);
-      SFXLIB.tone(1200, 0.1, "sine", 0.16);
-    } else if (s === "roar") {
-      oppFreeze = Math.floor(80 * pw); burst(ap.x, ap.y - 44, "#c9a227", 24); flash(ap.x, ap.y - 34, "#c9a227", 90);
-      SFXLIB.tone(110, 0.4, "sawtooth", 0.3);
-    } else if (s === "wave") {
-      var d2 = ball.x < NETX ? 1 : -1;
-      ball.vx = d2 * 9 * pw; ball.vy = -12; ball.spin += d2 * 1.2;
-      burst(ball.x, ball.y, "#2d9dd2", 16); flash(ball.x, ball.y, "#2d9dd2", 34);
-      SFXLIB.tone(560, 0.18, "sine", 0.18);
-    } else if (s === "rebirth") {
-      nextHitBoost = Math.ceil(1.5 * pw); flash(ap.x, ap.y - 34, "#ff6b35", 40); burst(ap.x, ap.y - 34, "#ff6b35", 20);
-      SFXLIB.tone(640, 0.2, "sine", 0.2);
-    } else if (s === "freeze") {
-      oppSlow = Math.floor(180 * pw); burst(W - 60, FLOOR - 90, "#7fd4e8", 30); flash(W - 60, FLOOR - 90, "#7fd4e8", 100);
-      SFXLIB.tone(340, 0.3, "sine", 0.2);
-    } else if (s === "whirl") {
-      ball.spin += (ball.x < NETX ? 1 : -1) * 2.5 * pw; ball.vx *= 1.15;
-      burst(ball.x, ball.y, "#8a8a9e", 18); flash(ball.x, ball.y, "#8a8a9e", 34);
-      SFXLIB.tone(720, 0.15, "triangle", 0.18);
-    } else if (s === "crystal") {
-      teamShield = Math.floor(120 * pw); you.forEach(function (p) { flash(p.x, p.y - 34, "#a0e8ff", 34); });
-      SFXLIB.tone(1500, 0.15, "sine", 0.18); SFXLIB.tone(1200, 0.15, "sine", 0.15, 0.15);
-    } else if (s === "dragon") {
-      var d3 = ball.x < NETX ? 1 : -1;
-      ball.vx = d3 * 14 * pw; ball.vy = -10; ball.spin += d3 * 0.6;
-      burst(ball.x, ball.y, "#e84a4a", 30); flash(ball.x, ball.y, "#e84a4a", 60);
-      SFXLIB.tone(90, 0.4, "sawtooth", 0.3); SFXLIB.noise(0.3, 0.25, 400);
-    } else if (s === "lightning") {
-      for (var i = 0; i < 14; i++) {
-        var lx = NETX + 20 + Math.random() * (W - NETX - 40);
-        flashes.push({ x:lx, y:FLOOR - 60 - Math.random() * 100, r:10 + Math.random()*30, life:14, col:"#ffe15a" });
-      }
-      opp.forEach(function (o) { o.vy = -6; o.x = clamp(o.x + (Math.random() - 0.5) * 40, NETX + 20, W - 16); });
-      if (ball.x > NETX) { ball.vx = 14 * pw; ball.vy = -11; }
-      burst(W - 60, FLOOR - 130, "#ffe15a", 40);
-      SFXLIB.tone(1200, 0.3, "sawtooth", 0.3); SFXLIB.noise(0.3, 0.3, 2000);
-    }
-    return true;
-  }
-
-  function update() {
-    tick++;
-    var ap = you[active];
-    if (ap && ap.skCd > 0) {
-      var full = Math.floor(ap.mask.cool * upgCd(ap) * roleCd(ap) / captainAura());
-      var pct = 1 - ap.skCd / full;
-      $("cdbar").style.width = (pct * 100) + "%"; $("bs").classList.toggle("cd", ap.skCd > 0);
-    } else if (ap) { $("cdbar").style.width = "0%"; $("bs").classList.toggle("cd", false); }
-
-    if (oppFreeze > 0) oppFreeze--;
-    if (oppSlow > 0) oppSlow--;
-    if (teamShield > 0) teamShield--;
-    if (slowmo > 0) slowmo--;
-
-    var targetCamX = you[active] ? (you[active].x - W / 2) * 0.06 : 0;
-    camX += (targetCamX - camX) * 0.1;
-
-    if (wait > 0) { wait--; stepPlayer(you[active], keys.r - keys.l, 4.6 * skillSpeed(you[active]), true); return; }
-    if (skillReq) { skillReq = 0; useSkill(); }
-    if (jumpReq && ap.y >= FLOOR) { ap.vy = -9.5 * skillJump(ap); }
-    jumpReq = 0;
-
-    var speedMul = teamSize === 1 ? 1.15 : 1;
-    stepPlayer(ap, keys.r - keys.l, 4.6 * skillSpeed(ap) * speedMul, true);
-    you.forEach(function (p) {
-      if (p === ap) return;
-      var home = 40 + (p.idx * 40) % (NETX - 60);
-      var c = Math.abs(home - p.x) > 8 ? (home > p.x ? 1 : -1) : 0;
-      stepPlayer(p, c, 2.2 * skillSpeed(p), true);
-    });
-    ai();
-
-    if (hitReq) {
-      hitReq = 0;
-      var dx = ball.x - ap.x, dy = ball.y - ap.y;
-      if (Math.hypot(dx, dy) < 90) {
-        var dir = ball.x < NETX ? 1 : -1;
-        var powerMul = teamSize === 1 ? 1.15 : 1;
-        ball.vx = dir * (7.5 * skillPower(ap) * powerMul) + ap.vx * 0.5;
-        ball.vy = -8.5 * skillJump(ap) - rand(0, 2);
-        ball.spin += dir * 0.4 * skillAim(ap);
-        if (nextHitBoost > 0) { ball.vx *= 1.5; ball.vy *= 1.5; nextHitBoost = 0; }
-        burst(ball.x, ball.y, ap.mask.c, 10); flash(ball.x, ball.y, ap.mask.c, 26);
-        SFXLIB.tone(420, 0.1, "square", 0.18);
-        ap.cool = 10; addMVP(ap, 1);
-      }
-    }
-
-    ball.vy += 0.28; ball.x += ball.vx; ball.y += ball.vy;
-    ball.vx *= 0.999; ball.spin *= 0.985; ball.vx += ball.spin * 0.06;
-
-    if (viewMode > 0) {
-      ballTrail.push({ x: ball.x, y: ball.y, life: 14 });
-      if (ballTrail.length > 14) ballTrail.shift();
-      ballTrail.forEach(function (t) { t.life--; });
-      ballTrail = ballTrail.filter(function (t) { return t.life > 0; });
-    }
-
-    if (ball.x < 11) { ball.x = 11; ball.vx = Math.abs(ball.vx) * 0.9; }
-    if (ball.x > W - 11) { ball.x = W - 11; ball.vx = -Math.abs(ball.vx) * 0.9; }
-    if (ball.y > NETTOP - 11 && Math.abs(ball.x - NETX) < 14) {
-      if (ball.y < NETTOP + 6) { ball.vy = -Math.abs(ball.vy) * 0.8; ball.y = NETTOP - 11; }
-      else { ball.vx = (ball.x < NETX ? -1 : 1) * Math.max(1.5, Math.abs(ball.vx) * 0.8); ball.x = NETX + (ball.x < NETX ? -1 : 1) * 14; }
-    }
-    you.forEach(hitPlayer); opp.forEach(hitPlayer);
-
-    if (ball.y >= FLOOR + 6) {
-      var winner = ball.x < NETX ? "opp" : "you";
-      if (winner === "you") {
-        sy++; combo = 0; dailySet("streak", sy);
-        var scorer = you.filter(function(p){return Math.abs(p.x - ball.x) < 80;}).sort(function(a,b){return Math.abs(a.x-ball.x)-Math.abs(b.x-ball.x);})[0];
-        if (scorer) addMVP(scorer, 3);
-      } else {
-        so++; combo = 0; cleanMatch = false;
-        if (you.some(function(p){return p.mask.id==="phoenix";})) { nextHitBoost = 1; flash(W/2, H/2, "#ff6b35", 100); }
-      }
-      slowmo = 30;
-      SFXLIB.noise(0.18, 0.3, 500); burst(ball.x, FLOOR, "#fff", 14);
-      if (sy >= TARGET) { win(); return; }
-      if (so >= TARGET) { lose(); return; }
-      msg = winner === "you" ? "Очко куницям!" : "Очко суперникам"; msgT = 70;
-      reset(winner);
-    }
-    particles.forEach(function (p) { p.vy += 0.18; p.x += p.vx; p.y += p.vy; p.life--; });
-    particles = particles.filter(function (p) { return p.life > 0; });
-    flashes.forEach(function (f) { f.life--; f.r += 2; });
-    flashes = flashes.filter(function (f) { return f.life > 0; });
-    if (comboT > 0) comboT--; else combo = 0;
-  }
-
-  /* ---------- РЕНДЕР ---------- */
-  function depthScale(y) {
-    var t = clamp((y - 100) / (FLOOR - 100), 0, 1);
-    var base = teamSize === 1 ? 0.72 : 0.62;
-    var max = teamSize === 1 ? 0.62 : 0.5;
-    return base + t * max;
-  }
-
-  function drawPlayer(p, isYou, hologram) {
-    var sc = depthScale(p.y) * (teamSize === 1 ? 1.25 : 1);
-    var baseW = 30 * sc;
-    var height = 78 * sc;
-    var headR = 11 * sc;
-    var x = p.x - camX;
-    var feetY = p.y;
-    var headCY = feetY - height + headR;
-    var bodyTop = feetY - height + headR * 2;
-    var bodyBottom = feetY - height * 0.32;
-    var bodyH = bodyBottom - bodyTop;
-    var col = p.mask.c;
-
-    if (hologram) g.globalAlpha = 0.6;
-
-    if (viewMode === 2) {
-      var pulseR = 1 + 0.15 * Math.sin((tick + p.idx * 10) / 8);
-      g.strokeStyle = col; g.globalAlpha = 0.35 * (hologram ? 0.5 : 1);
-      g.lineWidth = 1.5;
-      g.beginPath(); g.ellipse(x, feetY - height * 0.4, baseW * 1.4 * pulseR, height * 0.7 * pulseR, 0, 0, 7); g.stroke();
-      g.globalAlpha = hologram ? 0.6 : 1;
-    }
-
-    g.fillStyle = "rgba(0,0,0,.32)";
-    g.beginPath(); g.ellipse(x, feetY + 3, baseW * 0.85, 4.5 * sc, 0, 0, 7); g.fill();
-
-    if (p.super) {
-      var tt = performance.now() / 300;
-      g.strokeStyle = "#E8B923"; g.globalAlpha = (hologram ? 0.3 : 0.45) + 0.3 * Math.sin(tt);
-      g.lineWidth = 2.5;
-      g.beginPath(); g.ellipse(x, feetY - height * 0.5, baseW * 1.2, height * 0.62, 0, 0, 7); g.stroke();
-      g.globalAlpha = hologram ? 0.6 : 1;
-    }
-
-    var stride = Math.sin(p.anim) * 6 * sc;
-    var jumpOff = clamp((FLOOR - p.y) * 0.4, 0, 20);
-    g.lineCap = "round";
-    g.strokeStyle = "#1f2a3a"; g.lineWidth = Math.max(3, 5 * sc);
-    g.beginPath();
-    g.moveTo(x - 4 * sc, bodyBottom);
-    g.lineTo(x - 6 * sc + stride * 0.5, feetY - jumpOff * 0.2);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(x + 4 * sc, bodyBottom);
-    g.lineTo(x + 6 * sc - stride * 0.5, feetY - jumpOff * 0.2);
-    g.stroke();
-
-    var grad = g.createLinearGradient(x - baseW/2, bodyTop, x + baseW/2, bodyBottom);
-    grad.addColorStop(0, col);
-    grad.addColorStop(1, shade(col, -35));
-    g.fillStyle = grad;
-    roundRect(x - baseW/2, bodyTop, baseW, bodyH, 6 * sc);
-    g.fill();
-
-    g.fillStyle = "rgba(0,0,0,.55)";
-    g.font = "bold " + Math.round(11 * sc) + "px system-ui,sans-serif";
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(String(p.idx + 1), x, bodyTop + bodyH * 0.55);
-
-    var armSwing = Math.sin(p.anim + 1) * 4 * sc;
-    g.strokeStyle = shade(col, -50); g.lineWidth = Math.max(3, 4.5 * sc);
-    g.beginPath();
-    g.moveTo(x - baseW/2 + 1, bodyTop + 4 * sc);
-    g.lineTo(x - baseW/2 - 3 * sc + armSwing, bodyBottom - 2 * sc);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(x + baseW/2 - 1, bodyTop + 4 * sc);
-    g.lineTo(x + baseW/2 + 3 * sc - armSwing, bodyBottom - 2 * sc);
-    g.stroke();
-
-    g.fillStyle = shade(col, -60);
-    g.fillRect(x - 3 * sc, bodyTop - 4 * sc, 6 * sc, 5 * sc);
-
-    g.fillStyle = "#f1c9a0";
-    g.beginPath(); g.arc(x, headCY, headR, 0, 7); g.fill();
-    g.fillStyle = p.player.team === "girls" ? "#4a2c1a" : "#2a1d12";
-    if (p.player.team === "girls") {
-      g.beginPath();
-      g.arc(x, headCY - 2 * sc, headR + 1.5 * sc, Math.PI * 1.02, Math.PI * 2.02);
-      g.fill();
-      g.beginPath();
-      g.ellipse(x + headR * 0.9, headCY + headR * 0.4, 3 * sc, 7 * sc, 0.4, 0, 7); g.fill();
+  function hit(p) {
+    var team = p.team, prev = lastTeam, dir = team ? -1 : 1, Lv = LV[lvl], vx, vy, kind;
+    var jumping = p.y > 26, nearNet = Math.abs(ball.x - NX) < 135;
+    var block = prev !== -1 && prev !== team && jumping && Math.abs(ball.x - NX) < 85 && ball.y > NH - 28 && (ball.vx * dir < 0);
+    touches = (prev === team) ? touches + 1 : 1; lastTeam = team; lastHit = p; p.hitT = 0.28; p.cd = 0.3; ball.hold = null;
+    if (block) {
+      touches = 1; vx = dir * rnd(110, 190); vy = -rnd(90, 170); kind = "block";
+      fx.push({ s: "БЛОК!", x: ball.x, y: G - ball.y - 30, c: "#9ad0ff", sz: 26, t: 0, l: 1 }); SFXLIB.noise(0.12, 0.35, 500); SFXLIB.tone(120, 0.18, "triangle", 0.35, 0, 70); shake = 0.2;
+    } else if (touches > 3) {
+      endPoint(1 - team, "Чотири дотики!"); return;
     } else {
-      g.beginPath();
-      g.arc(x, headCY - 2 * sc, headR + 1 * sc, Math.PI, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = "#1a1a1a";
-    g.beginPath(); g.arc(x - headR * 0.35, headCY - headR * 0.1, 1.4 * sc, 0, 7); g.fill();
-    g.beginPath(); g.arc(x + headR * 0.35, headCY - headR * 0.1, 1.4 * sc, 0, 7); g.fill();
-    g.strokeStyle = "#1a1a1a"; g.lineWidth = 1 * sc; g.beginPath();
-    g.arc(x, headCY + headR * 0.15, headR * 0.4, 0.15, Math.PI - 0.15); g.stroke();
-
-    if (p.shield > 0 || (isYou && teamShield > 0)) {
-      g.strokeStyle = "#a0e8ff"; g.globalAlpha = .5 + .3*Math.sin(performance.now()/80);
-      g.lineWidth = 2;
-      g.beginPath(); g.ellipse(x, feetY - height * 0.5, baseW * 1.25, height * 0.62, 0, 0, 7); g.stroke();
-      g.globalAlpha = hologram ? 0.6 : 1;
-    }
-
-    if (p.hitFlash > 0) {
-      g.globalAlpha = p.hitFlash / 8;
-      g.strokeStyle = col; g.lineWidth = 3;
-      g.beginPath(); g.arc(x, feetY - height * 0.5, baseW * 1.3, 0, 7); g.stroke();
-      g.globalAlpha = hologram ? 0.6 : 1;
-    }
-
-    if (p === you[active]) {
-      g.strokeStyle = "#E8B923"; g.lineWidth = 2;
-      g.setLineDash([4, 4]);
-      g.beginPath(); g.ellipse(x, feetY, baseW, 5 * sc, 0, 0, 7); g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = "#E8B923";
-      g.beginPath();
-      var ay = headCY - headR - 8 * sc;
-      g.moveTo(x, ay - 5 * sc);
-      g.lineTo(x - 5 * sc, ay);
-      g.lineTo(x + 5 * sc, ay);
-      g.closePath(); g.fill();
-      if (viewMode === 2) {
-        var pr = 1 + 0.25 * Math.sin(tick / 6);
-        g.strokeStyle = "#E8B923"; g.globalAlpha = 0.4;
-        g.beginPath(); g.ellipse(x, feetY, baseW * 1.6 * pr, 8 * sc * pr, 0, 0, 7); g.stroke();
-        g.globalAlpha = 1;
+      var attack = (touches >= 3) || (jumping && ball.y > NH - 12 && nearNet);
+      var sol;
+      if (attack) {
+        var tx;
+        if (p.human) { var mv = p.vx; tx = mv > 70 ? rnd(300, 338) : (mv < -70 ? rnd(200, 226) : rnd(235, 300)); }
+        else { tx = aiAim(team); if (Math.random() > (team ? 1 : 1) * (jumping ? 1 : 0.7)) tx = rnd(team ? 60 : 230, team ? 150 : 300); }
+        if (team === 1 && p.human === false) { /* вже в координатах поля */ }
+        var hot = (!p.human && p.team === 1 && rallyN > 6) ? Math.max(0.45, 1 - (rallyN - 6) * 0.05) : 1; if (hot < 1) tx = aiAim(team); sol = solveShot(ball.x, ball.y, tx, (jumping ? 0.42 : 0.9) * hot); kind = jumping ? "smash" : "attack";
+        if (jumping && (p.human || Math.random() < 0.9)) { fx.push({ s: "СМЕШ!", x: ball.x, y: G - ball.y - 34, c: "#ff9f1c", sz: 26, t: 0, l: 1 }); shake = 0.15; SFXLIB.noise(0.1, 0.4, 900); SFXLIB.tone(240, 0.16, "square", 0.3, 0, 90); }
+        else { SFXLIB.tone(200, 0.12, "triangle", 0.35, 0, 100); }
+      } else if (touches === 1) {
+        var sx = spotX(team, rnd(55, 85)); sol = solveApex(ball.x, ball.y, sx, 215); kind = "pass"; SFXLIB.tone(260, 0.1, "triangle", 0.3, 0, 150);
+      } else {
+        var mate = other(p), ax = cl(mate.x + (mate.human ? 0 : 0), team ? NX + 45 : NX - 120, team ? NX + 120 : NX - 45);
+        if (mate.human) ax = cl(mate.x, team ? NX + 45 : NX - 120, team ? NX + 120 : NX - 45);
+        sol = solveApex(ball.x, ball.y, ax, 178); kind = "set"; SFXLIB.tone(330, 0.1, "triangle", 0.3, 0, 200);
       }
+      vx = sol.vx; vy = sol.vy;
     }
-    g.globalAlpha = 1;
-  }
-  function roundRect(x, y, w, h, r) {
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.lineTo(x + w - r, y);
-    g.quadraticCurveTo(x + w, y, x + w, y + r);
-    g.lineTo(x + w, y + h - r);
-    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    g.lineTo(x + r, y + h);
-    g.quadraticCurveTo(x, y + h, x, y + h - r);
-    g.lineTo(x, y + r);
-    g.quadraticCurveTo(x, y, x + r, y);
-    g.closePath();
-  }
-  function shade(hex, amt) {
-    var c = hex.replace("#", "");
-    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
-    var r = parseInt(c.substr(0,2),16), gg = parseInt(c.substr(2,2),16), b = parseInt(c.substr(4,2),16);
-    r = clamp(r + amt, 0, 255); gg = clamp(gg + amt, 0, 255); b = clamp(b + amt, 0, 255);
-    return "rgb(" + r + "," + gg + "," + b + ")";
+    ball.vx = vx; ball.vy = vy; rings.push({ x: ball.x, y: ball.y, t: 0 });
+    for (var i = 0; i < 6; i++) conf.push({ x: ball.x, y: G - ball.y, vx: rnd(-60, 60), vy: rnd(-90, -10), r: 0, vr: rnd(-6, 6), c: "#fff", life: 0.4 });
+    rallyN++; maxRally = Math.max(maxRally, rallyN);
   }
 
-  function drawBall(ghost) {
-    var x = ball.x - camX;
-    if (!ghost && viewMode > 0 && ballTrail.length) {
-      for (var i = 0; i < ballTrail.length; i++) {
-        var t = ballTrail[i];
-        var a = (t.life / 14) * (viewMode === 2 ? 0.55 : 0.35);
-        var rr = (viewMode === 2 ? 11 : 9) * (t.life / 14);
-        g.globalAlpha = a;
-        g.fillStyle = "#ffffff";
-        g.beginPath(); g.arc(t.x - camX, t.y, rr, 0, 7); g.fill();
-      }
-      g.globalAlpha = 1;
-    }
-    var bg = g.createRadialGradient(x - 4, ball.y - 4, 2, x, ball.y, 11);
-    bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#c9d3dc");
-    g.fillStyle = bg; g.beginPath(); g.arc(x, ball.y, 11, 0, 7); g.fill();
-    g.strokeStyle = "#E8B923"; g.lineWidth = 2; g.beginPath(); g.arc(x, ball.y, 10, 0.3, 2.4); g.stroke();
-    g.strokeStyle = "#2d7dd2"; g.beginPath(); g.arc(x, ball.y, 10, 3.4, 5.5); g.stroke();
-    if (viewMode === 2 && !ghost) {
-      g.globalAlpha = 0.35;
-      g.strokeStyle = "#fff"; g.lineWidth = 1;
-      g.beginPath(); g.arc(x, ball.y, 14, 0, 7); g.stroke();
-      g.globalAlpha = 1;
-    }
-  }
-  function drawHud() {
-    g.textAlign = "center"; g.font = "bold 28px system-ui,sans-serif";
-    g.fillStyle = "#E8B923"; g.fillText(sy, 140, 46); g.fillStyle = "#fff"; g.fillText(":", 180, 45); g.fillStyle = OPP[lvl].color; g.fillText(so, 220, 46);
-    g.font = "bold 10px system-ui,sans-serif"; g.fillStyle = "#E8B923"; g.fillText("КУНИЦІ", 90, 20); g.fillStyle = OPP[lvl].color; g.fillText("СУПЕРНИКИ", 270, 20);
-    g.font = "bold 9px system-ui,sans-serif"; g.fillStyle = "#9ab"; g.fillText(modeLabel() + " · " + viewLabel(), 40, 20);
-    if (combo > 1) { g.fillStyle = "#E8B923"; g.font = "bold 14px system-ui,sans-serif"; g.fillText("КОМБО ×" + combo, W / 2, 70); }
-    if (oppSlow > 0) { g.fillStyle = "#7fd4e8"; g.font = "bold 11px system-ui,sans-serif"; g.fillText("❄ ЗАМОРОЗКА", 300, 88); }
-    if (nextHitBoost > 0) { g.fillStyle = "#ff6b35"; g.font = "bold 11px system-ui,sans-serif"; g.fillText("🔥 БОНУС", 60, 88); }
-    if (viewMode === 2) { g.fillStyle = "#a0e8ff"; g.font = "bold 9px system-ui,sans-serif"; g.fillText("◆ 5D ◆", W - 30, 88); }
-    if (msgT > 0) { msgT--; g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, 150, W, 40); g.fillStyle = "#fff"; g.font = "bold 20px system-ui,sans-serif"; g.fillText(msg, W / 2, 177); }
-    if (slowmo > 0) { g.fillStyle = "rgba(0,0,0," + (slowmo / 60) + ")"; g.fillRect(0, 0, W, H); }
-  }
-  function drawFx() {
-    particles.forEach(function (p) { g.globalAlpha = Math.max(0, p.life / 34); g.fillStyle = p.col; g.beginPath(); g.arc(p.x - camX, p.y, 2.4, 0, 7); g.fill(); });
-    g.globalAlpha = 1;
-    flashes.forEach(function (f) { g.globalAlpha = Math.max(0, f.life / 14); g.strokeStyle = f.col; g.lineWidth = 2; g.beginPath(); g.arc(f.x - camX, f.y, f.r, 0, 7); g.stroke(); });
-    g.globalAlpha = 1;
+  function endPoint(w, msg) {
+    if (st !== "rally") return; st = "point"; endT = 0; sc[w]++; srvTeam = w; shake = 0.2;
+    fx.push({ s: msg, x: 180, y: 150, c: w === 0 ? "#3fd07a" : "#ff8a6a", sz: 28, t: 0, l: 1.6 });
+    if (w === 0) { coinsRun += 1 + (rallyN > 6 ? 1 : 0); SFXLIB.seq([523, 659, 784], 0.08, "triangle", 0.22); for (var i = 0; i < 36; i++) conf.push({ x: rnd(30, 330), y: rnd(60, 160), vx: rnd(-30, 30), vy: rnd(60, 150), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5], life: 2 }); }
+    else SFXLIB.seq([330, 262], 0.12, "sawtooth", 0.14);
+    if (sc[0] >= LV[lvl].need || sc[1] >= aiNeed) endT = -0.9; // коротка пауза перед завершенням
   }
 
-  function drawCourt() {
-    var FY = 250;
-    var pShift = viewMode === 2 ? camX * 0.6 : 0;
-    var wg = g.createLinearGradient(0, 0, 0, FY); wg.addColorStop(0, "#0a1b30"); wg.addColorStop(1, "#1f4470"); g.fillStyle = wg; g.fillRect(0, 0, W, FY);
-    for (var r = 0; r < 4; r++) {
-      var yy = 120 + r * 30; g.fillStyle = "rgba(10,20,40," + (0.25 + r * 0.08) + ")"; g.fillRect(0, yy, W, 30);
-      for (var i = 0; i < 25; i++) {
-        var hx = i * 15 + (r % 2) * 7 + 4 - pShift, hue = (i * 47 + r * 83) % 360;
-        g.fillStyle = "hsl(" + hue + ",35%," + (40 + r * 4) + "%)"; g.fillRect(hx - 5, yy + 15, 10, 14);
-        g.fillStyle = "#e6c7a6"; g.beginPath(); g.arc(hx, yy + 11 + ((i + Math.floor(performance.now() / 500)) % 3 === 0 ? -1 : 0), 4.5, 0, 7); g.fill();
-      }
-    }
-    g.fillStyle = "#E8B923"; g.fillRect(0, 118, W, 3);
-    var lg = g.createRadialGradient(90 - pShift, -10, 5, 90 - pShift, -10, 160); lg.addColorStop(0, "rgba(255,240,200,.35)"); lg.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = lg; g.fillRect(0, 0, W, FY);
-    lg = g.createRadialGradient(270 - pShift, -10, 5, 270 - pShift, -10, 160); lg.addColorStop(0, "rgba(255,240,200,.35)"); lg.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = lg; g.fillRect(0, 0, W, FY);
+  function launchServe(p) {
+    var t = p.team, Lv = LV[lvl], tx = t ? rnd(40, 150) : rnd(215, 325), sol;
+    if (!p.human) tx = t ? cl(aiAim(1), 30, 160) : tx;
+    sol = solveShot(ball.x, ball.y, tx, 0.95);
+    ball.hold = null; ball.vx = sol.vx; ball.vy = sol.vy; st = "rally"; lastTeam = t; touches = 1; lastHit = p; p.hitT = 0.3; p.cd = 0.4;
+    SFXLIB.tone(300, 0.14, "triangle", 0.35, 0, 160); rings.push({ x: ball.x, y: ball.y, t: 0 }); rallyN = 1;
+  }
 
-    var fg = g.createLinearGradient(0, FY, 0, H); fg.addColorStop(0, "#8a5424"); fg.addColorStop(1, "#c98340"); g.fillStyle = fg;
-    g.beginPath(); g.moveTo(0, FY); g.lineTo(W, FY); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
-    g.strokeStyle = "rgba(60,30,10,.35)"; g.lineWidth = 1; g.beginPath();
-    var pShift2 = viewMode === 2 ? camX * 0.3 : 0;
-    for (var k = -9; k <= 9; k++) { g.moveTo(180 + k * 18 - pShift2, FY); g.lineTo(180 + k * 52 - pShift2, H); }
-    for (k = 1; k < 9; k++) { var py = FY + (H - FY) * Math.pow(k / 9, 1.7); g.moveTo(0, py); g.lineTo(W, py); }
-    g.stroke();
-    g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 3; g.beginPath();
-    var pShift3 = viewMode === 2 ? camX * 0.2 : 0;
-    g.moveTo(70 - pShift3, FY + 14); g.lineTo(290 - pShift3, FY + 14); g.lineTo(400 - pShift3, H - 4); g.lineTo(-40 - pShift3, H - 4); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(180 - pShift3, FY + 14); g.lineTo(180 - pShift3, H - 4); g.stroke();
-    if (viewMode === 2 && you[active]) {
-      g.fillStyle = "rgba(232,185,35,.08)";
-      g.fillRect(0, FY + 14, NETX - 14, H - FY - 18);
+  function stepBall(dt) {
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.vy -= GB * dt; ball.rot += ball.vx * dt * 0.05;
+    // сітка
+    if (Math.abs(ball.x - NX) < BR + 3 && ball.y < NH + BR) {
+      if (ball.y > NH - 4) { ball.y = NH + BR; ball.vy = Math.abs(ball.vy) * 0.35 + 60; ball.vx *= 0.6; }
+      else { ball.x = NX + (ball.x < NX ? -(BR + 3) : (BR + 3)); ball.vx *= -0.3; ball.vy *= 0.8; SFXLIB.noise(0.06, 0.2, 700); }
+    }
+    // підлога
+    if (ball.y <= BR && ball.vy < 0 && st === "rally") {
+      ball.y = BR; var inside = ball.x >= CL && ball.x <= CRT;
+      SFXLIB.tone(110, 0.18, "sine", 0.4); SFXLIB.noise(0.08, 0.3, 400);
+      if (inside) { var loser = ball.x < NX ? 0 : 1; endPoint(1 - loser, loser === 1 ? "Очко!" : "Артурович і Є.В. забивають!"); }
+      else endPoint(1 - lastTeam, lastTeam === 0 ? "Аут! Артурович і Є.В. отримують очко" : "Аут! Очко нам!");
+      ball.vy = 150; ball.vx *= 0.4;
+    } else if (st === "point" && ball.y <= BR && ball.vy < 0) { ball.y = BR; ball.vy = Math.abs(ball.vy) * 0.4; ball.vx *= 0.8; if (ball.vy < 25) ball.vy = 0; }
+    if ((ball.x < -70 || ball.x > W + 70) && st === "rally") endPoint(1 - lastTeam, lastTeam === 0 ? "Аут!" : "Аут! Очко нам!");
+  }
+  function collide() {
+    if (st !== "rally" || ball.hold) return;
+    for (var i = 0; i < 4; i++) {
+      var p = P[i]; if (p.cd > 0) continue; if (lastHit === p && touches > 0 && lastTeam === p.team) continue;
+      var d1 = Math.hypot(ball.x - p.x, ball.y - (p.y + 28 * S)), d2 = Math.hypot(ball.x - p.x, ball.y - (p.y + 62 * S));
+      if (d1 < 22 * S + BR || d2 < 20 * S + BR) { hit(p); return; }
     }
   }
 
-  function drawNet() {
-    var FY = 250;
-    var topBackY = NETTOP + 2, topFrontY = NETTOP + 6;
-    var botBackY = FY + 16, botFrontY = H - 20;
-    var backHalfW = 9, frontHalfW = 22;
-    var backTopX = NETX, frontTopX = NETX;
-    var pulse = viewMode === 2 ? 1 + 0.02 * Math.sin(tick / 10) : 1;
+  /* ---------- ШІ ---------- */
+  function moveToward(p, tx, sp, dt) { var b = bounds(p.team), t = cl(tx, b[0], b[1]), dx = t - p.x, mv = cl(dx, -sp * dt, sp * dt); p.vx = mv / dt; p.x += mv; p.walk += Math.abs(mv); }
+  function aiTick(p, dt) {
+    var Lv = LV[lvl], team = p.team, sp = Lv.sp, mate = other(p), b = ball;
+    if (team === 0) sp = 170 + lvl * 8; // напарник
+    var mine = team === 0 ? b.x < NX : b.x > NX, incoming = mine || (team === 0 ? b.vx < -20 : b.vx > 20);
+    var poss = lastTeam === team;
+    if (st !== "rally" || !incoming) { var hx = spotX(team, P.indexOf(p) % 2 ? 95 : 150); if (st === "serve" && ball.hold === p) hx = p.x; moveToward(p, st === "serve" ? p.x : hx, sp * 0.6, dt); return; }
+    var lx = predictX(55) + (p.err || 0), elig = !(poss && lastHit === p && touches > 0), meElig = !(poss && lastHit === mate && touches > 0);
+    var dme = Math.abs(lx - p.x), dm = Math.abs(lx - mate.x);
+    var chase = elig && (!meElig || dme <= dm + (mate.human ? 25 : 0) || !mate);
+    if (touches === 2 && poss) chase = elig; // другий дотик зроблено, ловить той, хто не бив
+    if (touches === 1 && poss && lastHit === p) chase = false;
+    if (chase) {
+      moveToward(p, lx, sp, dt);
+      if (p.y === 0 && p.cd <= 0 && p.plan && Math.abs(ball.x - p.x) < 36 && ball.y > 95 && ball.y < 205 && ball.vy < 140 && (touches >= 1 || !poss || team === 1)) { p.vy = JV; p.plan = false; }
+    } else moveToward(p, spotX(team, touches === 1 ? 95 : 70), sp * 0.8, dt);
+    if (st === "rally" && !p.planSet && incoming) { p.planSet = true; p.plan = Math.random() < (team === 0 ? 0.55 : Lv.jp); p.err = rnd(-Lv.er, Lv.er); }
+    if (!incoming) p.planSet = false;
+  }
 
-    g.fillStyle = "#9aa7b4";
-    g.fillRect(backTopX + 4, topBackY + 4, 3, botBackY - topBackY - 2);
-    var pg = g.createLinearGradient(frontTopX - 10, 0, frontTopX + 10, 0);
-    pg.addColorStop(0, "#c9d3dc"); pg.addColorStop(1, "#6b7783");
-    g.fillStyle = pg;
-    g.fillRect(frontTopX - 5, topFrontY - 4, 10, botFrontY - topFrontY + 6);
-    g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(frontTopX, botFrontY + 4, 14, 4, 0, 0, 7); g.fill();
-
-    g.fillStyle = viewMode === 2 ? "rgba(160,232,255,.12)" : "rgba(255,255,255,.10)";
-    g.beginPath();
-    g.moveTo(backTopX - backHalfW, topBackY);
-    g.lineTo(backTopX + backHalfW, topBackY);
-    g.lineTo(frontTopX + frontHalfW * pulse, topFrontY);
-    g.lineTo(frontTopX - frontHalfW * pulse, topFrontY);
-    g.closePath(); g.fill();
-
-    g.strokeStyle = viewMode === 2 ? "rgba(160,232,255,.6)" : "rgba(255,255,255,.45)"; g.lineWidth = 1;
-    for (var i = 0; i <= 6; i++) {
-      var t = i / 6;
-      var y = topBackY + (botBackY - topBackY) * t;
-      var half = backHalfW + (frontHalfW - backHalfW) * t;
-      g.beginPath();
-      g.moveTo(backTopX - half, y);
-      g.lineTo(backTopX + half, y);
-      g.stroke();
+  /* ---------- оновлення ---------- */
+  function update(dt) {
+    tm += dt; if (shake > 0) shake -= dt; if (hint > 0) hint -= dt;
+    fx.forEach(function (f) { f.t += dt; }); fx = fx.filter(function (f) { return f.t < f.l; });
+    conf.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.vy += (p.life < 1 ? 200 : 0) * dt; p.life = (p.life || 3) - dt * (p.life < 1 ? 2.2 : 0); }); conf = conf.filter(function (p) { return p.y < 520 && p.life > 0; });
+    rings.forEach(function (r) { r.t += dt; }); rings = rings.filter(function (r) { return r.t < 0.35; });
+    trail.forEach(function (p) { p.a -= dt * 3; }); trail = trail.filter(function (p) { return p.a > 0; });
+    P.forEach(function (p) { p.hitT = Math.max(0, p.hitT - dt); p.cd = Math.max(0, p.cd - dt); p.face = p.team ? -1 : 1; p.vy -= PG * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; } });
+    if (st === "menu" || st === "over") return;
+    // керування гравцем
+    var kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (kx) fingerX = cl(me.x + kx * 60, 0, 360);
+    var bd = bounds(0), tgt = cl(fingerX, bd[0], bd[1]), dx = tgt - me.x, mv = cl(dx, -380 * dt, 380 * dt); me.vx = mv / dt; me.x += mv; me.walk += Math.abs(mv);
+    if (st === "serve" || st === "rally") for (var i = 1; i < 4; i++) aiTick(P[i], dt);
+    [[P[0], P[1]], [P[2], P[3]]].forEach(function (pr) { var a = pr[0], b = pr[1], d = a.x - b.x; if (Math.abs(d) < 34 && !(st === "serve" && (ball.hold === a || ball.hold === b))) { var sh = (34 - Math.abs(d)) / 2, sg = d >= 0 ? 1 : -1; if (a.human) b.x -= sg * sh * 2; else { a.x += sg * sh; b.x -= sg * sh; } [a, b].forEach(function (q) { var bd2 = bounds(q.team); q.x = cl(q.x, bd2[0], bd2[1]); }); } });
+    if (st === "serve") {
+      syncHold(); srvT -= dt;
+      if (srvTeam === 1 && srvT <= 0) launchServe(P[2]);
+      if (srvTeam === 0 && srvT <= -6) launchServe(me); // автоподача, якщо гравець забув
+    } else if (st === "rally") {
+      var n = Math.ceil(dt / 0.008); for (var k = 0; k < n; k++) { stepBall(dt / n); if (st !== "rally") break; collide(); }
+      if (ball.y > 8) { trail.push({ x: ball.x, y: ball.y, a: 1 }); if (trail.length > 10) trail.shift(); }
+    } else if (st === "point") {
+      endT += dt; stepBall(dt);
+      if (endT >= 1.6) { if (sc[0] >= LV[lvl].need || sc[1] >= aiNeed) finish(); else beginServe(); }
+      else if (endT < 0) { /* чекаємо */ }
     }
-    for (var v = 0; v <= 6; v++) {
-      var tt = v / 6;
-      var x1 = (backTopX - backHalfW) + (frontTopX - frontHalfW - (backTopX - backHalfW)) * tt;
-      var x2 = (backTopX + backHalfW) + (frontTopX + frontHalfW - (backTopX + backHalfW)) * tt;
-      g.beginPath();
-      g.moveTo(x1, topBackY);
-      g.lineTo(x1, botBackY);
-      g.stroke();
+    if (st === "point" && endT < 0) endT += dt * 0; // endT<0 лише позначка; нижче вирівняємо
+  }
+
+  function finish() {
+    st = "over"; var Lv = LV[lvl], win = sc[0] >= Lv.need, score = sc[0] * 10 + (win ? 40 + Math.max(0, aiNeed - sc[1]) * 5 : 0);
+    if (score > (best[lvl] || 0)) { best[lvl] = score; try { localStorage.setItem("bus.volley2.best", JSON.stringify(best)); } catch (e) {} }
+    var pts = Math.round((sc[0] * 10 + (win ? 60 + lvl * 40 + Math.max(0, aiNeed - sc[1]) * 5 : 0) + maxRally * 2) * DIFF.pick(0.7, 1, 1.4));
+    lastR = META.end("volley", { pts: pts, coins: coinsRun + (win ? 6 + lvl * 3 : 0) });
+    var last = win && lvl === LV.length - 1;
+    $("h").textContent = win ? "Перемога «Куниць»!" : "Артурович і Євгенія Вікторівна виграли";
+    $("txt").textContent = "Рахунок: " + sc[0] + " : " + sc[1] + ", найдовший розіграш: " + maxRally + " ударів, очок: " + score + ". " + (last ? "Ти переміг найсильнішу вчительську пару ліцею!" : (win ? "Далі суперники гратимуть краще." : "Вчителі посміхаються. Спробуєш ще раз?"));
+    if (win) SFXLIB.seq([523, 659, 784, 1047, 1319], 0.1, "triangle", 0.22); else SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13);
+    var lv = $("lv"); lv.innerHTML = ""; var nxt = win && lvl < LV.length - 1;
+    var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = nxt ? "Наступний рівень" : "Ще раз"; b1.onclick = function () { SFXLIB.ac(); start(nxt ? lvl + 1 : lvl); }; lv.appendChild(b1);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Усі рівні"; b2.onclick = function () { $("h").textContent = "Кунівські куниці"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    META.gain(lastR, $("ov")); $("ov").hidden = false;
+  }
+
+  /* ---------- малювання ---------- */
+  var bg = null;
+  function makeBg() {
+    bg = document.createElement("canvas"); bg.width = 720; bg.height = 960; var b = bg.getContext("2d"), t = g; g = b; g.scale(2, 2);
+    g.fillStyle = lg(0, 0, 0, 300, [[0, "#0d1a33"], [1, "#2b3a62"]]); g.fillRect(0, 0, 360, 300);
+    // трибуни
+    g.fillStyle = "#1c2744"; g.fillRect(0, 78, 360, 220);
+    var cols = ["#ffd23f", "#e63946", "#2f6fd1", "#f4f4f0", "#5fb08f", "#e08a2c", "#b36bd6"];
+    for (var r = 0; r < 9; r++) for (var x = 4 + (r % 2) * 6; x < 366; x += 12) { var cc = cols[(x * 7 + r * 13) % cols.length]; g.fillStyle = cc; rr(g, x - 4, 98 + r * 21, 9, 12, 3); g.fill(); g.fillStyle = "#e5b894"; g.beginPath(); g.arc(x + 0.5, 94 + r * 21, 4, 0, 7); g.fill(); }
+    g.fillStyle = "rgba(8,12,28,.35)"; g.fillRect(0, 78, 360, 220);
+    // рекламні щити
+    var bw = 90; ["КУНИЦІ", "КУНІВСЬКИЙ ЛІЦЕЙ", "ВОЛЕЙБОЛ", "КУНІВСЬКИЙ ЛІЦЕЙ"].forEach(function (tx, i) { g.fillStyle = i % 2 ? "#1b3f8f" : "#d62839"; g.fillRect(i * bw, 300, bw - 2, 22); g.fillStyle = "#ffd23f"; g.font = "bold 10px system-ui,sans-serif"; g.textAlign = "center"; g.fillText(tx, i * bw + bw / 2 - 1, 315); }); g.textAlign = "left";
+    // підлога
+    g.fillStyle = lg(0, 322, 0, 480, [[0, "#b8743a"], [1, "#e0a060"]]); g.fillRect(0, 322, 360, 158);
+    g.strokeStyle = "rgba(90,45,15,.35)"; g.lineWidth = 1;
+    for (var i = -12; i <= 12; i++) { g.beginPath(); g.moveTo(180 + i * 12, 322); g.lineTo(180 + i * 46, 480); g.stroke(); }
+    for (var j = 0; j < 7; j++) { var y = 322 + 158 * Math.pow(j / 7, 1.5); g.beginPath(); g.moveTo(0, y); g.lineTo(360, y); g.stroke(); }
+    // розмітка майданчика
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(CL, G - 36); g.lineTo(CL, G + 46); g.moveTo(CRT, G - 36); g.lineTo(CRT, G + 46); g.stroke();
+    g.beginPath(); g.moveTo(CL, G + 46); g.lineTo(CRT, G + 46); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.moveTo(NX - 108, G - 36); g.lineTo(NX - 108, G + 46); g.moveTo(NX + 108, G - 36); g.lineTo(NX + 108, G + 46); g.stroke();
+    g.fillStyle = rg(180, 400, 130, 330, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.4)"]]); g.fillRect(0, 0, 360, 480);
+    g = t;
+  }
+  makeBg();
+
+  function drawBall(x, y, r, rot) {
+    g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = rg(-3, -4, 1, r + 2, [[0, "#fffef2"], [1, "#d8d6c4"]]); g.fill(); g.clip();
+    g.rotate(rot); g.strokeStyle = "#2f6fd1"; g.lineWidth = 3.2; g.beginPath(); g.arc(-r * 0.2, r * 1.0, r * 1.1, -2.2, -0.9); g.stroke();
+    g.strokeStyle = "#ffd23f"; g.beginPath(); g.arc(r * 0.9, -r * 0.2, r * 1.0, 1.6, 3.0); g.stroke();
+    g.strokeStyle = "#2f6fd1"; g.beginPath(); g.moveTo(-r, -r * 0.2); g.quadraticCurveTo(0, r * 0.3, r, -r * 0.5); g.stroke(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 1; g.stroke();
+  }
+  function limb(x0, y0, x1, y1, w, c) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+  function person(p) {
+    var f = p.face, air = p.y > 3, up = air || p.hitT > 0, sw = Math.sin(p.walk * 0.22) * (air ? 0 : (Math.abs(p.vx) > 15 ? 6 : 0));
+    var who = p.who, skin = who === "artur" ? "#efb185" : (who === "evg" ? "#f4c7a1" : (who === "girl" ? "#f6d0b0" : "#e9b88f"));
+    var shirt = who === "artur" ? "#2f9b5d" : (who === "evg" ? "#1fa39a" : "#ffd23f"), shorts = who === "artur" ? "#15171c" : (who === "evg" ? "#2b3a62" : "#1b3f8f");
+    // тінь
+    g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(p.x, G + 3, 24 - Math.min(9, p.y * 0.1), 6, 0, 0, 7); g.fill();
+    g.save(); g.translate(p.x, G - p.y); g.scale(f * S, S);
+    var lift = air ? 6 : 0;
+    // ноги
+    limb(-5, -30, -5 + sw, -3 - lift, 8, skin); limb(5, -30, 5 - sw, -3 - lift * 0.4, 8, skin);
+    g.fillStyle = "#fff"; rr(g, -10 + sw, -6 - lift, 12, 7, 3); g.fill(); rr(g, 1 - sw, -6 - lift * 0.4, 12, 7, 3); g.fill();
+    // шорти
+    g.fillStyle = shorts; rr(g, -11, -38, 22, 14, 5); g.fill();
+    // футболка
+    g.fillStyle = lg(-12, 0, 12, 0, [[0, shirt], [0.5, shirt], [1, "rgba(0,0,0,.25)"]]); rr(g, -12, -62, 24, 28, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 1; g.stroke();
+    g.fillStyle = who === "kid" || who === "girl" ? "#6b3a12" : "#fff"; g.font = "bold 12px Arial,sans-serif"; g.textAlign = "center";
+    if (who === "artur") g.fillText("8", f > 0 ? 0 : 0, -43); else if (who === "evg") { g.fillStyle = "#e8fff5"; g.beginPath(); g.ellipse(0, -48, 4, 7, 0.6, 0, 7); g.fill(); g.strokeStyle = "#1fa39a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -44); g.lineTo(3, -53); g.stroke(); } else g.fillText("К", 0, -43);
+    g.textAlign = "left";
+    // руки
+    var armC = skin;
+    if (up) { limb(8, -58, 16, -84 - (p.hitT > 0 ? 4 : 0), 6.5, armC); limb(2, -58, 10, -85 - (p.hitT > 0 ? 4 : 0), 6.5, armC); g.fillStyle = armC; g.beginPath(); g.arc(16, -86, 4, 0, 7); g.arc(10, -87, 4, 0, 7); g.fill(); }
+    else { limb(8, -58, 15 - sw * 0.4, -36, 6.5, armC); limb(-8, -58, -13 + sw * 0.4, -37, 6.5, armC); }
+    // голова
+    var hy = -73; g.fillStyle = skin; g.beginPath(); g.arc(1, hy, 12, 0, 7); g.fill();
+    if (who === "artur") { // лисий, руда борода
+      g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(-3, hy - 7, 5, 2.5, -0.4, 0, 7); g.fill();
+      g.fillStyle = "#d4561f"; g.beginPath(); g.moveTo(-10, hy + 1); g.bezierCurveTo(-11, hy + 20, 13, hy + 20, 12, hy + 1); g.bezierCurveTo(8, hy + 7, 4, hy + 8, 1, hy + 8); g.bezierCurveTo(-3, hy + 8, -7, hy + 7, -10, hy + 1); g.fill();
+    } else if (who === "evg") { // пучок, окуляри
+      g.fillStyle = "#5a3418"; g.beginPath(); g.arc(1, hy - 3, 12.5, Math.PI * 1.02, Math.PI * 1.98); g.fill(); g.beginPath(); g.arc(-4, hy - 15, 6, 0, 7); g.fill(); g.fillRect(-12, hy - 5, 4, 12);
+    } else if (who === "girl") { g.fillStyle = "#e0b04a"; g.beginPath(); g.arc(1, hy - 3, 12.5, Math.PI * 1.0, Math.PI * 2); g.fill(); limb(-10, hy - 2, -17 + Math.sin(tm * 8 + p.x) * 2, hy + 12, 6, "#e0b04a"); }
+    else { g.fillStyle = "#3a2410"; g.beginPath(); g.arc(1, hy - 3, 12.5, Math.PI * 1.0, Math.PI * 2); g.fill(); }
+    // обличчя (дивиться вперед → вправо в локальній системі)
+    var ex = 5; g.fillStyle = "#fff"; g.beginPath(); g.ellipse(ex - 3, hy - 1, 3.4, 3.6, 0, 0, 7); g.ellipse(ex + 5, hy - 1, 3.4, 3.6, 0, 0, 7); g.fill();
+    var dx = cl((ball.x - p.x) * f / 60, -1, 1) * 1.2, dy = cl((G - ball.y - (G - p.y - 73)) / 80, -1, 1) * 1.2;
+    g.fillStyle = "#14222f"; g.beginPath(); g.arc(ex - 3 + dx, hy - 1 + dy, 1.7, 0, 7); g.arc(ex + 5 + dx, hy - 1 + dy, 1.7, 0, 7); g.fill();
+    if (who === "evg") { g.strokeStyle = "#2a2a30"; g.lineWidth = 1.3; g.beginPath(); g.arc(ex - 3, hy - 1, 4.8, 0, 7); g.arc(ex + 5, hy - 1, 4.8, 0, 7); g.moveTo(ex + 1.8, hy - 1); g.lineTo(ex + 0.2, hy - 1); g.stroke(); }
+    g.strokeStyle = "#7a2a1a"; g.lineWidth = 1.6; g.beginPath(); if (p.hitT > 0 || air) g.arc(ex + 1, hy + 5, 3.4, 0.1, Math.PI - 0.1); else g.arc(ex + 1, hy + 4.5, 3, 0.2, Math.PI - 0.2); g.stroke();
+    g.restore();
+  }
+  function net() {
+    g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(NX, G + 3, 8, 3, 0, 0, 7); g.fill();
+    g.fillStyle = lg(NX - 4, 0, NX + 4, 0, [[0, "#6f7885"], [0.5, "#e8ecf2"], [1, "#6f7885"]]); g.fillRect(NX - 3, G - NH - 8, 6, NH + 10);
+    g.fillStyle = "rgba(255,255,255,.55)"; for (var y = G - NH + 2; y < G - 10; y += 8) g.fillRect(NX + 3, y, 8, 1.2); for (var k = 0; k < 2; k++) g.fillRect(NX + 3 + k * 4, G - NH + 2, 1.2, NH - 12);
+    g.fillStyle = "#fff"; g.fillRect(NX - 3, G - NH - 8, 14, 5);
+  }
+  function render() {
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; if (shake > 0) g.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+    g.drawImage(bg, 0, 0, W, H);
+    // табло
+    g.fillStyle = "rgba(8,16,36,.82)"; rr(g, 14, 8, 332, 50, 12); g.fill(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1.2; g.stroke();
+    g.textAlign = "center"; g.font = "bold 11px system-ui"; g.fillStyle = "#ffd23f"; g.fillText("КУНИЦІ", 70, 24); g.fillStyle = "#8fc0ff"; g.fillText("ВЧИТЕЛІ", 290, 24);
+    g.font = "bold 28px system-ui"; g.fillStyle = "#ffd23f"; g.fillText(sc[0], 70, 51); g.fillStyle = "#8fc0ff"; g.fillText(sc[1], 290, 51);
+    g.fillStyle = "#fff"; g.font = "bold 13px system-ui"; g.fillText("до " + (LV[lvl] ? LV[lvl].need : 5), 180, 30); g.font = "bold 11px system-ui"; g.fillStyle = "#cfe"; g.fillText(rallyN > 1 ? "розіграш: " + rallyN : (srvTeam === 0 ? "наша подача" : "їхня подача"), 180, 48);
+    // лічильник дотиків
+    if (lastTeam === 0 && st === "rally") { for (var i = 0; i < 3; i++) { g.fillStyle = i < touches ? "#ffd23f" : "rgba(255,255,255,.25)"; g.beginPath(); g.arc(24 + i * 14, 72, 5, 0, 7); g.fill(); } g.font = "bold 10px system-ui"; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText("дотики", 68, 76); }
+    g.textAlign = "left";
+    // гравці далі від сітки спочатку не потрібно: малюємо за порядком
+    P.slice().sort(function (a, b) { return 0; }).forEach(person);
+    net();
+    // м'яч
+    if (st !== "menu") {
+      trail.forEach(function (p) { g.globalAlpha = Math.max(0, p.a) * 0.3; g.fillStyle = "#fff"; g.beginPath(); g.arc(p.x, G - p.y, BR * 0.8, 0, 7); g.fill(); }); g.globalAlpha = 1;
+      g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(ball.x, G + 3, BR * (0.9 - Math.min(0.4, ball.y / 600)), 3.5, 0, 0, 7); g.fill();
+      if (ball.y > 400) { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(ball.x, 8); g.lineTo(ball.x - 7, 20); g.lineTo(ball.x + 7, 20); g.fill(); } else drawBall(ball.x, G - ball.y, BR, ball.rot);
+      rings.forEach(function (r) { g.globalAlpha = 0.7 * (1 - r.t / 0.35); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(r.x, G - r.y, 8 + r.t * 70, 0, 7); g.stroke(); g.globalAlpha = 1; });
     }
-    g.fillStyle = viewMode === 2 ? "#a0e8ff" : "#fff";
-    g.beginPath();
-    g.moveTo(backTopX - backHalfW - 1, topBackY - 3);
-    g.lineTo(backTopX + backHalfW + 1, topBackY - 3);
-    g.lineTo(frontTopX + frontHalfW * pulse + 1, topFrontY - 3);
-    g.lineTo(frontTopX - frontHalfW * pulse - 1, topFrontY - 3);
-    g.closePath(); g.fill();
+    g.lineJoin = "round"; g.textAlign = "center";
+    fx.forEach(function (f) { g.globalAlpha = Math.max(0, 1 - f.t / f.l); g.font = "bold " + f.sz + "px system-ui,sans-serif"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(f.s, f.x, f.y - f.t * 14); g.fillStyle = f.c; g.fillText(f.s, f.x, f.y - f.t * 14); g.globalAlpha = 1; });
+    conf.forEach(function (p) { g.globalAlpha = Math.min(1, p.life || 1); g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-3, -2, 6, 4); g.restore(); g.globalAlpha = 1; });
+    if (hint > 0 && st !== "menu" && st !== "over") { g.fillStyle = "rgba(0,0,0,.55)"; rr(g, 24, 96, 312, 44, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "center"; g.fillText(st === "serve" && srvTeam === 0 ? "Натисни «Стрибок» — подача!" : "Веди пальцем — біжи; «Стрибок» — удар", 180, 114); g.fillText("Рухайся під час удару — смеш полетить у той бік", 180, 130); }
+    g.textAlign = "left";
   }
 
-  function draw2d() {
-    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#14304d"); gr.addColorStop(1, "#0b1a2c"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#b9722e"; g.fillRect(0, FLOOR + 4, W, H - FLOOR - 4);
-    g.fillStyle = "#e8e8e8"; g.fillRect(0, FLOOR + 4, W, 3);
-    g.fillStyle = "#ddd"; g.fillRect(NETX - 3, NETTOP, 6, FLOOR - NETTOP + 4);
-    you.forEach(function (p) { drawPlayer(p, true); });
-    opp.forEach(function (p) { drawPlayer(p, false); });
-    drawBall(); drawFx(); drawHud();
+  /* ---------- керування ---------- */
+  function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function doJump() {
+    if (st === "serve" && srvTeam === 0 && ball.hold === me) { launchServe(me); return; }
+    if ((st === "rally" || st === "serve") && me.y === 0) { me.vy = JV; me.hitT = Math.max(me.hitT, 0.05); SFXLIB.tone(420, 0.08, "triangle", 0.15, 0, 520); }
+    SFXLIB.ac();
   }
-
-  function draw3d() {
-    drawCourt();
-    var all = you.concat(opp);
-    all.sort(function (a, b) { return a.y - b.y; });
-    var FY = 250;
-    all.forEach(function (p) {
-      if (p.y <= FY) drawPlayer(p, p.side === "you");
-    });
-    drawNet();
-    all.forEach(function (p) {
-      if (p.y > FY) drawPlayer(p, p.side === "you");
-    });
-    drawBall();
-    var vg = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 290); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.45)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    drawFx(); drawHud();
-  }
-
-  function draw5d() {
-    drawCourt();
-    var all = you.concat(opp);
-    all.sort(function (a, b) { return a.y - b.y; });
-    var FY = 250;
-    all.forEach(function (p) {
-      if (p.y <= FY) {
-        if (p !== you[active]) drawPlayer(p, p.side === "you", true);
-      }
-    });
-    drawNet();
-    all.forEach(function (p) {
-      if (p.y > FY || p === you[active]) drawPlayer(p, p.side === "you");
-    });
-    drawBall();
-    if (ballTrail.length > 4) { g.globalAlpha = 0.25; drawBall(true); g.globalAlpha = 1; }
-    var vg = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 280); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.6)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    drawFx(); drawHud();
-  }
-
-  function draw() {
-    if (viewMode === 2) draw5d();
-    else if (viewMode === 1) draw3d();
-    else draw2d();
-  }
-
-  /* ---------- Панелі ---------- */
-  function modal(title, bodyHtml, buttons) {
-    $("ovContent").innerHTML = '<div class="lvl">' + title + '</div>' + bodyHtml;
-    $("ovBtns").innerHTML = buttons;
-    $("ov").hidden = false;
-  }
-  function closeToTeam() { showTeamSelect(pendingGo); }
-
-  function showShop() {
-    var html = '<h1>🛠️ Майстерня</h1><p>Прокачай маски за 🏆. Lv2 = 3 🏆, Lv3 = 6 🏆. Кожен рівень: -10% КД, +15% сила.</p><div class="panel" id="shop"></div>';
-    modal("Апгрейди", html, '<button class="go sec" id="back" type="button">Назад</button><span class="trophy" style="align-self:center">🏆 ' + totalWins + '</span>');
-    var shop = $("shop");
-    MASKS.forEach(function (m) {
-      if (m.superOnly) return;
-      var L = upgLevel(m.id), unlockedM = maskUnlocked(m), cost = upgCost(L);
-      var canBuy = unlockedM && L < 3 && totalWins >= cost;
-      var d = document.createElement("div"); d.className = "item";
-      d.innerHTML = "<b style='color:" + m.c + "'>" + m.n + "</b> · Lv" + L + (L >= 3 ? " <span style='color:#E8B923'>MAX</span>" : "") +
-        "<br><small>" + (unlockedM ? m.sd + " · " + m.d + " · КД -" + (L*10) + "% · сила +" + (L*15) + "%" : "🔒 " + m.need + " 🏆") + "</small>" +
-        "<div class='meta'><span>" + (L < 3 ? "Ціна: " + cost + " 🏆" : "") + "</span><button " + (canBuy ? "" : "disabled") + " data-id='" + m.id + "'>" + (L < 3 ? "Прокачати" : "Готово") + "</button></div>";
-      shop.appendChild(d);
-    });
-    shop.querySelectorAll("button[data-id]").forEach(function (b) {
-      b.onclick = function () {
-        var id = b.getAttribute("data-id");
-        var L = upgLevel(id), cost = upgCost(L);
-        if (L >= 3 || totalWins < cost) return;
-        totalWins -= cost; upgrades[id] = L + 1;
-        save("bus.volley.wins", totalWins); save("bus.volley.upgrades", upgrades);
-        trophyHud(); checkAch(); SFXLIB.seq([880, 1100], 0.1); showShop();
-      };
-    });
-    $("back").onclick = closeToTeam;
-  }
-
-  function renderDaily() {
-    var panel = $("dailyPanel"); if (!panel || !dailyState) return;
-    panel.innerHTML = "";
-    dailyState.ids.forEach(function (id) {
-      var c = dailyChallenge(id); if (!c) return;
-      var prog = dailyState.prog[id] || 0, done = !!dailyState.done[id], claimed = !!dailyState.claimed[id];
-      var d = document.createElement("div"); d.className = "item" + (claimed ? " done" : "");
-      d.innerHTML = "<b>" + c.n + "</b><br><small>+" + c.rew + " 🏆 · " + prog + "/" + c.goal + "</small>" +
-        "<div class='bar2'><i style='width:" + Math.min(100, prog / c.goal * 100) + "%'></i></div>" +
-        "<div class='meta'><span>" + (claimed ? "✅ Отримано" : done ? "Готово!" : "У процесі") + "</span><button " + (done && !claimed ? "" : "disabled") + " data-id='" + id + "'>Забрати</button></div>";
-      panel.appendChild(d);
-    });
-    panel.querySelectorAll("button[data-id]").forEach(function (b) {
-      b.onclick = function () { claimDaily(b.getAttribute("data-id")); };
-    });
-  }
-  function showDaily() {
-    modal("Виклики на " + todayKey, '<h1>📅 Щоденні виклики</h1><p>Оновлюються щодня. Виконуй — отримуй 🏆.</p><div class="panel" id="dailyPanel"></div>', '<button class="go sec" id="back" type="button">Назад</button>');
-    $("back").onclick = closeToTeam; renderDaily();
-  }
-
-  function showAch() {
-    var unlockedCount = MASKS.filter(function(m){return !m.superOnly && totalWins >= m.need;}).length;
-    var maxUpg = MASKS.some(function (m) { return upgLevel(m.id) >= 3; });
-    var dailyDone = dailyState ? Object.keys(dailyState.done || {}).filter(function(k){return dailyState.done[k];}).length : 0;
-    var ctx = { wins: totalWins, unlocked: unlockedCount, maxupg: maxUpg ? 1 : 0, comboTotal: stats.comboTotal || 0, champion: champDone ? 1 : 0, dailyDone: dailyDone };
-    modal("Колекція", '<h1>🏅 Досягнення</h1><div class="panel" id="achPanel"></div>', '<button class="go sec" id="back" type="button">Назад</button>');
-    var panel = $("achPanel");
-    ACHS.forEach(function (a) {
-      var done = !!achDone[a.id];
-      var cur = Math.min(a.goal, ctx[a.key] || 0);
-      var d = document.createElement("div"); d.className = "item" + (done ? " done" : "");
-      d.innerHTML = "<b>" + (done ? "🏅 " : "⚪ ") + a.n + "</b><br><small>" + a.d + " · " + cur + "/" + a.goal + "</small>" +
-        "<div class='bar2'><i style='width:" + (cur / a.goal * 100) + "%'></i></div>";
-      panel.appendChild(d);
-    });
-    $("back").onclick = closeToTeam;
-  }
-
-  function showRating() {
-    var entries = Object.keys(stats.rating || {}).map(function (pid) {
-      return { pid: pid, p: playerById(pid), pts: stats.rating[pid] };
-    }).filter(function (e) { return e.p && e.pts > 0; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 10);
-    var html = '<h1>🏆 Рейтинг MVP</h1><p>Загальні MVP-очки гравців за всі матчі.</p><div class="panel" id="ratingPanel"></div>';
-    modal("Топ-10", html, '<button class="go sec" id="back" type="button">Назад</button>');
-    var panel = $("ratingPanel");
-    if (!entries.length) { panel.innerHTML = "<p style='opacity:.7'>Ще немає даних. Зіграй матч!</p>"; }
-    else entries.forEach(function (e, i) {
-      var d = document.createElement("div"); d.className = "mvp-row" + (i === 0 ? " gold" : "");
-      d.innerHTML = "<span>" + (i + 1) + ". " + (e.p.super ? "⚡ " : "") + e.p.n + "</span><span class='pts'>" + e.pts + "</span>";
-      panel.appendChild(d);
-    });
-    $("back").onclick = closeToTeam;
-  }
-
-  function showMvpScreen(done) {
-    var entries = Object.keys(mvpScores).map(function (pid) {
-      var p = playerById(pid); return { pid:pid, p:p, pts:mvpScores[pid] };
-    }).filter(function (e) { return e.p && e.pts > 0; }).sort(function (a, b) { return b.pts - a.pts; });
-    entries.forEach(function (e) { stats.rating[e.pid] = (stats.rating[e.pid] || 0) + e.pts; });
-    save("bus.volley.stats2", stats);
-    var html = '<h1>🏆 MVP матчу</h1><p>Найкращі гравці за очками цього матчу:</p><div class="panel" id="mvpPanel"></div>';
-    modal("Підсумок матчу", html, '<button class="go" id="go">Далі</button>');
-    var panel = $("mvpPanel");
-    entries.slice(0, 3).forEach(function (e, i) {
-      var d = document.createElement("div"); d.className = "mvp-row" + (i === 0 ? " gold" : "");
-      d.innerHTML = "<span>" + (i === 0 ? "🥇 " : i === 1 ? "🥈 " : "🥉 ") + (e.p.super ? "⚡ " : "") + e.p.n + "</span><span class='pts'>" + e.pts + " MVP</span>";
-      panel.appendChild(d);
-    });
-    if (!entries.length) panel.innerHTML = "<p style='opacity:.7'>Цього разу ніхто не набрав очок MVP.</p>";
-    $("go").onclick = function () { done(); };
-  }
-
-  /* ---------- Вибір команди ---------- */
-  var pendingGo = null;
-  var teamTab = "girls";
-
-  function findEntry(pid) { return lineup.filter(function(e){return e.playerId === pid;})[0]; }
-  function eligiblePlayers() {
-    if (tournament === "girls") return PLAYERS.filter(function(p){return p.team==="girls";});
-    if (tournament === "boys") return PLAYERS.filter(function(p){return p.team==="boys";});
-    return PLAYERS;
-  }
-
-  function showMaskPicker(pid) {
-    var player = playerById(pid);
-    var entry = findEntry(pid);
-    if (!entry) { entry = { playerId:pid, maskId:player.super ? "lightning" : "wind" }; lineup.push(entry); }
-    var html = '<h1>' + player.n + '</h1><p>Обери маску для гравця:</p><div class="maskpick" id="maskpick"></div>';
-    modal("Вибір маски", html, '<button class="go" id="save" type="button">Зберегти</button><button class="go sec" id="cancel" type="button">Скасувати</button>');
-    var pick = $("maskpick");
-    MASKS.forEach(function (m) {
-      if (m.superOnly && !player.super) return;
-      var can = m.superOnly ? player.super : maskUnlocked(m);
-      var sel = entry.maskId === m.id;
-      var d = document.createElement("div");
-      d.className = "maskopt" + (sel ? " sel" : "") + (!can ? " locked" : "");
-      d.innerHTML = "<b style='color:" + m.c + "'>" + m.n + "</b><br><small>" + m.sd + " · " + m.d + "</small>";
-      d.onclick = function () {
-        if (!can) { SFXLIB.tone(200, 0.15, "square", 0.18); return; }
-        entry.maskId = m.id;
-        showMaskPicker(pid);
-      };
-      pick.appendChild(d);
-    });
-    $("save").onclick = function () { save("bus.volley.lineup2", lineup); showTeamSelect(pendingGo); };
-    $("cancel").onclick = function () {
-      if (player.super && findEntry(pid) && findEntry(pid).maskId !== "lightning") findEntry(pid).maskId = "lightning";
-      showTeamSelect(pendingGo);
-    };
-  }
-
-  function showTournamentSelect(nextAction) {
-    pendingGo = nextAction;
-    var html = '<h1>Обери турнір</h1><div class="modebar">' +
-      '<button id="m6" class="' + (teamSize===6?"on":"") + '" type="button">6×6</button>' +
-      '<button id="m3" class="' + (teamSize===3?"on":"") + '" type="button">3×3</button>' +
-      '<button id="m1" class="' + (teamSize===1?"on":"") + '" type="button">1×1</button>' +
-      '</div><p>Кожен турнір має свій прогрес і склад.</p><div class="tourgrid" id="tourgrid"></div>';
-    modal("Турнір", html, '<button class="go" id="go2" type="button">Далі</button>');
-    $("m6").onclick = function () { teamSize = 6; save("bus.volley.teamsize", 6); applyDiff(); showTournamentSelect(nextAction); };
-    $("m3").onclick = function () { teamSize = 3; save("bus.volley.teamsize", 3); applyDiff(); showTournamentSelect(nextAction); };
-    $("m1").onclick = function () { teamSize = 1; save("bus.volley.teamsize", 1); applyDiff(); showTournamentSelect(nextAction); };
-    var grid = $("tourgrid");
-    [
-      { id:"girls", label:"👧 Дівчата", sub:"Турнір серед дівчат" },
-      { id:"boys", label:"👦 Хлопці", sub:"Турнір серед хлопців" },
-      { id:"mix", label:"👥 Мікс", sub:"Усі разом" }
-    ].forEach(function (t) {
-      var d = document.createElement("button");
-      d.className = "tourbtn" + (tournament === t.id ? " on" : "");
-      d.type = "button";
-      var tdata = tourData[t.id] || { level:0, wins:0 };
-      d.innerHTML = "<div>" + t.label + "<small>" + t.sub + " · перемог: " + tdata.wins + "</small></div><div>▶</div>";
-      d.onclick = function () {
-        tournament = t.id; save("bus.volley.tour", tournament);
-        var allowed = eligiblePlayers().map(function(p){return p.id;});
-        lineup = lineup.filter(function(e){return allowed.indexOf(e.playerId) >= 0;});
-        save("bus.volley.lineup2", lineup);
-        tourHud(); showTournamentSelect(nextAction);
-        SFXLIB.tone(700, 0.06, "sine", 0.1);
-      };
-      grid.appendChild(d);
-    });
-    $("go2").onclick = function () { showTeamSelect(pendingGo); };
-  }
-
-  function showTeamSelect(nextAction) {
-    pendingGo = nextAction;
-    var need = teamSize === 1 ? "Обери 1 гравця (або перший у складі)" : "Обери 6 гравців";
-    $("ovContent").innerHTML = '<div class="lvl">Своя команда · ' + tourLabel() + ' · ' + modeLabel() + '</div><h1>' + need + '</h1><p style="font-size:11px;opacity:.8">' +
-      (teamSize === 1 ? 'У режимі 1×1 на поле вийде перший гравець зі складу.' : 'У режимі 3×3 на поле вийдуть перші 3.') + '</p>' +
-      '<div class="tabs">' +
-        (tournament !== "boys" ? '<button id="tg" class="' + (teamTab==="girls"?"on":"") + '" type="button">Дівчата</button>' : '') +
-        (tournament !== "girls" ? '<button id="tb" class="' + (teamTab==="boys"?"on":"") + '" type="button">Хлопці</button>' : '') +
-        '<button id="ts" class="' + (teamTab==="sel"?"on":"") + '" type="button">Склад (' + lineup.length + '/6)</button>' +
-      '</div><div class="pick" id="pick"></div>';
-    $("ovBtns").innerHTML = '<button class="go sec" id="shop" type="button">🛠️</button><button class="go sec" id="daily" type="button">📅</button><button class="go sec" id="ach" type="button">🏅</button><button class="go sec" id="rating" type="button">🏆</button><button class="go" id="go2" type="button">Грати</button>';
-    $("ov").hidden = false;
-
-    if (tournament === "girls") teamTab = "girls";
-    if (tournament === "boys") teamTab = "boys";
-
-    if ($("tg")) $("tg").onclick = function () { teamTab = "girls"; showTeamSelect(pendingGo); };
-    if ($("tb")) $("tb").onclick = function () { teamTab = "boys"; showTeamSelect(pendingGo); };
-    $("ts").onclick = function () { teamTab = "sel"; showTeamSelect(pendingGo); };
-    $("shop").onclick = showShop; $("daily").onclick = showDaily; $("ach").onclick = showAch; $("rating").onclick = showRating;
-
-    var pick = $("pick");
-    function renderPlayer(p) {
-      var inTeam = !!findEntry(p.id);
-      var entry = findEntry(p.id);
-      var mask = entry ? maskById(entry.maskId) : null;
-      var orderIdx = entry ? lineup.indexOf(entry) : -1;
-      var d = document.createElement("div");
-      d.className = "card" + (inTeam ? " sel" : "") + (p.super ? " super" : "");
-      var teamTag = p.team === "girls" ? "👧" : "👦";
-      d.innerHTML = "<b>" + (p.super ? "⚡ " : "") + p.n + "</b>" +
-        "<small>" + teamTag + (inTeam ? " · у складі" : "") + "</small>" +
-        (mask ? "<span class='masktag' style='background:" + mask.c + "22;color:" + mask.c + "'>" + mask.n + "</span>" : "") +
-        (orderIdx >= 0 ? "<span class='ord'>" + (orderIdx + 1) + "</span>" : "");
-      d.onclick = function () {
-        if (inTeam) {
-          lineup = lineup.filter(function(e){return e.playerId !== p.id;});
-          save("bus.volley.lineup2", lineup); showTeamSelect(pendingGo);
-        } else {
-          if (lineup.length >= 6) { SFXLIB.tone(200, 0.2, "square", 0.2); return; }
-          showMaskPicker(p.id);
-        }
-      };
-      pick.appendChild(d);
-    }
-    var pool = eligiblePlayers();
-    if (teamTab === "girls") pool.filter(function(p){return p.team==="girls";}).forEach(renderPlayer);
-    else if (teamTab === "boys") pool.filter(function(p){return p.team==="boys";}).forEach(renderPlayer);
-    else {
-      if (!lineup.length) { pick.innerHTML = "<p>Склад порожній. Додай гравців.</p>"; }
-      else lineup.forEach(function (entry, i) {
-        var p = playerById(entry.playerId); var m = maskById(entry.maskId);
-        if (!p) return;
-        var d = document.createElement("div"); d.className = "card sel" + (p.super ? " super" : "");
-        d.innerHTML = "<b>" + (p.super ? "⚡ " : "") + p.n + "</b><small>" + (p.team==="girls"?"👧":"👦") + " · " + m.n + "</small><span class='ord'>" + (i + 1) + "</span>";
-        d.onclick = function () {
-          if (teamSize < 6 && lineup.length > teamSize) {
-            var moved = lineup.splice(i, 1)[0];
-            lineup.unshift(moved);
-          }
-          save("bus.volley.lineup2", lineup); showTeamSelect(pendingGo);
-        };
-        pick.appendChild(d);
-      });
-    }
-
-    $("go2").onclick = function () {
-      if (lineup.length !== 6) { SFXLIB.tone(200, 0.2, "square", 0.2); return; }
-      save("bus.volley.lineup2", lineup);
-      pendingGo && pendingGo();
-    };
-  }
-
-  function loop(now) {
-    if (!run) return;
-    acc += Math.min(50, now - last); last = now;
-    while (acc >= 1000 / 60) { acc -= 1000 / 60; update(); if (!run) return; }
-    draw(); requestAnimationFrame(loop);
-  }
-  function show(l, h, txt, btn) {
-    $("ovContent").innerHTML = '<img src="kunytsi-logo.jpg" alt=""><div class="lvl">' + l + '</div><h1>' + h + '</h1><p>' + txt + '</p><p class="hint">Керування: свайп по полю — рух, свайп вгору — стрибок, свайп вниз — удар, свайп вліво/вправо — зміна гравця. Кнопка «Вигляд» циклічно перемикає 2D / 3D / 5D.</p>';
-    $("ovBtns").innerHTML = '<button class="go" id="go" type="button">' + btn + '</button>';
-    $("ov").hidden = false;
-    $("go").onclick = onGo;
-    if (window.DIFF && DIFF.coachFor) DIFF.coachFor($("ov"), /Чемпіони/.test(h) ? "final" : /Перемога/.test(h) ? "win" : /програно/.test(h) ? "lose" : "start");
-  }
-  function win() {
-    run = false; draw();
-    totalWins++; save("bus.volley.wins", totalWins);
-    tourData[tournament].wins = (tourData[tournament].wins || 0) + 1;
-    save("bus.volley.tours", tourData);
-    if (cleanMatch) dailyAdd("clean", 1);
-    if (Object.keys(matchSkillUsed).length >= 6) dailyAdd("allmasks", 1);
-    trophyHud(); checkAch();
-    SFXLIB.seq(lvl + 1 < OPP.length ? [523, 659, 784, 1047] : [523, 523, 523, 659, 784, 659, 784, 1047], 0.13);
-    var finishWin = function () {
-      if (lvl + 1 < OPP.length) { saved = Math.max(saved, lvl + 1); save("bus.volley.level", String(saved)); show("Рахунок " + sy + ":" + so, "Перемога!", "Куниці виграли матч! Далі: " + OPP[lvl + 1].name + ". Перемог: " + totalWins, "Наступний матч"); $("go").dataset.n = "next"; }
-      else { saved = 0; save("bus.volley.level", "0"); champDone = true; save("bus.volley.champ", true); checkAch(); show("Рахунок " + sy + ":" + so, "Чемпіони!", "Кунівські куниці виграли турнір! Перемог: " + totalWins, "Грати ще раз"); $("go").dataset.n = "again"; }
-    };
-    showMvpScreen(finishWin);
-  }
-  function lose() {
-    run = false; draw(); SFXLIB.seq([392, 330, 262, 196], 0.2);
-    var finishLose = function () {
-      show("Рахунок " + sy + ":" + so, "Матч програно", "Нічого, куниці не здаються! Спробуйте ще раз.", "Реванш");
-      $("go").dataset.n = "retry";
-    };
-    showMvpScreen(finishLose);
-  }
-  function start() {
-    if (window.trackPlay) trackPlay("volley");
-    SFXLIB.tone(1400, 0.25, "sine", 0.1);
-    $("ov").hidden = true; run = true; acc = 0; last = performance.now(); teamBar();
-    setTimeout(function () { if (you[active]) speakName(you[active].player.n); }, 400);
-    requestAnimationFrame(loop);
-  }
-
-  function onGo() {
-    var n = $("go").dataset.n; $("go").dataset.n = "";
-    var go = function () {
-      if (n === "next") newMatch(lvl + 1); else if (n === "again") newMatch(0); else newMatch(lvl);
-      start();
-    };
-    showTournamentSelect(go);
-  }
-
-  function hold(id, k) {
-    var b = $(id);
-    b.addEventListener("pointerdown", function (e) { keys[k] = 1; b.classList.add("on"); b.setPointerCapture && b.setPointerCapture(e.pointerId); e.preventDefault(); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { keys[k] = 0; b.classList.remove("on"); }); });
-  }
-  function nextActive() {
-    if (you.length < 2) return;
-    active = (active + 1) % you.length; teamBar();
-    SFXLIB.tone(880, 0.06, "sine", 0.08);
-    flash(you[active].x, you[active].y - 34, you[active].mask.c, 22);
-    speakName(you[active].player.n);
-  }
-  function prevActive() {
-    if (you.length < 2) return;
-    active = (active - 1 + you.length) % you.length; teamBar();
-    SFXLIB.tone(880, 0.06, "sine", 0.08);
-    flash(you[active].x, you[active].y - 34, you[active].mask.c, 22);
-    speakName(you[active].player.n);
-  }
-
-  /* ---------- Керування ---------- */
-  var vwLabel = function () { $("vw").textContent = viewLabel(); };
-  var voiceLabel = function () { $("voice").textContent = voiceOn ? "🔊" : "🔇"; };
-  try { var vo = localStorage.getItem("bus.volley.voice"); if (vo != null) voiceOn = vo === "1"; } catch (e) {}
-  $("vw").onclick = function () {
-    viewMode = (viewMode + 1) % 3;
-    save("bus.game.view", viewMode === 2 ? "5d" : viewMode === 1 ? "3d" : "2d");
-    vwLabel(); draw();
-  };
-  $("voice").onclick = function () { voiceOn = !voiceOn; save("bus.volley.voice", voiceOn ? "1" : "0"); voiceLabel(); if (voiceOn) speakName("Голос увімкнено"); };
-  vwLabel(); voiceLabel();
+  cv.addEventListener("pointerdown", function (e) { if (st === "menu" || st === "over") return; drag = true; var p = pt(e); fingerX = p.x; tdown = { t: tm, x: p.x, y: p.y, moved: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+  cv.addEventListener("pointermove", function (e) { if (!drag) return; var p = pt(e); if (tdown) { tdown.moved += Math.abs(p.x - fingerX) + Math.abs(p.y - tdown.y); if (tdown.y - p.y > 40 && tm - tdown.t < 0.4) { doJump(); tdown.y = 1e9; } } fingerX = p.x; });
+  cv.addEventListener("pointerup", function (e) { if (drag && tdown && tm - tdown.t < 0.22 && tdown.moved < 14) doJump(); drag = false; tdown = null; });
+  cv.addEventListener("pointercancel", function () { drag = false; tdown = null; });
+  $("jb").addEventListener("pointerdown", function (e) { e.preventDefault(); if (st === "menu" || st === "over") return; doJump(); });
+  addEventListener("keydown", function (e) { keys[e.key] = true; if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); if (st !== "menu" && st !== "over") doJump(); } });
+  addEventListener("keyup", function (e) { keys[e.key] = false; });
   SFXLIB.bind($("snd"));
-  if (window.DIFF && DIFF.mount) DIFF.mount($("ov"), $("go"));
-  if (window.DIFF && DIFF.on) DIFF.on(function () { applyDiff(); });
-
-  hold("bl", "l"); hold("br", "r");
-  $("bj").addEventListener("pointerdown", function (e) { jumpReq = 1; e.preventDefault(); });
-  $("bh").addEventListener("pointerdown", function (e) { hitReq = 1; e.preventDefault(); });
-  $("bs").addEventListener("pointerdown", function (e) { skillReq = 1; e.preventDefault(); });
-
-  var ptr = { active: false, sx: 0, sy: 0, lx: 0, moved: false, startTime: 0 };
-  function toCanvas(e) {
-    var r = cv.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, cx: e.clientX, cy: e.clientY };
-  }
-  cv.addEventListener("pointerdown", function (e) {
-    if (!run) return;
-    var p = toCanvas(e);
-    ptr.active = true; ptr.sx = p.cx; ptr.sy = p.cy; ptr.lx = p.x; ptr.moved = false; ptr.startTime = performance.now();
-    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  cv.addEventListener("pointermove", function (e) {
-    if (!ptr.active) return;
-    var p = toCanvas(e);
-    var dxScreen = p.cx - ptr.sx;
-    var dyScreen = p.cy - ptr.sy;
-    if (Math.abs(dxScreen) > 8 || Math.abs(dyScreen) > 8) ptr.moved = true;
-    var dField = (p.x - ptr.lx);
-    if (you[active]) {
-      you[active].x = clamp(you[active].x + dField * 0.9, 12, NETX - 14);
-      you[active].vx = dField * 0.4;
-    }
-    ptr.lx = p.x;
-    e.preventDefault();
-  });
-  cv.addEventListener("pointerup", function (e) {
-    if (!ptr.active) return;
-    ptr.active = false;
-    var p = toCanvas(e);
-    var dx = p.cx - ptr.sx;
-    var dy = p.cy - ptr.sy;
-    var dt = performance.now() - ptr.startTime;
-    var ADX = Math.abs(dx), ADY = Math.abs(dy);
-    if (!ptr.moved || (ADX < 12 && ADY < 12)) {
-      if (dt < 250) nextActive();
-    } else if (ADX > ADY && ADX > 40 && dt < 500) {
-      if (dx > 0) nextActive(); else prevActive();
-    } else if (ADY > ADX && ADY > 40 && dt < 400) {
-      if (dy < 0) jumpReq = 1; else hitReq = 1;
-    }
-    e.preventDefault();
-  });
-  cv.addEventListener("pointercancel", function () { ptr.active = false; });
-
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowLeft" || e.key === "a") keys.l = 1;
-    else if (e.key === "ArrowRight" || e.key === "d") keys.r = 1;
-    else if (e.key === "ArrowUp" || e.key === " " || e.key === "w") { jumpReq = 1; e.preventDefault(); }
-    else if (e.key === "e" || e.key === "Enter") { hitReq = 1; e.preventDefault(); }
-    else if (e.key === "f" || e.key === "Shift") { skillReq = 1; e.preventDefault(); }
-    else if (e.key === "Tab" || e.key === "q") { e.preventDefault(); nextActive(); }
-    else if (e.key === "Q") { e.preventDefault(); prevActive(); }
-  });
-  document.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "a") keys.l = 0; else if (e.key === "ArrowRight" || e.key === "d") keys.r = 0; });
-
-  var l0 = saved > 0 && saved < OPP.length ? saved : 0;
-  trophyHud(); tourHud();
-  newMatch(l0);
-  show("Турнір · " + tourLabel() + " · " + modeLabel(), "Кунівські куниці", "Обери турнір і режим (6×6, 3×3 або 1×1), збери команду. ⚡ Завальнюк Дарина та Завальнюк Вікторія мають суперсилу. Додано Соколовського Максима. Перемог: " + totalWins, "Обрати турнір");
-  window.__v = { s: function () { return { sy:sy, so:so, run:run, ball:ball, active:active, you:you, lineup:lineup, wins:totalWins, tournament:tournament, teamSize:teamSize, viewMode:viewMode, tours:tourData, mvp:mvpScores, rating:stats.rating }; }, skill: useSkill };
+  var last = 0; function loop(t) { var dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; update(dt); render(); requestAnimationFrame(loop); }
+  menu(); requestAnimationFrame(loop);
+  window.__g = { tick: function (dt) { update(dt); render(); }, start: start, jump: doJump, setX: function (x) { fingerX = x; }, get s() { return { st: st, sc: sc.slice(), touches: touches, lastTeam: lastTeam, ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy }, me: { x: me && me.x, y: me && me.y }, rally: rallyN, maxRally: maxRally, endT: endT }; } };
 })();
 </script>
 </body>
