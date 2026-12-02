@@ -310,7 +310,8 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
         <a class="gtile" href="chess.html"><span class="gi">♟️</span><span class="gt">Шахи з Артуровичем</span></a>
         <a class="gtile" href="pong.html"><span class="gi">🏓</span><span class="gt">Настільний теніс</span></a>
         <a class="gtile" href="#" id="leagueBtn"><span class="gi">🏆</span><span class="gt">Кунівська ліга: рейтинг гравців, монети й магазин</span></a>
-        </div>
+                </div>
+        <div class="offbox" id="offbox" hidden><button type="button" class="btn wide" id="offbtn">📲 Завантажити ігри на телефон (без інтернету)</button><div class="hint" id="offmsg"></div><button type="button" class="btn wide" id="instbtn" hidden>➕ Додати сайт на головний екран</button></div>
       </details>
     </section>
     <section class="card lostcard" id="lost" aria-label="Бюро знахідок">
@@ -976,6 +977,26 @@ try{if(n==="auto")localStorage.removeItem("bus.theme");else localStorage.setItem
 try{f1=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,weekday:"long"});f2=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,day:"numeric",month:"long",year:"numeric"});f3=new Intl.DateTimeFormat("uk-UA",{timeZone:Z,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})}catch(e){}
 function tick(){var n=new Date();try{var wd=f1.format(n);d.textContent=f2.format(n).replace(" р.","");y.textContent=wd.charAt(0).toUpperCase()+wd.slice(1);t.textContent=f3.format(n)}catch(e){var p=function(x){return(x<10?"0":"")+x};t.textContent=p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds());d.textContent=n.toLocaleDateString()}}
 tick();setInterval(tick,1000)})();
+</script>
+<script>
+(function(){
+  var box=document.getElementById("offbox"),b=document.getElementById("offbtn"),m=document.getElementById("offmsg"),ib=document.getElementById("instbtn"),dp=null;
+  if(!box||!("serviceWorker" in navigator)||location.protocol!=="https:"&&location.hostname!=="localhost")return;
+  box.hidden=false;
+  try{if(localStorage.getItem("bus.offline")==="1")m.textContent="✅ Ігри збережені: працюють без інтернету. Натисніть кнопку ще раз, щоб оновити.";}catch(e){}
+  addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;ib.hidden=false});
+  ib.onclick=function(){if(!dp)return;dp.prompt();dp=null;ib.hidden=true};
+  b.onclick=function(){
+    b.disabled=true;m.textContent="Завантаження… 0%";
+    navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(reg){
+      var ch=new MessageChannel(),w=reg.active||navigator.serviceWorker.controller;
+      ch.port1.onmessage=function(ev){var d=ev.data||{};
+        if(d.finished){b.disabled=false;if(d.bad>d.total/2){m.textContent="⚠️ Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз."}else{m.textContent="✅ Готово! Ігри збережені й працюють без інтернету."+(d.bad?" (не всі файли: "+d.bad+")":"");try{localStorage.setItem("bus.offline","1")}catch(e){}}}
+        else m.textContent="Завантаження… "+Math.round(d.done/d.total*100)+"%"};
+      w.postMessage({type:"cache-all"},[ch.port2]);
+    }).catch(function(){b.disabled=false;m.textContent="⚠️ Не вдалося. Спробуйте ще раз."});
+  };
+})();
 </script>
 <script>
 /* радіо: пісні беруться з файлу tracks.js */
