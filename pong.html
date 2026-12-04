@@ -178,7 +178,7 @@
     g.fillStyle = rg(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.1, r * 1.1, [[0, "#fff"], [0.6, "#ffe9c4"], [1, "#e0a85a"]]); g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 0.7; g.stroke();
   }
   function paddleDraw() {
-    var p = P(pp.x, pp.y, PZ), S = p[2], r = 11.5 * S * (1 + pp.sw * 0.25), cy = p[1] - pp.sw * 6;
+    var p = P(pp.x, pp.y, PZ), S = p[2], r = 13 * S * (1 + pp.sw * 0.25), cy = p[1] - pp.sw * 6;
     if (pp.y > 0) { var s0 = P(pp.x, pp.y, 0); g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(s0[0], s0[1], r * 0.9, r * 0.28, 0, 0, 7); g.fill(); }
     g.fillStyle = lg(p[0], cy + r, p[0], cy + r + 11 * S, [[0, "#e8b04a"], [1, "#b8791f"]]); rr(p[0] - 2.2 * S, cy + r * 0.7, 4.4 * S, r * 0.3 + 10 * S, 1.5 * S); g.fill();
     el(p[0], cy + r + 10 * S, 4.8 * S, 4.2 * S, "#e9a982");
@@ -232,11 +232,22 @@
   function spark(x, y, c) { for (var i = 0; i < 9; i++) sparks.push({ x: x, y: y, vx: rnd(-60, 60), vy: rnd(-70, 20), t: 0, c: c }); }
   function msg(s, c, sz, y) { fx.push({ s: s, x: 180, y: y || 235, c: c, sz: sz || 34, t: 0, l: 1.25 }); }
 
+  /* Передбачення: куди прилетить м'яч до лінії ракетки (для підказки й легкого притягування) */
+  function predict() {
+    if (!B || B.hold || B.dead || B.hit !== 1 || !needDone() || B.vy >= 0) return null;
+    var c = { x: B.x, y: B.y, z: B.z, vx: B.vx, vy: B.vy, vz: B.vz, sp: B.sp || 0 };
+    for (var i = 0; i < 180; i++) { if (c.y <= pp.y) return { x: c.x, y: pp.y, z: c.z, t: i / 60 }; integ(c, 1 / 60); if (c.y < -60 || c.z < -40) return null; }
+    return null;
+  }
+  function assist(h) {
+    var k = DIFF.pick(0.7, 0.4, 0.15), pr = predict();
+    if (pr && down && pr.t < 0.9) { var lim = Math.min(88, 168 / (F / (pp.ty + CD))); pp.tx = clamp(pp.tx + (pr.x - pp.tx) * k * Math.min(1, 6 * h), -lim, lim); }
+  }
   function playerHit() {
     var k = Math.min(1, Math.hypot(pp.vx, pp.vy * 0.9) / 380), hi = B.z > 26, smash = (hi && k > 0.55) || k > 0.88;
-    var T = smash ? 0.5 : 1.1 - 0.5 * k, ty = 150 + 92 * k + (hi ? 8 : 0) + gs() * (3 + 14 * k * k), tx = -pp.x * 0.3 + (B.x - pp.x) * 3.2 + pp.vx * 0.06 + gs() * (3 + 8 * k * k);
+    var T = smash ? 0.5 : 1.1 - 0.5 * k, ty = 150 + 92 * k + (hi ? 8 : 0) + gs() * (1.5 + 6 * k * k), tx = -pp.x * 0.3 + (B.x - pp.x) * 3.6 + pp.vx * 0.07 + gs() * (1.5 + 4 * k * k);
     if (smash) ty += 8;
-    ty = Math.max(NY + 14, ty);
+    ty = clamp(ty, NY + 14, TL - 14); tx = clamp(tx, -(TW - 10), TW - 10);
     var sp = clamp(pp.vx * 0.12, -60, 60) * (LV[lvl].spin ? 1.5 : 0.6);
     launch(0, tx, ty, T, sp, false); pp.cool = 0.25; pp.sw = 1;
     var pr = P(B.x, B.y, B.z); spark(pr[0], pr[1], "#fff");
@@ -269,7 +280,8 @@
   }
   function physics(h) {
     // ракетка гравця
-    var ox = pp.x, oy = pp.y; pp.x += (pp.tx - pp.x) * Math.min(1, 26 * h); pp.y += (pp.ty - pp.y) * Math.min(1, 26 * h);
+    var ox = pp.x, oy = pp.y; pp.x += (pp.tx - pp.x) * Math.min(1, 42 * h); pp.y += (pp.ty - pp.y) * Math.min(1, 42 * h);
+    assist(h);
     pp.vx = pp.vx * 0.85 + ((pp.x - ox) / h) * 0.15; pp.vy = pp.vy * 0.85 + ((pp.y - oy) / h) * 0.15; if (pp.cool > 0) pp.cool -= h;
     var L = LV[lvl], mv = (st === "rally" || st === "toss") ? L.speed : 95, dx = ap.tx - ap.x;
     if (ap.rt > 0) ap.rt -= h; else ap.x += clamp(dx, -mv * h, mv * h);
@@ -281,7 +293,7 @@
     if ((py - NY) * (B.y - NY) < 0 && B.z < NH + BRAD && Math.abs(B.x) < TW + 14) { fault(B.hit, "Сітка!"); return; }
     if (r === 1) bounce(B.y < NY ? 0 : 1); else if (r === 2 && B.bn < B.need.length) { fault(B.hit, "Аут!"); return; }
     if (B.dead) return;
-    if (B.hit === 1 && needDone() && B.vy < 0 && pp.cool <= 0 && Math.abs(B.x - pp.x) <= 19 && Math.abs(B.y - pp.y) <= 15 && B.z >= -3 && B.z <= 52) { playerHit(); return; }
+    if (B.hit === 1 && needDone() && B.vy < 0 && pp.cool <= 0 && Math.abs(B.x - pp.x) <= 26 && Math.abs(B.y - pp.y) <= 20 && B.z >= -6 && B.z <= 58) { playerHit(); return; }
     if (B.hit === 0 && needDone() && B.vy > 0 && py < AY && B.y >= AY) {
       if (Math.abs(B.x - ap.x) <= L.reach && B.z >= -10 && B.z <= 60) aiHit(); else { pointWin(0, "Артурович не дістав!"); return; }
     }
@@ -349,6 +361,7 @@
     aiDraw(); table();
     var bn = B && B.y > NY, pb = B && B.y < pp.y - 3;
     if (bn) ballDraw(); net(); if (!bn) { if (!pb) { paddleDraw(); ballDraw(); } else { ballDraw(); paddleDraw(); } } else paddleDraw();
+    var pr = predict(); if (pr && pr.t < 1.2) { var q = P(pr.x, pr.y, 0), al = Math.min(1, (1.2 - pr.t) * 1.2); g.strokeStyle = "rgba(255,230,90," + (0.35 + 0.5 * al) + ")"; g.lineWidth = 2; g.beginPath(); g.ellipse(q[0], q[1], 17 * q[2], 6 * q[2] + 1, 0, 0, 7); g.stroke(); g.fillStyle = "rgba(255,230,90,.18)"; g.fill(); }
     if (st === "serve" && srv === 0 && down) { var a = P(aimX, 205, 0); g.strokeStyle = "rgba(255,230,90,.95)"; g.lineWidth = 2; g.beginPath(); g.ellipse(a[0], a[1], 12 * a[2], 5 * a[2] + 2, 0, 0, 7); g.stroke(); }
     if (st === "serve" && srv === 0 && !down) { g.fillStyle = "rgba(0,0,0,.55)"; rr(40, 440, 280, 28, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui"; g.textAlign = "center"; g.fillText("Торкнись столу, щоб подати", 180, 459); g.textAlign = "left"; }
     hud();
