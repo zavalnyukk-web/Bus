@@ -567,6 +567,7 @@ function Engine() {
       else if (capv) say(human ? "capP" : "capA", human ? "s" : "h");
     }
     save();
+    if (puz) { if (!pzAuto) puzAfter(m, st); return true; }
     if (st.over) { finish(st); return true; }
     if (two) { setStat((E.side > 0 ? "Хід білих" : "Хід чорних") + (st.check ? " · шах!" : "")); } else if (E.side < 0 && !noAI) aiTurn(); else { setStat(st.check ? "Шах! Твій хід" : "Твій хід"); }
     return true;
@@ -585,7 +586,7 @@ function Engine() {
     });
   }
   function tap(s) {
-    if (over || thinking || anim || promoPend || (E.side !== 1 && !two) || !$("ov").hidden) return;
+    if (over || thinking || anim || pzBusy || promoPend || (E.side !== 1 && !two) || !$("ov").hidden) return;
     var mine = E.board[s] * E.side > 0;
     if (sel !== null && sel !== s) {
       var cand = targets.filter(function (x) { return x.t === s; });
@@ -663,9 +664,39 @@ function Engine() {
   function clearSave() { try { localStorage.removeItem("bus.chess.save"); } catch (e) {} }
   function readSave() { try { var s = JSON.parse(localStorage.getItem("bus.chess.save") || "null"); if (s && s.moves && s.moves.length && s.lvl >= 0 && s.lvl < 6) return s; } catch (e) {} return null; }
 
+
+  // ---------- шахові задачі ----------
+  var PUZ = [["7k/8/8/5K2/8/8/6Q1/N3R3 w - - 0 1", 1], ["8/6K1/k7/8/8/1Q6/6R1/8 w - - 0 1", 1], ["2N5/4K3/k7/8/3Q4/8/3P4/8 w - - 0 1", 1], ["8/8/7R/8/3k1p2/1Q6/4Q3/6K1 w - - 0 1", 1], ["6B1/4k3/7B/8/6B1/2K5/8/5Q2 w - - 0 1", 1], ["k7/2Q5/n6R/3p4/4NRK1/8/8/8 w - - 0 1", 1], ["1B2k3/2R5/3K3p/5R2/7R/7n/8/8 w - - 0 1", 1], ["6k1/1Q3R2/6p1/2B5/8/4K3/2N2p2/8 w - - 0 1", 1], ["5k2/3R4/8/qq6/8/5KB1/2Q5/7Q w - - 0 1", 1], ["8/7Q/1r6/8/3RK3/8/4k3/1Q6 w - - 0 1", 1], ["1Q5N/6q1/7k/5R2/8/5p2/1NK5/8 w - - 0 1", 1], ["5q2/6PK/3R3n/p3k3/1r4Q1/8/8/2B5 w - - 0 1", 1], ["1N6/R7/8/8/8/4K3/8/7k w - - 0 1", 2], ["5k2/7Q/8/B7/1K6/8/8/8 w - - 0 1", 2], ["B7/8/8/8/7R/K7/8/1k6 w - - 0 1", 2], ["6R1/7k/8/8/8/2K1RB2/8/8 w - - 0 1", 2], ["8/8/3K4/8/2R5/1b2Q3/8/7k w - - 0 1", 2], ["8/6k1/1R6/1P6/8/2K5/8/Q7 w - - 0 1", 2], ["8/7R/5k2/8/6P1/7K/8/6Q1 w - - 0 1", 2], ["8/8/3R4/8/B1k5/5R2/1K6/8 w - - 0 1", 2], ["1B6/2R5/1Q6/4k3/1K6/8/R7/8 w - - 0 1", 2], ["8/4k3/8/5Q2/R1P5/8/2p5/7K w - - 0 1", 2], ["6R1/qR6/8/8/3K3k/4R3/1R6/8 w - - 0 1", 2], ["8/R7/Q7/8/3k4/2r5/6Q1/6K1 w - - 0 1", 2]];
+  var puz = null, pzBusy = false, pzAuto = false;
+  function pzGet() { try { return Math.max(0, Math.min(PUZ.length, +localStorage.getItem("bus.chess.puz") || 0)); } catch (e) { return 0; } }
+  function mate1() { var L = E.legal(); for (var i = 0; i < L.length; i++) { E.make(L[i]); var s = E.status(); E.unmake(); if (s.code === "mate") return true; } return false; }
+  function forced2() { var R = E.legal(); if (!R.length) return false; for (var i = 0; i < R.length; i++) { E.make(R[i]); var h = !E.status().over && mate1(); E.unmake(); if (!h) return false; } return true; }
+  function pzGood(m) { E.make(m); var st = E.status(), ok = st.code === "mate" || (puz.k === 0 && puz.n === 2 && !st.over && forced2()); E.unmake(); return ok; }
+  function pzSol() { var L = E.legal(); for (var i = 0; i < L.length; i++) if (pzGood(L[i])) return L[i]; return 0; }
+  function pzTxt() { return puz.k === 0 ? "Мат у " + puz.n + (puz.n === 1 ? " хід" : " ходи") + " — білі починають" : "Тепер постав мат!"; }
+  function startPuz(i) {
+    if (i >= PUZ.length) i = 0; reset(0, PUZ[i][0]); two = false; puz = { i: i, n: PUZ[i][1], k: 0 }; pzBusy = false; $("ov").hidden = true; META.clear($("ov"));
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("chess"); } catch (e) {} }
+    $("lvlname").textContent = "Задача " + (i + 1) + " з " + PUZ.length; $("bRes").textContent = "💡 Підказка"; $("bUndo").textContent = "↻ Спочатку"; $("bub").textContent = "Знайди мат!"; updateInfo(); setStat(pzTxt()); $("bUndo").disabled = false; draw();
+  }
+  function puzAfter(m, st) {
+    var res = puz.k === 0 ? (st.code === "mate" ? "win" : (puz.n === 2 && !st.over && forced2() ? "cont" : "bad")) : (st.code === "mate" ? "win" : "bad");
+    if (res === "bad") { pzBusy = true; setStat("Не те… Спробуй ще раз"); $("bub").textContent = "Хм, це не те. Подумай ще!"; setMood("h", 1500); setTimeout(function () { E.unmake(); plies.pop(); last = null; sel = null; targets = []; resSt = null; pzBusy = false; setStat(pzTxt()); updateInfo(); draw(); }, 900); return; }
+    if (res === "cont") { pzBusy = true; setStat("Добре! Чорні відповідають…"); setTimeout(function () { var L = E.legal(); var r = L[Math.floor(Math.random() * L.length)]; pzAuto = true; play(r, false); pzAuto = false; puz.k = 1; pzBusy = false; setStat(pzTxt()); }, 650); return; }
+    pzBusy = true; setStat("Мат! 🎉"); setMood("s", 2500); $("bub").textContent = "Блискуче! Це мат!"; setTimeout(puzDone, 1100);
+  }
+  function puzDone() {
+    var p = puz, i = p.i, got = Math.max(pzGet(), i + 1); try { localStorage.setItem("bus.chess.puz", String(got)); } catch (e) {}
+    var r = null; try { r = META.end("chess", { pts: 0, coins: p.n * 3 }); } catch (e) {}
+    $("oimg").src = "art-head-win.png"; $("h").textContent = "Задачу розв’язано! 🎉"; $("txt").textContent = "Розв’язано задач: " + got + " з " + PUZ.length + "."; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    if (i + 1 < PUZ.length) { var b = document.createElement("button"); b.type = "button"; b.className = "wide"; b.innerHTML = "Наступна задача ▶<small>№ " + (i + 2) + "</small>"; b.onclick = function () { SFXLIB.ac(); startPuz(i + 1); }; lv.appendChild(b); }
+    var m = document.createElement("button"); m.type = "button"; m.className = "wide"; m.textContent = "До меню"; m.onclick = function () { puz = null; menu(); }; lv.appendChild(m);
+    $("ov").hidden = false; try { META.gain(r, $("ov")); } catch (e) {}
+  }
+
   // ---------- flow ----------
   function reset(l, fen) {
-    cancelThink(); lvl = l; E.setFen(fen || START); startFen = fen || START; plies = []; last = null; sel = null; targets = []; anim = null; over = false; ended = false; resSt = null; promoPend = null; $("promo").hidden = true;
+    puz = null; pzBusy = false; $("bRes").textContent = "🏳 Здатися"; $("bUndo").textContent = "↩ Відмінити хід"; cancelThink(); lvl = l; E.setFen(fen || START); startFen = fen || START; plies = []; last = null; sel = null; targets = []; anim = null; over = false; ended = false; resSt = null; promoPend = null; $("promo").hidden = true;
     $("lvlname").textContent = "Рівень " + (l + 1) + ": " + LVN[l][0]; $("olv").textContent = LVN[l][0]; setMood("n");
   }
   function newGame(l, fen) {
@@ -690,6 +721,7 @@ function Engine() {
     if (sv && !over) { var c = document.createElement("button"); c.type = "button"; c.className = "wide"; c.innerHTML = "▶ Продовжити партію<small>рівень " + (sv.lvl + 1) + ", ходів: " + Math.ceil(sv.moves.length / 2) + "</small>"; c.onclick = function () { SFXLIB.ac(); if (!resume()) menu(); }; lv.appendChild(c); }
     else if (!over && plies.length && ended === false && !readSave()) { }
     var tw = document.createElement("button"); tw.type = "button"; tw.className = "wide"; tw.innerHTML = "👥 Вдвох на одному телефоні<small>білі й чорні ходять по черзі, без комп’ютера</small>"; tw.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(tw);
+    var pb = document.createElement("button"); pb.type = "button"; pb.className = "wide"; pb.innerHTML = "🧩 Шахові задачі<small>мат у 1 і 2 ходи · розв’язано " + pzGet() + " з " + PUZ.length + "</small>"; pb.onclick = function () { SFXLIB.ac(); startPuz(pzGet() >= PUZ.length ? 0 : pzGet()); }; lv.appendChild(pb);
     LVN.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + L[0] + "<small>" + L[1] + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); newGame(i); }; lv.appendChild(b); });
     $("ov").hidden = false;
   }
@@ -697,6 +729,7 @@ function Engine() {
   DIFF.on(function () { if (!$("ov").hidden && !ended) menu(); });
 
   $("bUndo").onclick = function () {
+    if (puz) { if (!pzBusy && !anim) startPuz(puz.i); return; }
     if (over || !plies.length || anim) return;
     var n = two ? 1 : thinking ? 1 : (E.side > 0 ? 2 : 1); n = Math.min(n, plies.length);
     cancelThink(); while (n--) { E.unmake(); plies.pop(); }
@@ -706,6 +739,7 @@ function Engine() {
   };
   var resT = 0;
   $("bRes").onclick = function () {
+    if (puz) { if (pzBusy || anim) return; var hm = pzSol(); if (hm) { sel = hm & 127; targets = E.legal().filter(function (x) { return (x & 127) === sel; }).map(function (x) { return { m: x, t: (x >> 7) & 127, cap: !!((x >> 17) & 3) }; }); $("bub").textContent = "Підказка: ходи цією фігурою!"; draw(); } return; }
     if (over) return; var b = $("bRes");
     if (b.className !== "warn") { b.className = "warn"; b.textContent = "Точно здатись?"; clearTimeout(resT); resT = setTimeout(function () { b.className = ""; b.textContent = "🏳 Здатися"; }, 3000); return; }
     clearTimeout(resT); b.className = ""; b.textContent = "🏳 Здатися"; finish({ code: "res" }, true);
@@ -716,7 +750,7 @@ function Engine() {
   // ---------- test hooks ----------
   var NM = function (s) { return E.nameSq(s); };
   window.__g = {
-    startTwo: startTwo,
+    startTwo: startTwo, startPuz: startPuz, puzN: function () { return PUZ.length; }, puzSol: function () { var m = pzSol(); return m ? [E.sqName(m & 127), E.sqName((m >> 7) & 127)] : null; }, puzState: function () { return puz; },
     newGame: function (l, fen) { noAI = false; newGame(l == null ? 0 : l, fen); },
     setNoAI: function (v) { noAI = !!v; },
     setFen: function (fen, l) { noAI = true; newGame(l || 0, fen); },

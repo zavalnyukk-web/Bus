@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c0f1c">
+<title>Втеча з класу</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; }
+  .ov[hidden] { display:none; }
+  .ov img.hero { width:auto; height:88px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+
+  .wrap { container-type:inline-size; }
+  #sc { position:absolute; inset:0; display:none; border-radius:14px; overflow:hidden; }
+  #sc .bar { position:absolute; left:0; right:0; top:0; z-index:3; display:flex; justify-content:space-between; align-items:center; padding:7px 10px; background:rgba(0,0,0,.55); font-weight:800; font-size:13px; }
+  #sc .msg { position:absolute; left:8px; right:8px; top:40px; z-index:3; background:rgba(0,0,0,.72); border:1px solid rgba(255,255,255,.2); border-radius:12px; padding:8px 10px; font-size:13px; line-height:1.35; min-height:44px; }
+  #sc .hs { position:absolute; transform:translate(-50%,-50%); border:0; background:transparent; cursor:pointer; line-height:1; padding:0; filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)); transition:transform .12s; }
+  #sc .hs:active { transform:translate(-50%,-50%) scale(1.15); } #sc .hs small { display:block; font:700 10px system-ui; color:#fff; text-shadow:0 1px 3px #000; margin-top:2px; }
+  #sc .hs.glow { animation:gl 1.2s infinite alternate; } @keyframes gl { from { filter:drop-shadow(0 0 2px #ffd23f); } to { filter:drop-shadow(0 0 10px #ffd23f); } }
+  #sc .inv { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; gap:6px; padding:8px; background:rgba(0,0,0,.65); align-items:center; min-height:62px; }
+  #sc .inv .it { width:44px; height:44px; border-radius:10px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); font-size:24px; cursor:pointer; display:grid; place-items:center; }
+  #sc .inv .it.sel { border-color:#ffd23f; background:rgba(255,210,63,.25); transform:translateY(-3px); }
+  #sc .inv .hint { margin-left:auto; font:800 12px system-ui; padding:8px 10px; border-radius:10px; border:0; background:#ff9f1c; color:#2a1700; cursor:pointer; }
+  #pad { position:absolute; inset:0; z-index:6; display:none; place-content:center; justify-items:center; gap:8px; background:rgba(5,6,13,.88); border-radius:14px; text-align:center; }
+  #pad .disp { font:800 34px ui-monospace,monospace; letter-spacing:8px; background:#111; border:2px solid #555; border-radius:10px; padding:6px 16px; min-width:170px; color:#7dff9a; }
+  #pad .keys { display:grid; grid-template-columns:repeat(3,64px); gap:7px; } #pad .keys button { font:800 22px system-ui; padding:11px 0; border-radius:11px; border:0; background:#2c3556; color:#fff; cursor:pointer; }
+  #pad .x { background:none; border:1px solid #888; color:#ccc; border-radius:9px; padding:7px 14px; cursor:pointer; font:700 13px system-ui; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">Втеча з класу</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap" id="wrap">
+  <canvas id="c" width="720" height="960" style="display:none"></canvas>
+  <div id="sc"><div class="bar"><span id="rn">Клас</span><span id="tm">⏱ 0:00</span><span id="cn">🪙 0</span></div><div class="msg" id="msg"></div><div id="hsl"></div><div class="inv" id="inv"></div>
+    <div id="pad"><div id="pq">Введи код</div><div class="disp" id="pd">&nbsp;</div><div class="keys" id="pk"></div><button class="x" id="px" type="button">Закрити</button></div></div>
+  <div class="ov" id="ov">
+    <img class="hero" src="art-head-wave.png" alt="Артурович">
+    <h1>Втеча з класу</h1>
+    <p>Артурович замкнувся в класі після уроків! Шукай підказки, розгадуй коди, збирай предмети (торкнись предмета в сумці й потім місця, де його використати), обійди сторожа Боба й утікай. Коди щоразу нові!</p>
+    <div id="dm"></div>
+    <button class="go" id="go" type="button">Грати</button>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "escape", started = false, onStart = null, run = null;
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  /* показ меню */
+  function menu(h, txt) { if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
+  $("go").addEventListener("click", function () { SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart(); });
+  /* кінець: pts — рахунок, coins — монети */
+  function over(h, txt, pts, coins) {
+    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
+    menu(h, txt + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old));
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+  var __hooks = {};
+  window.__g = __hooks;
+
+  g.fillStyle = "#101428"; g.fillRect(0, 0, W, H);
+  var sc = $("sc"), msgEl = $("msg"), hsl = $("hsl"), inv = $("inv");
+  var F, items, sel, room, coinsX, secs, tim, hints, won, codeSolved;
+  function rint(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  onStart = function () {
+    var a = rint(2, 6), b = rint(2, 3), c = rint(6, 9), d = rint(2, 5), e = rint(2, 3), f = rint(2, 3), hh = rint(1, 12), mm = rint(1, 5) * 10;
+    F = { c1: [a + b, c - d, e * f], clock: ("0" + hh).slice(-2) + ("0" + mm).slice(-2), board: [a + " + " + b, c + " − " + d, e + " × " + f] };
+    F.code1 = F.c1.join("");
+    items = []; sel = -1; room = 1; coinsX = 0; secs = 0; hints = 0; won = false; sc.style.display = "block"; say("Двері класу зачинені, а сторож Боб ходить коридором… Огляни клас: торкайся предметів!"); draw();
+    clearInterval(tim); tim = setInterval(function () { if (won) return; secs++; $("tm").textContent = "⏱ " + Math.floor(secs / 60) + ":" + ("0" + secs % 60).slice(-2); }, 1000);
+  };
+  function say(t) { msgEl.textContent = t; }
+  function give(id) { if (items.indexOf(id) < 0) items.push(id); SFXLIB.tone(880, 0.12, "triangle", 0.15); SFXLIB.tone(1180, 0.12, "triangle", 0.15, 0.1); }
+  function coin() { coinsX++; SFXLIB.tone(1000, 0.1, "sine", 0.15); }
+  var EM = { key1: "🔑", keyd: "🗝️", apple: "🍎", wr: "🔧", card: "🪪" }, NAME = { key1: "маленький ключик", keyd: "ключ від класу", apple: "яблуко", wr: "гайковий ключ", card: "пропуск Боба" };
+  /* кімнати: x,y у % */
+  var ROOMS = {
+    1: { n: "Клас", bg: ["#3b2f6b", "#1a1535"], hs: [
+      { id: "board", e: "🧮", x: 50, y: 31, s: 17, l: "дошка" }, { id: "drawer", e: "🗄️", x: 20, y: 46, s: 15, l: "тумба" }, { id: "globe", e: "🌍", x: 80, y: 44, s: 12, l: "глобус" },
+      { id: "cab", e: "🚪", x: 83, y: 64, s: 15, l: "шафа", f: "cabinet" }, { id: "bag", e: "🎒", x: 24, y: 66, s: 11, l: "рюкзак" }, { id: "plant", e: "🪴", x: 52, y: 62, s: 11, l: "квітка" }, { id: "win", e: "🪟", x: 14, y: 31, s: 13, l: "вікно" }, { id: "door", e: "🚪", x: 53, y: 82, s: 16, l: "двері" }] },
+    2: { n: "Коридор", bg: ["#27495c", "#0e1d27"], hs: [
+      { id: "clock", e: "🕒", x: 50, y: 30, s: 14, l: "годинник" }, { id: "store", e: "🧰", x: 18, y: 50, s: 15, l: "комірка" }, { id: "bob", e: "🥷", x: 50, y: 58, s: 18, l: "Боб" }, { id: "cup", e: "🏆", x: 82, y: 46, s: 12, l: "кубок" },
+      { id: "ext", e: "🧯", x: 84, y: 64, s: 10, l: "вогнегасник" }, { id: "ball", e: "🏀", x: 28, y: 76, s: 9, l: "м’яч" }, { id: "exit", e: "🚪", x: 53, y: 80, s: 0, l: "" }] }
+  };
+  function draw() {
+    var R = ROOMS[room]; sc.style.background = "linear-gradient(" + R.bg[0] + "," + R.bg[1] + ")"; $("rn").textContent = "🏫 " + R.n; $("cn").textContent = "🪙 " + coinsX; hsl.innerHTML = "";
+    R.hs.forEach(function (h) { if (!vis(h)) return; var b = document.createElement("button"); b.type = "button"; b.className = "hs"; b.style.left = h.x + "%"; b.style.top = h.y + "%"; var s = h.s || 12; if (h.id === "exit") { s = 16; }
+      b.style.fontSize = "calc(" + s + " * 1cqw)"; b.innerHTML = (h.id === "bob" && F.bob ? "💤" : h.e) + (h.l || h.id === "exit" ? "<small>" + (h.id === "exit" ? "вихід 🌙" : h.l) + "</small>" : ""); if (h.id === "bob" && F.bob) b.style.opacity = 0; b.onclick = function () { SFXLIB.ac(); tapHs(h.id); }; hsl.appendChild(b); });
+    inv.innerHTML = ""; items.forEach(function (id, i) { var d = document.createElement("div"); d.className = "it" + (i === sel ? " sel" : ""); d.textContent = EM[id]; d.title = NAME[id]; d.onclick = function () { sel = sel === i ? -1 : i; if (sel >= 0) say("Вибрано: " + NAME[id] + ". Торкнись предмета, де його використати."); draw(); }; inv.appendChild(d); });
+    var hb = document.createElement("button"); hb.className = "hint"; hb.type = "button"; hb.textContent = "💡 Підказка"; hb.onclick = hint; inv.appendChild(hb);
+  }
+  function vis(h) { if (h.id === "bob" && F.bob === 2) return false; return true; }
+  function hint() {
+    hints++; var t;
+    if (room === 1) { if (!F.drawer) t = "Дошка підкаже код: порахуй приклади й запиши відповіді підряд. Код — для тумби."; else if (!F.cab) t = "Маленький ключик відкриває шафу."; else t = "Ключ від класу — у дверях. Обери його в сумці й торкнись дверей."; }
+    else { if (!F.store) t = "Годинник показує код (години й хвилини підряд) — він для комірки."; else if (!F.bob) t = "Боб голодний. Пригости його яблуком, що ти знайшов у шафі."; else t = "На виході потрібні пропуск і гайковий ключ — використай обидва на дверях."; }
+    say("💡 " + t);
+  }
+  function keypad(q, code, ok) {
+    var pad = $("pad"), pd = $("pd"), val = ""; $("pq").textContent = q; pd.innerHTML = "&nbsp;"; pad.style.display = "grid"; var k = $("pk"); k.innerHTML = "";
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✔"].forEach(function (c) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { SFXLIB.tone(500 + (+c || 0) * 40, 0.06, "square", 0.1);
+      if (c === "⌫") val = val.slice(0, -1); else if (c === "✔") { if (val === code) { pad.style.display = "none"; ok(); return; } else { SFXLIB.tone(160, 0.25, "sawtooth", 0.15); val = ""; pd.textContent = "✖"; setTimeout(function () { pd.innerHTML = "&nbsp;"; }, 500); return; } } else if (val.length < code.length) val += c; pd.textContent = val || " "; }; k.appendChild(b); });
+    $("px").onclick = function () { pad.style.display = "none"; };
+  }
+  function tapHs(id) {
+    var cur = sel >= 0 ? items[sel] : null;
+    if (cur) { if (use(cur, id)) return; say("Це тут не підходить."); return; }
+    if (room === 1) {
+      if (id === "board") say("На дошці недописані приклади: " + F.board[0] + " = ▢   " + F.board[1] + " = ▢   " + F.board[2] + " = ▢. Хтось залишив їх неспроста…");
+      else if (id === "drawer") { if (F.drawer) say("Тумба порожня."); else { say("Кодовий замок із трьома цифрами!"); keypad("Код тумби", F.code1, function () { F.drawer = 1; give("key1"); say("Тумба відкрилась! Усередині маленький ключик 🔑."); draw(); }); } }
+      else if (id === "globe") { if (!F.globe) { F.globe = 1; coin(); say("Під глобусом лежала монетка! +1 🪙"); draw(); } else say("Глобус показує Україну. Найкраща країна!"); }
+      else if (id === "cab") say(F.cab ? "Шафа порожня." : "Шафа замкнена на маленький ключик.");
+      else if (id === "bag") say("Чийсь рюкзак. Усередині лише шкарпетки. Фу.");
+      else if (id === "plant") { if (!F.plant) { F.plant = 1; coin(); say("У горщику знайшлась монетка! +1 🪙"); draw(); } else say("Квітка вже полита."); }
+      else if (id === "win") say("Грати на вікні. Тут не вилізеш — шукай інший вихід.");
+      else if (id === "door") say(F.keyd ? "Двері відчинені." : "Двері зачинені. Потрібен ключ.");
+    } else {
+      if (id === "clock") say("Годинник у коридорі зупинився на " + F.clock.slice(0, 2) + ":" + F.clock.slice(2) + ". Дивно… ніби хтось хотів, щоб ти це запам’ятав.");
+      else if (id === "store") { if (F.store) say("Комірка порожня."); else { say("Спортивна комірка з кодовим замком на 4 цифри."); keypad("Код комірки", F.clock, function () { F.store = 1; give("wr"); say("Комірка відкрилась! Тут гайковий ключ 🔧."); draw(); }); } }
+      else if (id === "bob") say(F.bob ? "" : "Сторож Боб солодко спить на посту. Живіт в нього бурчить… Мабуть, він голодний.");
+      else if (id === "cup") { if (!F.cup) { F.cup = 1; coin(); say("За кубком схована монетка! +1 🪙"); draw(); } else say("Кубок «Куниць». Колись ми виграємо й наступний!"); }
+      else if (id === "ext") say("Вогнегасник. Краще не чіпати.");
+      else if (id === "ball") say("Баскетбольний м’яч. Зараз не до гри!");
+      else if (id === "exit") say("Вихід! Електронний замок чекає пропуск" + (F.card ? " ✔" : "") + ", а засувка заїла — треба гайковий ключ" + (F.wr ? " ✔" : "") + ".");
+    }
+  }
+  function use(cur, id) {
+    if (room === 1 && id === "cab" && cur === "key1") { F.cab = 1; eat(cur); give("keyd"); give("apple"); say("Шафа відчинена! Там ключ від класу 🗝️ і чийсь обід — яблуко 🍎."); sel = -1; draw(); return true; }
+    if (room === 1 && id === "door" && cur === "keyd") { eat(cur); F.keyd = 1; room = 2; sel = -1; say("Двері відчинено! Ти в коридорі. Тихо — Боб тут!"); draw(); SFXLIB.seq([392, 523], 0.1); return true; }
+    if (room === 2 && id === "bob" && cur === "apple") { eat(cur); F.bob = 2; give("card"); sel = -1; say("Боб прокинувся, схопив яблуко й побіг по чай! На стільці лишився його пропуск 🪪."); draw(); return true; }
+    if (room === 2 && id === "exit" && (cur === "card" || cur === "wr")) { eat(cur); if (cur === "card") F.card = 1; else F.wr = 1; sel = -1; if (F.card && F.wr) { say("Клац! Засувка відсунулась, замок пікнув — вільний!"); setTimeout(win, 700); } else say(cur === "card" ? "Замок пікнув! Ще засувка…" : "Засувка піддалась! Ще пропуск…"); draw(); return true; }
+    return false;
+  }
+  function eat(id) { var i = items.indexOf(id); if (i >= 0) items.splice(i, 1); }
+  function win() {
+    won = true; clearInterval(tim); sc.style.display = "none"; var stars = secs < 240 ? 3 : secs < 420 ? 2 : 1; stars = Math.max(1, stars - (hints > 3 ? 1 : 0)); var m = DIFF.pick(0.8, 1, 1.3);
+    var pts = (stars * 60 + Math.max(0, 300 - secs) / 3 + coinsX * 10) * m, cn = Math.round((10 + stars * 5 + coinsX * 2) * m); SFXLIB.seq([523, 659, 784, 1047], 0.13);
+    over("Ти втік! " + "⭐".repeat(stars), "Час " + Math.floor(secs / 60) + ":" + ("0" + secs % 60).slice(-2) + ", підказок: " + hints + ", монет: " + coinsX + ". Коди щоразу нові — спробуй ще!", pts, cn);
+  }
+  menu();
+  __hooks.s = function () { return { room: room, items: items.slice(), F: F, secs: secs, won: won }; }; __hooks.tap = tapHs; __hooks.select = function (id) { sel = items.indexOf(id); }; __hooks.draw = draw;
+
+})();
+</script>
+</body>
+</html>

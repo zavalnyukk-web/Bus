@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c0f1c">
+<title>Дуель вікторини</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; }
+  .ov[hidden] { display:none; }
+  .ov img.hero { width:auto; height:88px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+
+  #cv { display:none; }
+  #duel { position:absolute; inset:0; display:none; flex-direction:column; border-radius:14px; background:#121a38; overflow:hidden; }
+  #duel .zone { flex:1; display:flex; flex-direction:column; gap:6px; padding:8px; justify-content:center; }
+  #duel .z2 { transform:rotate(180deg); background:rgba(224,72,79,.12); }
+  #duel .z1 { background:rgba(47,155,255,.12); }
+  #duel .mid { padding:8px 12px; text-align:center; background:#0b1026; min-height:112px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+  #duel .mid b { font-size:15px; line-height:1.3; } #duel .mid small { opacity:.75; font-size:12px; }
+  #duel .ans { font:inherit; font-weight:700; font-size:13.5px; line-height:1.25; padding:9px 8px; border-radius:11px; border:2px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; cursor:pointer; min-height:44px; }
+  #duel .ans.ok { background:#2fbf71; border-color:#2fbf71; color:#04210f; } #duel .ans.bad { background:#e0484f; border-color:#e0484f; } #duel .ans:disabled { opacity:.55; }
+  #duel .sc { display:flex; justify-content:space-between; font-weight:800; font-size:14px; } #duel .z2 .lab, #duel .z1 .lab { font-size:12px; font-weight:800; opacity:.85; text-align:center; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">Дуель вікторини</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap" id="wrap">
+  <canvas id="c" width="720" height="960" style="display:none"></canvas>
+  <script src="facts.js"></script>
+  <div id="duel"><div class="zone z2" id="z2"></div><div class="mid" id="mid"></div><div class="zone z1" id="z1"></div></div>
+  <div class="ov" id="ov">
+    <img class="hero" src="art-head-thumb.png" alt="Артурович">
+    <h1>Дуель вікторини</h1>
+    <p>Двоє гравців на одному телефоні: питання одне, відповіді в кожного свої. Хто відповів першим і вірно — +2 бали, помилка — −1. Або сам: 60 секунд, чим більше вірних відповідей — тим краще. Питання — з нашої вікторини.</p>
+    <div id="dm"></div>
+    <button class="go" id="go" type="button">Грати</button>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "duel", started = false, onStart = null, run = null;
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  /* показ меню */
+  function menu(h, txt) { if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
+  $("go").addEventListener("click", function () { SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart(); });
+  /* кінець: pts — рахунок, coins — монети */
+  function over(h, txt, pts, coins) {
+    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
+    menu(h, txt + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old));
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+  var __hooks = {};
+  window.__g = __hooks;
+
+  g.fillStyle = "#121a38"; g.fillRect(0, 0, W, H);
+  var Q = (window.QUIZ || []).slice(), mode = "two", cur = null, qn = 0, N = 10, sc = [0, 0], locked = [0, 0], done = false, tLeft = 60, timer = null, streak = 0, correct = 0, solved = false, tmo = null, order = [];
+  var d = $("duel"), z1 = $("z1"), z2 = $("z2"), mid = $("mid");
+  var modeBox = document.createElement("div"); modeBox.style.cssText = "display:flex;gap:6px;justify-content:center;margin:6px 0;flex-wrap:wrap";
+  [["two", "👥 Дуель удвох"], ["solo", "⏱ Сам, 60 секунд"]].forEach(function (m) { var b = document.createElement("button"); b.type = "button"; b.textContent = m[1]; b.style.cssText = "font:700 12.5px system-ui;padding:8px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer"; b.dataset.m = m[0]; b.onclick = function () { mode = m[0]; paintM(); }; modeBox.appendChild(b); });
+  function paintM() { [].forEach.call(modeBox.children, function (b) { var on = b.dataset.m === mode; b.style.background = on ? "#ff9f1c" : "transparent"; b.style.color = on ? "#2a1700" : "#fff"; }); }
+  $("dm").appendChild(modeBox); paintM();
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function next() {
+    if (mode === "two" && qn >= N) return end(); if (!order.length) order = shuffle(Q.map(function (_, i) { return i; })); var q = Q[order.pop()]; qn++;
+    var ans = q.a.map(function (t, i) { return { t: t, ok: i === 0 }; }); shuffle(ans); cur = { q: q, ans: ans }; locked = [0, 0]; solved = false;
+    z1.innerHTML = ""; z2.innerHTML = "";
+    [z1, z2].forEach(function (z, p) { if (mode === "solo" && p === 1) return; var lab = document.createElement("div"); lab.className = "lab"; lab.textContent = mode === "solo" ? "Обери відповідь" : (p ? "👨‍🏫 Червоний" : "🧑‍🏫 Синій"); z.appendChild(lab);
+      ans.forEach(function (a, i) { var b = document.createElement("button"); b.type = "button"; b.className = "ans"; b.textContent = a.t; b.onclick = function () { pick(p, i, b); }; z.appendChild(b); }); });
+    draw(); window.__ans = cur;
+  }
+  function draw(info) { mid.innerHTML = '<div class="sc"><span>🔵 ' + sc[0] + '</span><span>' + (mode === "solo" ? "⏱ " + Math.ceil(tLeft) + " с · серія " + streak : "Питання " + qn + "/" + N) + '</span>' + (mode === "two" ? '<span>🔴 ' + sc[1] + '</span>' : '<span>✔ ' + correct + '</span>') + '</div><b>' + cur.q.q + '</b><small>' + (info || (mode === "two" ? "Хто швидше й правильно — отримує 2 бали. Помилка — мінус 1." : "")) + '</small>'; }
+  function pick(p, i, btn) {
+    if (solved || locked[p] || done) return; SFXLIB.ac(); var a = cur.ans[i];
+    if (a.ok) { solved = true; btn.classList.add("ok"); SFXLIB.tone(780, 0.15, "triangle", 0.2); SFXLIB.tone(1040, 0.15, "triangle", 0.2, 0.1);
+      if (mode === "two") { sc[p] += 2; draw((p ? "Червоний" : "Синій") + " відповів першим! " + (cur.q.e || "")); } else { correct++; streak++; sc[0] += 10 + Math.min(streak, 6) * 2; draw("Вірно! " + (cur.q.e || "")); }
+      lockAll(); tmo = setTimeout(next, mode === "two" ? 1900 : 700); }
+    else { btn.classList.add("bad"); btn.disabled = true; SFXLIB.tone(180, 0.25, "sawtooth", 0.15, 0, 90); locked[p] = 1;
+      if (mode === "two") { sc[p] = Math.max(0, sc[p] - 1); draw(); if (locked[0] && locked[1]) { solved = true; lockAll(); draw("Обоє схибили. Правильно: " + cur.ans.filter(function (x) { return x.ok; })[0].t); tmo = setTimeout(next, 1900); } else [z1, z2][p].querySelectorAll(".ans").forEach(function (b) { b.disabled = true; }); }
+      else { streak = 0; tLeft = Math.max(0, tLeft - 3); solved = true; lockAll(); draw("Ні. Правильно: " + cur.ans.filter(function (x) { return x.ok; })[0].t + " (−3 с)"); tmo = setTimeout(next, 1100); } }
+  }
+  function lockAll() { [z1, z2].forEach(function (z, p) { z.querySelectorAll(".ans").forEach(function (b, i) { b.disabled = true; if (cur.ans[i].ok) b.classList.add("ok"); }); }); }
+  function end() {
+    done = true; clearInterval(timer); clearTimeout(tmo); d.style.display = "none";
+    if (mode === "two") { var w = sc[0] === sc[1] ? "Нічия! 🤝" : sc[0] > sc[1] ? "Переміг синій! 🏆" : "Переміг червоний! 🏆"; menu(w, "Рахунок " + sc[0] + ":" + sc[1] + ". Реванш?"); }
+    else { var m = DIFF.pick(0.8, 1, 1.3), pts = sc[0] * m, cn = Math.round(correct * 1.2 * m); SFXLIB.seq([523, 659, 784], 0.12); over("Час вийшов!", "Вірних відповідей: " + correct + ".", pts, cn); }
+  }
+  onStart = function () { if (!Q.length) { menu("Немає питань", "Не завантажився facts.js"); return; } sc = [0, 0]; qn = 0; correct = 0; streak = 0; done = false; tLeft = 60; order = []; d.style.display = "flex"; d.style.flexDirection = "column"; z2.style.display = mode === "solo" ? "none" : "flex"; mid.parentNode.style.display = "flex"; next();
+    clearInterval(timer); if (mode === "solo") timer = setInterval(function () { if (done) return; tLeft -= 0.25; if (tLeft <= 0) { tLeft = 0; end(); } else if (cur) { var s = mid.querySelector(".sc span:nth-child(2)"); if (s) s.textContent = "⏱ " + Math.ceil(tLeft) + " с · серія " + streak; } }, 250); };
+  menu();
+  __hooks.s = function () { return { sc: sc, qn: qn, done: done, tLeft: tLeft }; }; __hooks.mode = function (m) { mode = m; paintM(); }; __hooks.answer = function (p, ok) { var i = cur.ans.findIndex(function (a) { return a.ok === ok; }); [z1, z2][p].querySelectorAll(".ans")[i].click(); };
+
+})();
+</script>
+</body>
+</html>

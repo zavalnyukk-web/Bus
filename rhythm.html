@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c0f1c">
+<title>Шкільний дзвінок</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; }
+  .ov[hidden] { display:none; }
+  .ov img.hero { width:auto; height:88px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">Шкільний дзвінок</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap" id="wrap">
+  <canvas id="c" width="720" height="960" aria-label="Шкільний дзвінок"></canvas>
+  
+  <div class="ov" id="ov">
+    <img class="hero" src="art-head-win.png" alt="Артурович">
+    <h1>Шкільний дзвінок</h1>
+    <p>Ритм-гра: Артурович веде урок під музику. Тисни доріжку, коли нота торкається лінії. Тримай комбо, не втрачай настрій класу — і дзвінок на перерву прозвенить!</p>
+    <div id="dm"></div>
+    <button class="go" id="go" type="button">Грати</button>
+  </div>
+</div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "rhythm", started = false, onStart = null, run = null;
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  /* показ меню */
+  function menu(h, txt) { if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
+  $("go").addEventListener("click", function () { SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart(); });
+  /* кінець: pts — рахунок, coins — монети */
+  function over(h, txt, pts, coins) {
+    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
+    menu(h, txt + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old));
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+  var __hooks = {};
+  window.__g = __hooks;
+
+  var LX = [0, 90, 180, 270], LW = 90, HY = 400, TRAVEL = 1.5, COL = ["#ff5d73", "#ffd23f", "#4ee1a0", "#4aa8ff"], KEYS = { d: 0, f: 1, j: 2, k: 3, a: 0, s: 1, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+  var notes = [], t = 0, score = 0, combo = 0, maxCombo = 0, mood = 100, playing = false, hits = [0, 0, 0], total = 0, fx = [], flash = [0, 0, 0, 0], msg = "", msgT = 0, beatN = 0, bpm = 120, shake = 0;
+  var SCALE = [262, 294, 330, 392, 440, 523, 587, 659];
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var x = a; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+  var head = new Image(); head.src = "art-head-win.png";
+  function build() {
+    bpm = DIFF.pick(100, 120, 140); var R = rng(Date.now() & 0xffff), half = 30 / bpm, dens = DIFF.pick(0.45, 0.62, 0.8), prev = 1; notes = [];
+    var beats = 72;
+    for (var i = 0; i < beats * 2; i++) {
+      var tm = 2.2 + i * half, sec = Math.floor(i / 16);
+      if (i % 2 === 0 || R() < dens * (0.7 + sec * 0.08)) {
+        if (i % 2 === 0 && R() > dens + 0.15) continue;
+        var ln = R() < 0.4 ? prev : Math.floor(R() * 4); prev = ln;
+        notes.push({ t: tm, l: ln, st: 0, n: SCALE[(ln * 2 + (sec % 3)) % 8] });
+        if (sec >= 2 && R() < dens * 0.22) { var l2 = (ln + 2) % 4; notes.push({ t: tm, l: l2, st: 0, n: SCALE[(l2 * 2) % 8] }); }
+      }
+    }
+    total = notes.length; return beats * 2 * half + 2.2;
+  }
+  var endT = 0;
+  onStart = function () { endT = build(); t = 0; score = 0; combo = 0; maxCombo = 0; mood = 100; hits = [0, 0, 0]; fx = []; beatN = 0; playing = true; msg = "Готово!"; msgT = 1; };
+  function judge(l) {
+    if (!playing) return; flash[l] = 0.15; var best = null, bd = 9;
+    notes.forEach(function (n) { if (n.l === l && !n.st) { var d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } } });
+    if (!best || bd > 0.24) { combo = 0; mood = Math.max(0, mood - 2); return; }
+    var perfect = bd < 0.09; best.st = perfect ? 2 : 1; hits[perfect ? 0 : 1]++; combo++; maxCombo = Math.max(maxCombo, combo);
+    score += (perfect ? 100 : 50) * (1 + Math.floor(combo / 10) * 0.5); mood = Math.min(100, mood + (perfect ? 2.5 : 1.2));
+    msg = perfect ? "Ідеально!" : "Добре"; msgT = 0.5; SFXLIB.tone(best.n * 2, 0.22, "triangle", 0.2);
+    for (var k = 0; k < 8; k++) fx.push({ x: LX[l] + 45, y: HY, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 200, t: 0.5, c: COL[l] });
+  }
+  function update(dt) {
+    if (!playing) return; t += dt;
+    var bt = 60 / bpm, nb = Math.floor((t - 2.2 + 0.0001) / bt);
+    if (t >= 2.2 - 0.0001) while (beatN <= nb) { SFXLIB.tone(95, 0.16, "sine", 0.3, 0, 45); if (beatN % 2 === 1) SFXLIB.noise(0.05, 0.12, 6000, "highpass"); beatN++; }
+    notes.forEach(function (n) { if (!n.st && t - n.t > 0.24) { n.st = -1; combo = 0; hits[2]++; mood = Math.max(0, mood - 7); shake = 0.15; msg = "Промах"; msgT = 0.5; } });
+    fx.forEach(function (f) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; }); fx = fx.filter(function (f) { return f.t > 0; });
+    for (var i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt); msgT -= dt; shake = Math.max(0, shake - dt);
+    if (mood <= 0) finish(false); else if (t > endT) finish(true);
+  }
+  function finish(win) {
+    playing = false; var acc = total ? (hits[0] + hits[1] * 0.5) / total : 0, mult = DIFF.pick(0.8, 1, 1.3), stars = acc > 0.9 ? 3 : acc > 0.7 ? 2 : acc > 0.45 ? 1 : 0;
+    var pts = (score / 40 + maxCombo) * mult * (win ? 1 : 0.6), coins = Math.round((hits[0] + hits[1]) * 0.25 * mult + stars * 6);
+    SFXLIB.seq(win ? [523, 659, 784, 1047] : [300, 250, 200], 0.14, "triangle", 0.2);
+    over(win ? "Дзвінок прозвенів! " + "⭐".repeat(stars) : "Клас не втримався", "Влучань: " + (hits[0] + hits[1]) + " з " + total + ", найдовше комбо " + maxCombo + ".", pts, coins);
+  }
+  function render() {
+    g.save(); if (shake > 0) g.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1c1245"); gr.addColorStop(1, "#0a0a1f"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // фон-пульс
+    var pulse = playing ? Math.max(0, 1 - ((t - 2.2) % (60 / bpm)) / (60 / bpm)) : 0;
+    g.fillStyle = "rgba(255,210,63," + (0.04 + pulse * 0.07) + ")"; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.035)" : "rgba(255,255,255,.07)"; g.fillRect(LX[i], 70, LW, HY - 70 + 80); if (flash[i] > 0) { g.fillStyle = COL[i] + "55"; g.fillRect(LX[i], 70, LW, HY - 70 + 80); } }
+    // дзвоник
+    g.font = "26px serif"; g.textAlign = "center"; g.fillStyle = "#fff"; var sw = playing ? Math.sin(t * (bpm / 60) * Math.PI) * 0.4 : 0; g.save(); g.translate(W - 36, 38); g.rotate(sw); g.fillText("🔔", 0, 8); g.restore();
+    if (head.complete && head.naturalWidth) { var bob = playing ? Math.abs(Math.sin(t * (bpm / 60) * Math.PI)) * 6 : 0; g.drawImage(head, 12, 6 - bob, 46, 56); }
+    // настрій
+    g.fillStyle = "#222"; rr(g, 70, 18, 170, 14, 7); g.fill(); g.fillStyle = mood > 50 ? "#4ee1a0" : mood > 25 ? "#ffd23f" : "#ff5d73"; rr(g, 70, 18, 1.7 * mood, 14, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = "700 11px system-ui"; g.textAlign = "left"; g.fillText("настрій класу", 74, 44);
+    g.textAlign = "right"; g.font = "800 20px system-ui"; g.fillText(Math.round(score), W - 70, 58); 
+    // лінія
+    g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(0, HY + 18, W, 3);
+    notes.forEach(function (n) {
+      if (n.st > 0 || n.st < 0 && t - n.t > 0.5) return; var y = HY + 20 - (n.t - t) / TRAVEL * (HY - 60); if (y < 60 || y > H) return;
+      g.globalAlpha = n.st < 0 ? 0.3 : 1; g.fillStyle = COL[n.l]; rr(g, LX[n.l] + 8, y - 16, LW - 16, 26, 10); g.fill(); g.fillStyle = "rgba(255,255,255,.55)"; rr(g, LX[n.l] + 12, y - 13, LW - 24, 7, 4); g.fill(); g.globalAlpha = 1;
+    });
+    for (i = 0; i < 4; i++) { g.strokeStyle = COL[i]; g.lineWidth = 3; rr(g, LX[i] + 8, HY + 4, LW - 16, 32, 10); g.stroke(); g.fillStyle = "rgba(255,255,255,.6)"; g.font = "700 12px system-ui"; g.textAlign = "center"; g.fillText("DFJK"[i], LX[i] + 45, HY + 25); }
+    fx.forEach(function (f) { g.globalAlpha = f.t * 2; g.fillStyle = f.c; g.fillRect(f.x, f.y, 5, 5); }); g.globalAlpha = 1;
+    if (combo > 2) { g.fillStyle = "#ffd23f"; g.font = "800 26px system-ui"; g.textAlign = "center"; g.fillText("x" + combo, W / 2, 130); }
+    if (msgT > 0) { g.fillStyle = "#fff"; g.font = "800 22px system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, msgT * 2); g.fillText(msg, W / 2, 175); g.globalAlpha = 1; }
+    g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(0, H - 8, W, 8); g.fillStyle = "#ffd23f"; g.fillRect(0, H - 8, W * cl(t / (endT || 1), 0, 1), 8);
+    g.fillStyle = "rgba(255,255,255,.6)"; g.font = "600 11px system-ui"; g.textAlign = "center"; g.fillText("Тисни доріжку, коли нота торкнеться лінії", W / 2, H - 18);
+    g.restore();
+  }
+  var last = 0; function loop(ts) { var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; if (!document.hidden) update(dt); render(); requestAnimationFrame(loop); }
+  function ptr(e) { e.preventDefault(); var r = cv.getBoundingClientRect(); var l = cl(Math.floor((e.clientX - r.left) / r.width * 4), 0, 3); judge(l); }
+  cv.addEventListener("pointerdown", ptr);
+  addEventListener("keydown", function (e) { if (e.repeat) return; var l = KEYS[e.key]; if (l !== undefined) { e.preventDefault(); judge(l); } });
+  menu(); requestAnimationFrame(loop);
+  __hooks.tick = function (dt) { update(dt); render(); }; __hooks.hit = judge; __hooks.s = function () { return { t: t, score: score, combo: combo, mood: mood, playing: playing, notes: notes.map(function (n) { return [n.t, n.l, n.st]; }), total: total }; };
+
+})();
+</script>
+</body>
+</html>
