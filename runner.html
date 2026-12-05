@@ -22,6 +22,13 @@
   .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
   .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
   .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #ms { width:100%; max-width:320px; display:grid; gap:4px; text-align:left; }
+  #ms div { font-size:12px; background:rgba(255,255,255,.08); border-radius:8px; padding:5px 9px; display:flex; justify-content:space-between; gap:8px; }
+  #ms b { color:var(--y); white-space:nowrap; }
+  #sk { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; max-width:330px; }
+  #sk button { font:inherit; font-size:11.5px; font-weight:700; padding:5px 9px; border-radius:999px; border:1.5px solid rgba(255,255,255,.35); background:transparent; color:#fff; cursor:pointer; }
+  #sk button[aria-pressed=true] { background:var(--y); color:#2a2200; border-color:transparent; }
+  #sk button:disabled { opacity:.45; cursor:default; }
 </style>
 </head>
 <body>
@@ -30,9 +37,11 @@
   <canvas id="c" width="720" height="960" aria-label="Куниця-раннер"></canvas>
   
   <div class="ov" id="ov">
-    <img class="hero" src="art-head-wave.png" alt="Артурович">
+    <canvas id="hero" width="260" height="130" style="position:static;inset:auto;width:130px;height:65px;background:none;border-radius:0"></canvas>
     <h1>Куниця-раннер</h1>
-    <p>Нескінченний біг коридором ліцею! Лівою половиною екрана стрибай (рюкзаки, калюжі, ящики, собака), правою — підкочуйся під баскетбольні м’ячі й шлагбауми. Збирай монети, 🛡️ щит і 🧲 магніт.</p>
+    <p>Ти — куниця, талісман ліцею! Біжи коридором, подвір’ям і лісом. Ліва половина екрана — стрибок (утримуй — вище, у повітрі ще раз — подвійний), права — підкат під м’ячі, ворон і шлагбауми. Збирай монети й бонуси: 🛡️ щит, 🧲 магніт, ⚡ ривок, ✖2 подвійні монети. Стрибай на межі — отримаєш бонус «Майже!». Стрілки / пробіл на ПК.</p>
+    <div id="ms"></div>
+    <div id="sk"></div>
     <div id="dm"></div>
     <button class="go" id="go" type="button">Грати</button>
   </div>
@@ -54,109 +63,227 @@
   function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
   function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
   DIFF.mount($("dm"));
-  /* показ меню */
-  function menu(h, txt) { if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
+  function menu(h, txt) { try { paintMenu(); drawHero(); } catch (e) {}  if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
   $("go").addEventListener("click", function () { SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart(); });
-  /* кінець: pts — рахунок, coins — монети */
   function over(h, txt, pts, coins) {
     pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
     var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
     menu(h, txt + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old));
     try { META.gain(r, $("ov")); } catch (e) {}
   }
-  var __hooks = {};
-  window.__g = __hooks;
+  var __hooks = {}; window.__g = __hooks;
 
-  var GY = 360, head = new Image(); head.src = "art-head-wave.png";
-  var P, obs = [], coinsA = [], dist = 0, speed = 0, coinN = 0, over_ = false, t = 0, spawnX = 0, shield = 0, magnet = 0, fx = [], sx = 0, hit = 0, jbuf = 0, slideHeld = false, playing = false, combo = 0;
-  var BG = [["#ffb88c", "#ffe0b0"], ["#6fb7ff", "#cfeaff"], ["#2b2a5a", "#7a5fa8"]];
-  function rng() { return Math.random(); }
-  onStart = function () {
-    P = { x: 70, y: GY, vy: 0, on: true, sl: 0, jumps: 0, dead: 0 }; obs = []; coinsA = []; dist = 0; speed = DIFF.pick(210, 250, 290); coinN = 0; t = 0; spawnX = 520; shield = run && run.life ? 1 : 0; magnet = 0; fx = []; hit = 0; playing = true; combo = 0;
-  };
-  function jump() { jbuf = 0.14; }
-  function slide(v) { slideHeld = v; }
-  function spawn() {
-    var r = rng(), d = dist / 100, x = spawnX, gap = 300 + rng() * 220 - Math.min(80, d * 0.4);
-    if (r < 0.36) { obs.push({ t: "bag", x: x, w: 26, h: 28, y: GY - 28 }); }
-    else if (r < 0.5) { obs.push({ t: "pud", x: x, w: 56, h: 8, y: GY - 8 }); }
-    else if (r < 0.64) { obs.push({ t: "box", x: x, w: 30, h: 56, y: GY - 56 }); }
-    else if (r < 0.8) { obs.push({ t: "ball", x: x, w: 24, h: 24, y: GY - 72, vy: 0 }); }
-    else if (r < 0.9) { obs.push({ t: "bar", x: x, w: 70, h: 12, y: GY - 58 }); }
-    else { obs.push({ t: "dog", x: x, w: 34, h: 24, y: GY - 24, sp: 60 }); }
-    var n = 3 + Math.floor(rng() * 4), cy = GY - 40 - (rng() < 0.4 ? 50 : 0);
-    for (var i = 0; i < n; i++) coinsA.push({ x: x - 90 + i * 28 + 40, y: cy - Math.sin(i / (n - 1 || 1) * Math.PI) * 28, got: 0 });
-    if (rng() < 0.08) coinsA.push({ x: x + 120, y: GY - 60, got: 0, pw: rng() < 0.5 ? "sh" : "mg" });
-    spawnX += gap;
+  var GY = 372;
+  var P, obs = [], coinsA = [], pops = [], fx = [], dist = 0, speed = 0, coinN = 0, t = 0, spawnX = 0, shield = 0, magnet = 0, dash = 0, dbl = 0, fx2 = 0, sx = 0, hit = 0, jbuf = 0, slideHeld = false, jumpHeld = false, playing = false, combo = 0, bonus = 0, shake = 0, mile = 0, banner = "", bannerT = 0, step = 0, near = 0, flash = 0, best3 = 0;
+  /* ----- скіни та місії ----- */
+  var SKINS = [
+    { n: "Класична", f: "#7a4a2b", d: "#4e2e1a", b: "#ffd98a", need: 0 },
+    { n: "Зимова", f: "#e9eef5", d: "#aab6c6", b: "#ffffff", need: 3 },
+    { n: "Нічна", f: "#2b2b36", d: "#15151c", b: "#c9c9ff", need: 8 },
+    { n: "Золота", f: "#e0b030", d: "#9a7010", b: "#fff3c0", need: 15 },
+    { n: "Неонова", f: "#2ee6a6", d: "#0f7a5a", b: "#ffffff", need: 25, glow: 1 }
+  ];
+  var skin = 0, mdone = 0, MS = [];
+  var MPOOL = [
+    { k: "coins", n: "Збери монет за забіг", v: [30, 50, 80], u: "🪙", r: [15, 25, 40] },
+    { k: "dist", n: "Пробіжи метрів за забіг", v: [400, 800, 1500], u: "м", r: [15, 25, 45] },
+    { k: "near", n: "«Майже!» за забіг", v: [2, 4, 7], u: "раз", r: [15, 25, 40] },
+    { k: "dj", n: "Подвійних стрибків за забіг", v: [4, 8, 14], u: "раз", r: [10, 20, 35] },
+    { k: "pw", n: "Підібрати бонусів за забіг", v: [1, 2, 3], u: "шт", r: [10, 20, 30] },
+    { k: "smash", n: "Розбити перешкод ривком", v: [1, 2, 4], u: "шт", r: [15, 25, 40] }
+  ];
+  function ld(k, d) { try { var v = JSON.parse(localStorage.getItem("bus.runner." + k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function sv(k, v) { try { localStorage.setItem("bus.runner." + k, JSON.stringify(v)); } catch (e) {} }
+  function newMission(used) { var cand = MPOOL.filter(function (m) { return used.indexOf(m.k) < 0; }), m = cand[Math.floor(Math.random() * cand.length)], lv = Math.min(2, Math.floor(mdone / 6) + (Math.random() < 0.4 ? 1 : 0)); return { k: m.k, v: m.v[lv], r: m.r[lv] }; }
+  function initMissions() { mdone = ld("mdone", 0); skin = ld("skin", 0); if (!SKINS[skin] || SKINS[skin].need > mdone) skin = 0; MS = ld("ms", []); MS = MS.filter(function (m) { return MPOOL.some(function (p) { return p.k === m.k; }); }); while (MS.length < 3) MS.push(newMission(MS.map(function (m) { return m.k; }))); sv("ms", MS); }
+  initMissions();
+  var rs = { dj: 0, pw: 0, smash: 0 };
+  function prog(k) { return k === "coins" ? coinN : k === "dist" ? Math.round(dist / 10) : k === "near" ? near : rs[k] || 0; }
+  function mtext(m) { var p = MPOOL.filter(function (x) { return x.k === m.k; })[0]; return p.n + " " + m.v + " " + p.u; }
+  function chkMissions() { MS.forEach(function (m) { if (!m.ok && prog(m.k) >= m.v) { m.ok = 1; say("✅ Місія: " + mtext(m).replace(/ за забіг/, "")); SFXLIB.seq([700, 900, 1200], 0.08, "triangle", 0.16); } }); }
+  function paintMenu() {
+    var ms = $("ms"); if (!ms) return; ms.innerHTML = "<div style=\"background:none;padding:0;justify-content:center;font-weight:800\">🎯 Місії (виконано всього: " + mdone + ")</div>" + MS.map(function (m) { return "<div><span>" + mtext(m) + "</span><b>+" + m.r + " 🪙</b></div>"; }).join("");
+    var sk = $("sk"); sk.innerHTML = ""; SKINS.forEach(function (S, i) { var b = document.createElement("button"); b.type = "button"; var lock = S.need > mdone; b.disabled = lock; b.setAttribute("aria-pressed", i === skin ? "true" : "false"); b.textContent = lock ? "🔒 " + S.n + " (" + S.need + " місій)" : "🦦 " + S.n; b.onclick = function () { skin = i; sv("skin", i); paintMenu(); drawHero(); }; sk.appendChild(b); });
   }
-  function die() { if (P.dead) return; P.dead = 1; playing = false; SFXLIB.tone(300, 0.5, "sawtooth", 0.2, 0, 80); SFXLIB.noise(0.3, 0.2, 500);
-    var m = DIFF.pick(0.8, 1, 1.3), pts = (dist / 6 + coinN * 5) * m, cn = Math.round(coinN * 0.5 + dist / 400 * m);
-    setTimeout(function () { over("Спіткнувся!", "Пробіг " + Math.round(dist / 10) + " м, зібрав " + coinN + " монет.", pts, cn); }, 700); }
+  /* ----- куниця ----- */
+  function marten(c, x, y, tm, o) {
+    o = o || {}; var ph = o.air ? 0 : tm * 15, sw = Math.sin(ph), sl = o.sl, vy = o.vy || 0;
+    c.save(); c.translate(x, y); if (o.dead) c.rotate(-0.9); else if (o.air) c.rotate(cl(vy * 0.0006, -0.35, 0.4)); if (sl) c.scale(1.12, 0.6);
+    var SK = SKINS[skin] || SKINS[0], fur = SK.f, dark = SK.d, bib = SK.b; if (SK.glow) { c.shadowColor = SK.f; c.shadowBlur = 10; }
+    // хвіст
+    var ts = Math.sin(tm * 9 + 1) * 7 * (o.air ? 0.4 : 1);
+    c.strokeStyle = dark; c.lineWidth = 9; c.lineCap = "round"; c.beginPath(); c.moveTo(-17, -19); c.bezierCurveTo(-30, -20 + ts * 0.4, -38, -28 + ts, -50, -22 + ts * 1.3); c.stroke();
+    c.strokeStyle = "#2b190d"; c.lineWidth = 7; c.beginPath(); c.moveTo(-44, -24 + ts * 1.1); c.lineTo(-52, -22 + ts * 1.3); c.stroke();
+    // задні лапи
+    c.strokeStyle = dark; c.lineWidth = 5; var legA = o.air ? -0.9 : sw * 0.9, legB = o.air ? -0.5 : -sw * 0.9;
+    c.beginPath(); c.moveTo(-12, -13); c.lineTo(-12 + Math.sin(legA) * 11 - 3, -2 - (o.air ? 3 : Math.max(0, Math.cos(ph)) * 4)); c.stroke();
+    c.beginPath(); c.moveTo(14, -13); c.lineTo(14 + Math.sin(legB) * 11 + (o.air ? 7 : 0), -2 - (o.air ? 5 : Math.max(0, -Math.cos(ph)) * 4)); c.stroke();
+    // тулуб
+    c.fillStyle = fur; c.beginPath(); c.ellipse(0, -17, 22, 9, 0, 0, 7); c.fill();
+    c.fillStyle = bib; c.beginPath(); c.ellipse(13, -13, 8, 5.5, 0.4, 0, 7); c.fill();
+    // передні лапи
+    c.strokeStyle = fur; c.lineWidth = 5; c.beginPath(); c.moveTo(-6, -13); c.lineTo(-6 + Math.sin(-legB) * 11 - 2, -2 - (o.air ? 2 : Math.max(0, -Math.cos(ph)) * 4)); c.stroke();
+    c.beginPath(); c.moveTo(10, -12); c.lineTo(10 + Math.sin(-legA) * 11 + (o.air ? 9 : 0), -2 - (o.air ? 6 : Math.max(0, Math.cos(ph)) * 4)); c.stroke();
+    // голова
+    c.fillStyle = fur; c.beginPath(); c.arc(22, -22, 8, 0, 7); c.fill(); c.beginPath(); c.moveTo(26, -27); c.lineTo(36, -20); c.lineTo(27, -15); c.closePath(); c.fill();
+    c.fillStyle = bib; c.beginPath(); c.ellipse(26, -16, 5, 3, 0.3, 0, 7); c.fill();
+    c.fillStyle = dark; c.beginPath(); c.moveTo(16, -28); c.lineTo(17, -37); c.lineTo(22, -29); c.fill(); c.beginPath(); c.moveTo(22, -29); c.lineTo(26, -37); c.lineTo(28, -27); c.fill();
+    c.fillStyle = "#ffb8a0"; c.beginPath(); c.arc(17.5, -33, 1.6, 0, 7); c.arc(25.5, -33, 1.6, 0, 7); c.fill();
+    c.fillStyle = "#111"; c.beginPath(); c.arc(36, -20, 2, 0, 7); c.fill(); c.beginPath(); c.arc(25, -23, 1.8, 0, 7); c.fill(); c.fillStyle = "#fff"; c.fillRect(25.3, -24, 0.9, 0.9);
+    c.restore();
+  }
+  function drawHero() { try { var hc = $("hero").getContext("2d"); hc.setTransform(1.6, 0, 0, 1.6, 0, 0); hc.clearRect(0, 0, 260, 130); marten(hc, 90, 76, 0.4, {}); hc.shadowBlur = 0; } catch (e) {} }
+  /* ----- світи ----- */
+  var THEMES = [
+    { n: "Коридор ліцею", sky: ["#ffb88c", "#ffe0b0"], floor: ["#7a5638", "#946a45", "#5e4128"] },
+    { n: "Шкільне подвір’я", sky: ["#6fb7ff", "#d8f0ff"], floor: ["#4c8a3f", "#5fa24e", "#2e5e27"] },
+    { n: "Карпатський ліс", sky: ["#2b4f7a", "#f0a875"], floor: ["#3d5b3a", "#4d7347", "#233a22"] },
+    { n: "Зоряна ніч", sky: ["#0a0f2e", "#3b3a7a"], floor: ["#2d3552", "#3b4466", "#1b2038"] }
+  ];
+  function th() { return Math.floor(dist / 2500) % THEMES.length; }
+  function pop(x, y, txt, col) { pops.push({ x: x, y: y, t: 1, s: txt, c: col || "#fff" }); }
+  function say(m) { banner = m; bannerT = 2; }
+  onStart = function () {
+    P = { x: 78, y: GY, vy: 0, on: true, sl: 0, jumps: 0, dead: 0 }; obs = []; coinsA = []; pops = []; fx = []; dist = 0; speed = DIFF.pick(230, 270, 310); coinN = 0; t = 0; spawnX = 560; shield = run && run.life ? 1 : 0; magnet = 0; dash = 0; dbl = 0; hit = 0; playing = true; combo = 0; bonus = 0; mile = 0; shake = 0; step = 0; banner = ""; jumpHeld = false; flash = 0; near = 0; rs = { dj: 0, pw: 0, smash: 0 }; MS.forEach(function (m) { m.ok = 0; });
+    say(THEMES[0].n);
+  };
+  function jump() { jbuf = 0.14; jumpHeld = true; }
+  function release() { jumpHeld = false; }
+  function slide(v) { slideHeld = v; }
+  /* ----- генерація ----- */
+  function O(t_, x, w, h, y, extra) { var o = { t: t_, x: x, w: w, h: h, y: y }; if (extra) for (var k in extra) o[k] = extra[k]; obs.push(o); return o; }
+  function coinArc(x, n, base, hgt) { for (var i = 0; i < n; i++) coinsA.push({ x: x + i * 26, y: base - Math.sin(i / Math.max(1, n - 1) * Math.PI) * hgt, got: 0 }); }
+  function coinLine(x, n, y) { for (var i = 0; i < n; i++) coinsA.push({ x: x + i * 26, y: y, got: 0 }); }
+  function spawn() {
+    var d = dist / 100, r = Math.random(), x = spawnX, adv = Math.min(0.4, d * 0.002), gapBase = speed * (0.95 - adv) + 70, th_ = th();
+    var kinds = ["bag", "pud", "box", "ball", "bar", "dog", "crow"], pick = function () { var q = Math.random(); return q < 0.24 ? "bag" : q < 0.34 ? "pud" : q < 0.5 ? "box" : q < 0.62 ? "ball" : q < 0.75 ? "bar" : q < 0.86 ? "dog" : "crow"; };
+    function mk(k, xx) {
+      if (k === "bag") return O("bag", xx, 26, 28, GY - 28);
+      if (k === "pud") return O("pud", xx, 64, 8, GY - 8);
+      if (k === "box") return O("box", xx, 30, 50, GY - 50);
+      if (k === "ball") return O("ball", xx, 24, 24, GY - 60, { vy: 0 });
+      if (k === "bar") return O("bar", xx, 74, 12, GY - 34);
+      if (k === "dog") return O("dog", xx, 34, 24, GY - 24, { sp: 70 });
+      return O("crow", xx, 30, 16, GY - 40, { ph: Math.random() * 6 });
+    }
+    var pat = r < 0.5 ? 1 : r < 0.72 ? 2 : r < 0.86 ? 3 : 4, w = 0;
+    if (pat === 1) { var k1 = pick(); var o1 = mk(k1, x); coinArc(x - 36, 5, GY - 36, k1 === "bar" || k1 === "crow" ? 0 : 46); w = o1.w; }
+    else if (pat === 2) { mk("box", x); mk("bag", x + 40); coinArc(x - 10, 6, GY - 90, 22); w = 80; }       // сходи: ящик + рюкзак — подвійний стрибок/довгий
+    else if (pat === 3) { mk("bar", x); mk(Math.random() < 0.5 ? "bag" : "box", x + speed * 0.62 + 60); coinLine(x + 10, 3, GY - 12); w = speed * 0.62 + 90; }   // підкат → стрибок
+    else { var kk = pick(); mk(kk, x); mk(pick(), x + speed * 0.78 + 70); coinLine(x - 30, 3, GY - 100); w = speed * 0.78 + 100; } // знову швидкий ряд
+    if (Math.random() < 0.1) coinsA.push({ x: x + 150, y: GY - 80, got: 0, pw: ["sh", "mg", "dash", "x2"][Math.floor(Math.random() * 4)] });
+    if (Math.random() < 0.18) coinLine(x + w + 20, 4, GY - 14);
+    spawnX += gapBase + w + Math.random() * 120;
+  }
+  function die() { if (P.dead) return; P.dead = 1; P.vy = -300; playing = false; shake = 0.5; flash = 0.3; SFXLIB.tone(300, 0.5, "sawtooth", 0.2, 0, 80); SFXLIB.noise(0.3, 0.2, 500);
+    var m = DIFF.pick(0.8, 1, 1.3), pts = (dist / 6 + coinN * 5 + bonus) * m, cn = Math.round((coinN * 0.5 + dist / 400 + bonus / 10) * m); chkMissions(); var mt = "", got = 0; MS.forEach(function (q) { if (q.ok) { got++; cn += q.r; mt += " ✅ " + mtext(q).replace(/ за забіг/, "") + " (+" + q.r + " 🪙)."; } });
+    if (got) { var ul = SKINS.filter(function (S) { return S.need > mdone && S.need <= mdone + got; }); mdone += got; sv("mdone", mdone); ul.forEach(function (S) { mt += " 🎁 Новий скін: " + S.n + "!"; }); MS = MS.map(function (q) { return q.ok ? null : q; }); var used = MS.filter(Boolean).map(function (q) { return q.k; }); MS = MS.map(function (q) { if (q) return q; var n = newMission(used); used.push(n.k); return n; }); sv("ms", MS); }
+    setTimeout(function () { over("Спіткнулась!", "Пробігла " + Math.round(dist / 10) + " м, зібрала " + coinN + " монет, бонусів «Майже!»: " + near + "." + mt, pts, cn); }, 900); }
+  function dust(x, y, n) { for (var k = 0; k < n; k++) fx.push({ x: x, y: y, vx: -40 - Math.random() * 60, vy: -Math.random() * 40, t: 0.4, c: "rgba(255,255,255,.6)", s: 3 }); }
   function update(dt) {
     t += dt; if (!playing && !(P && P.dead)) return;
-    if (P.dead) { P.vy += 1500 * dt; P.y = Math.min(GY, P.y + P.vy * dt); return; }
-    speed = Math.min(DIFF.pick(380, 450, 520), speed + dt * DIFF.pick(3.5, 5, 6.5)); dist += speed * dt; sx += speed * dt;
-    jbuf -= dt; if (jbuf > 0 && P.on) { P.vy = -560; P.on = false; P.sl = 0; SFXLIB.tone(380, 0.15, "square", 0.1, 0, 700); jbuf = 0; }
-    if (!P.on && slideHeld) P.vy += 2400 * dt;
-    P.vy += 1500 * dt; P.y += P.vy * dt; if (P.y >= GY) { P.y = GY; P.vy = 0; P.on = true; } 
-    P.sl = P.on && slideHeld ? 1 : 0;
-    var ph = P.sl ? 22 : 54, px = P.x - 12, pw = 24, py = P.y - ph;
+    banner && (bannerT -= dt); pops.forEach(function (p) { p.t -= dt; p.y -= 30 * dt; }); pops = pops.filter(function (p) { return p.t > 0; });
+    fx.forEach(function (f) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.g === undefined ? 200 : f.g) * dt; }); fx = fx.filter(function (f) { return f.t > 0; });
+    shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+    if (P.dead) { P.vy += 1400 * dt; P.y = Math.min(GY, P.y + P.vy * dt); return; }
+    var cap = DIFF.pick(400, 470, 540); speed = Math.min(cap, speed + dt * DIFF.pick(4, 5.5, 7));
+    var sp = speed * (dash > 0 ? 1.6 : 1); dist += sp * dt * (fx2 > 0 ? 1 : 1); sx += sp * dt;
+    var nm = Math.floor(dist / 5000); if (nm > mile) { mile = nm; say("🎉 " + (mile * 500) + " м!"); bonus += 50; SFXLIB.seq([660, 880, 1100], 0.08, "triangle", 0.15); pop(P.x + 30, P.y - 60, "+50", "#ffd23f"); }
+    var tIdx = th(); if (P.th !== tIdx) { if (P.th !== undefined) say(THEMES[tIdx].n); P.th = tIdx; }
+    jbuf -= dt;
+    if (jbuf > 0) {
+      if (P.on) { P.vy = -570; P.on = false; P.sl = 0; P.jumps = 1; jbuf = 0; SFXLIB.tone(380, 0.15, "square", 0.1, 0, 760); dust(P.x, GY, 4); }
+      else if (P.jumps === 1) { P.vy = -500; P.jumps = 2; jbuf = 0; rs.dj++; SFXLIB.tone(560, 0.18, "square", 0.1, 0, 1100); for (var q = 0; q < 6; q++) fx.push({ x: P.x, y: P.y - 4, vx: (Math.random() - 0.5) * 120, vy: 40 + Math.random() * 60, t: 0.35, c: "rgba(255,255,255,.8)", s: 3, g: 0 }); }
+    }
+    if (!P.on && !jumpHeld && P.vy < -200) P.vy *= 0.55;     // коротший стрибок, якщо відпустили
+    if (!P.on && slideHeld) P.vy += 2600 * dt;
+    P.vy += 1500 * dt; P.y += P.vy * dt;
+    if (P.y >= GY) { if (!P.on) { dust(P.x, GY, 5); shake = Math.max(shake, 0.04); } P.y = GY; P.vy = 0; P.on = true; P.jumps = 0; }
+    P.sl = P.on && slideHeld ? 1 : 0; if (P.sl && Math.random() < 0.6) fx.push({ x: P.x - 10, y: GY - 2, vx: -80, vy: -20, t: 0.3, c: "rgba(255,220,120,.9)", s: 3, g: 0 });
+    if (P.on && !P.sl) { step += dt; if (step > 0.2 * 300 / speed) { step = 0; SFXLIB.tone(110 + Math.random() * 20, 0.04, "triangle", 0.05); } }
+    var ph = P.sl ? 15 : 28, px = P.x - 16, pw = 40, py = P.y - ph;
+    dash = Math.max(0, dash - dt); fx2 = Math.max(0, fx2 - dt); magnet = Math.max(0, magnet - dt);
     obs.forEach(function (o) {
-      o.x -= speed * dt; if (o.t === "dog") o.x -= o.sp * dt; if (o.t === "ball") { o.vy += 500 * dt; o.y += o.vy * dt; if (o.y > GY - 24) { o.y = GY - 24; o.vy = -230; } }
-      if (hit > 0) return; if (px + pw - 4 > o.x + 3 && px + 4 < o.x + o.w - 3 && py + ph - 3 > o.y + 3 && py + 3 < o.y + o.h - 2) {
-        if (shield > 0) { shield = 0; hit = 1.0; o.x = -999; SFXLIB.tone(200, 0.2, "square", 0.2, 0, 500); } else die();
-      }
+      o.x -= sp * dt; if (o.t === "dog") o.x -= o.sp * dt; if (o.t === "crow") { o.x -= 40 * dt; o.y = GY - 40 + Math.sin(t * 4 + o.ph) * 8; }
+      if (o.t === "ball") { o.vy += 520 * dt; o.y += o.vy * dt; if (o.y > GY - 24) { o.y = GY - 24; o.vy = -300; } }
+      if (hit > 0 || o.dead) return;
+      var ox = px + pw - 6 > o.x + 3 && px + 6 < o.x + o.w - 3;
+      if (ox && py + ph - 3 > o.y + 3 && py + 3 < o.y + o.h - 2) {
+        if (dash > 0) { o.dead = 1; rs.smash++; o.vy2 = -200; shake = 0.15; pop(o.x, o.y - 10, "💥", "#fff"); SFXLIB.noise(0.12, 0.2, 800); bonus += 5; }
+        else if (shield > 0) { shield = 0; hit = 1.0; o.x = -999; shake = 0.25; SFXLIB.tone(200, 0.2, "square", 0.2, 0, 500); pop(P.x, P.y - 40, "Щит!", "#6ec1ff"); }
+        else die();
+      } else if (ox) { var gp = Math.min(Math.abs(o.y - (py + ph)), Math.abs(py - (o.y + o.h))); if (gp < 9) o.nm = 1; }
+      if (o.nm && !o.paid && o.x + o.w < px + 4) { o.paid = 1; near++; bonus += 5; pop(P.x + 10, P.y - 52, "Майже! +5", "#ff9f1c"); SFXLIB.tone(1200, 0.08, "triangle", 0.1, 0, 1700); }
     });
-    obs = obs.filter(function (o) { return o.x > -120; });
-    coinsA.forEach(function (c) { c.x -= speed * dt; if (c.got) return; if (magnet > 0 && Math.abs(c.x - P.x) < 150) { c.x += (P.x - c.x) * 0.2; c.y += (P.y - 30 - c.y) * 0.2; }
-      if (Math.abs(c.x - P.x) < 20 && Math.abs(c.y - (P.y - 28)) < 34) { c.got = 1; if (c.pw === "sh") { shield = 1; } else if (c.pw === "mg") { magnet = 7; } else { coinN++; combo++; } SFXLIB.tone(900 + Math.min(combo, 12) * 40, 0.1, "sine", 0.12); for (var k = 0; k < 4; k++) fx.push({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120, t: 0.4 }); } });
+    obs = obs.filter(function (o) { return o.x > -140 && !(o.dead && o.y > 520); }); obs.forEach(function (o) { if (o.dead) { o.y -= 0; o.x += 0; o.y += 0; o.dy = (o.dy || -160) + 900 * dt; o.y += o.dy * dt; } });
+    coinsA.forEach(function (c) { c.x -= sp * dt; if (c.got) return;
+      if ((magnet > 0 || dash > 0) && Math.abs(c.x - P.x) < 170) { c.x += (P.x - c.x) * 0.18; c.y += (P.y - 20 - c.y) * 0.18; }
+      if (Math.abs(c.x - P.x) < 26 && Math.abs(c.y - (P.y - 18)) < 30) { c.got = 1; if (c.pw) rs.pw++;
+        if (c.pw === "sh") { shield = 1; say("🛡️ Щит!"); SFXLIB.seq([500, 700], 0.07, "triangle", 0.15); } else if (c.pw === "mg") { magnet = 8; say("🧲 Магніт!"); SFXLIB.seq([500, 700], 0.07, "triangle", 0.15); } else if (c.pw === "dash") { dash = 3; say("⚡ Ривок! Усе ламаєш"); SFXLIB.seq([400, 600, 900], 0.06, "sawtooth", 0.15); } else if (c.pw === "x2") { fx2 = 9; say("✖2 Подвійні монети!"); SFXLIB.seq([600, 800], 0.07, "triangle", 0.15); }
+        else { var v = fx2 > 0 ? 2 : 1; coinN += v; combo++; SFXLIB.tone(900 + Math.min(combo, 14) * 45, 0.1, "sine", 0.12); }
+        for (var k = 0; k < 5; k++) fx.push({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 120, t: 0.4, c: "#ffd23f", s: 3 }); } });
     coinsA = coinsA.filter(function (c) { return c.x > -30 && !c.got; });
-    spawnX -= speed * dt; if (spawnX < 520) spawn(); hit = Math.max(0, hit - dt); magnet = Math.max(0, magnet - dt);
-    fx.forEach(function (f) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; }); fx = fx.filter(function (f) { return f.t > 0; });
+    spawnX -= sp * dt; if (spawnX < 560) spawn(); hit = Math.max(0, hit - dt); chkMissions();
   }
-  function bgIdx() { return Math.floor(dist / 3000) % 3; }
+  /* ----- малювання ----- */
+  function tree(x, base, h, col) { g.fillStyle = "#4b3322"; g.fillRect(x - 3, base - h * 0.3, 6, h * 0.3); g.fillStyle = col; g.beginPath(); g.moveTo(x, base - h); g.lineTo(x + h * 0.28, base - h * 0.28); g.lineTo(x - h * 0.28, base - h * 0.28); g.fill(); g.beginPath(); g.moveTo(x, base - h * 0.7); g.lineTo(x + h * 0.34, base - h * 0.1); g.lineTo(x - h * 0.34, base - h * 0.1); g.fill(); }
   function render() {
-    var b = BG[bgIdx()]; var gr = g.createLinearGradient(0, 0, 0, GY); gr.addColorStop(0, b[0]); gr.addColorStop(1, b[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // коридор ліцею: вікна та шафки паралаксом
-    var o1 = -(sx * 0.3) % 120; for (var i = -1; i < 5; i++) { var x = o1 + i * 120; g.fillStyle = "rgba(255,255,255,.35)"; rr(g, x + 20, 70, 60, 90, 4); g.fill(); g.fillStyle = "rgba(90,160,230,.5)"; g.fillRect(x + 24, 74, 52, 82); g.fillStyle = "#fff"; g.fillRect(x + 49, 74, 2, 82); }
-    var o2 = -(sx * 0.6) % 60; for (i = -1; i < 8; i++) { g.fillStyle = "#4a5a78"; g.fillRect(o2 + i * 60 + 4, GY - 120, 50, 120); g.fillStyle = "#35425a"; g.fillRect(o2 + i * 60 + 28, GY - 120, 2, 120); g.fillStyle = "#8896b0"; g.fillRect(o2 + i * 60 + 20, GY - 60, 4, 8); }
-    g.fillStyle = "#7a5638"; g.fillRect(0, GY, W, H - GY); g.fillStyle = "#946a45"; var o3 = -sx % 40; for (i = -1; i < 10; i++) g.fillRect(o3 + i * 40, GY, 38, 6); g.fillStyle = "#5e4128"; g.fillRect(0, GY + 6, W, 4);
-    coinsA.forEach(function (c) { if (c.pw) { g.font = "20px serif"; g.textAlign = "center"; g.fillText(c.pw === "sh" ? "🛡️" : "🧲", c.x, c.y + 7); } else { g.fillStyle = "#ffd23f"; g.beginPath(); g.ellipse(c.x, c.y, 7 * Math.abs(Math.cos(t * 5 + c.x * 0.05)) + 1.5, 8, 0, 0, 7); g.fill(); g.strokeStyle = "#b88a00"; g.lineWidth = 1.5; g.stroke(); } });
+    var ti = th(), T = THEMES[ti], nx = THEMES[(ti + 1) % 4], f = (dist % 2500) / 2500; var gr = g.createLinearGradient(0, 0, 0, GY); gr.addColorStop(0, T.sky[0]); gr.addColorStop(1, T.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.save(); if (shake > 0) g.translate((Math.random() - 0.5) * 8 * shake * 2, (Math.random() - 0.5) * 8 * shake * 2);
+    if (ti === 3) { g.fillStyle = "#fff"; for (var s_ = 0; s_ < 40; s_++) { var sx_ = (s_ * 97 + 13) % 360, sy_ = (s_ * 53) % 220; g.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t * 2 + s_)); g.fillRect(sx_, sy_, 2, 2); } g.globalAlpha = 1; g.fillStyle = "#f4f0d0"; g.beginPath(); g.arc(290, 70, 22, 0, 7); g.fill(); }
+    else if (ti === 1) { g.fillStyle = "rgba(255,255,255,.8)"; for (var c_ = 0; c_ < 4; c_++) { var cx_ = ((c_ * 130 - sx * 0.05) % 520 + 520) % 520 - 80; rr(g, cx_, 50 + c_ * 22, 80, 20, 10); g.fill(); } g.fillStyle = "#ffe066"; g.beginPath(); g.arc(300, 60, 24, 0, 7); g.fill(); }
+    else if (ti === 2) { g.fillStyle = "#1c3a52"; g.beginPath(); g.moveTo(0, GY - 90); for (var m_ = 0; m_ <= 9; m_++) g.lineTo(m_ * 45 - (sx * 0.05 % 90), GY - 100 - ((m_ % 2) ? 50 : 10)); g.lineTo(380, GY); g.lineTo(0, GY); g.fill(); }
+    if (ti === 0) {
+      var o1 = -(sx * 0.3) % 120; for (var i = -1; i < 5; i++) { var x = o1 + i * 120; g.fillStyle = "rgba(255,255,255,.35)"; rr(g, x + 20, 70, 60, 90, 4); g.fill(); g.fillStyle = "rgba(90,160,230,.5)"; g.fillRect(x + 24, 74, 52, 82); g.fillStyle = "#fff"; g.fillRect(x + 49, 74, 2, 82); }
+      var o2 = -(sx * 0.6) % 60; for (i = -1; i < 8; i++) { g.fillStyle = "#4a5a78"; g.fillRect(o2 + i * 60 + 4, GY - 120, 50, 120); g.fillStyle = "#35425a"; g.fillRect(o2 + i * 60 + 28, GY - 120, 2, 120); g.fillStyle = "#8896b0"; g.fillRect(o2 + i * 60 + 20, GY - 60, 4, 8); }
+    } else if (ti === 1) {
+      var o4 = -(sx * 0.2) % 200; for (i = -1; i < 3; i++) { g.fillStyle = "#c9b79c"; g.fillRect(o4 + i * 200, GY - 140, 150, 140); g.fillStyle = "#a6523d"; g.beginPath(); g.moveTo(o4 + i * 200 - 8, GY - 140); g.lineTo(o4 + i * 200 + 75, GY - 175); g.lineTo(o4 + i * 200 + 158, GY - 140); g.fill(); g.fillStyle = "#7fb8e8"; for (var w_ = 0; w_ < 4; w_++) g.fillRect(o4 + i * 200 + 14 + w_ * 34, GY - 110, 22, 30); }
+      var o5 = -(sx * 0.6) % 40; g.fillStyle = "#e8dcc4"; for (i = -1; i < 11; i++) { g.fillRect(o5 + i * 40, GY - 40, 5, 40); } g.fillRect(0, GY - 32, W, 4); g.fillRect(0, GY - 14, W, 4);
+    } else {
+      var o6 = -(sx * 0.25) % 90; for (i = -1; i < 6; i++) tree(o6 + i * 90, GY - 10, 150, ti === 3 ? "#16263a" : "#22442f");
+      var o7 = -(sx * 0.55) % 70; for (i = -1; i < 7; i++) tree(o7 + i * 70 + 20, GY + 4, 100, ti === 3 ? "#0f1c2d" : "#173222");
+    }
+    var F = T.floor; g.fillStyle = F[0]; g.fillRect(0, GY, W, H - GY); g.fillStyle = F[1]; var o3 = -sx % 40; for (i = -1; i < 10; i++) g.fillRect(o3 + i * 40, GY, 38, 6); g.fillStyle = F[2]; g.fillRect(0, GY + 6, W, 4);
+    if (speed > 330 || dash > 0) { g.strokeStyle = "rgba(255,255,255," + (dash > 0 ? 0.5 : 0.18) + ")"; g.lineWidth = 2; for (i = 0; i < 9; i++) { var ly = 70 + (i * 61 % 260), lx = ((-sx * 1.6 + i * 83) % 420 + 420) % 420 - 40; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 40 + (dash > 0 ? 40 : 0), ly); g.stroke(); } }
+    coinsA.forEach(function (c) { if (c.pw) { g.font = "22px serif"; g.textAlign = "center"; g.fillStyle = "#fff"; var bob = Math.sin(t * 4 + c.x) * 3; g.fillText(c.pw === "sh" ? "🛡️" : c.pw === "mg" ? "🧲" : c.pw === "dash" ? "⚡" : "✖2", c.x, c.y + 7 + bob); } else { g.fillStyle = fx2 > 0 ? "#ff9f1c" : "#ffd23f"; g.beginPath(); g.ellipse(c.x, c.y, 7 * Math.abs(Math.cos(t * 5 + c.x * 0.05)) + 1.5, 8, 0, 0, 7); g.fill(); g.strokeStyle = "#b88a00"; g.lineWidth = 1.5; g.stroke(); } });
     obs.forEach(function (o) {
-      if (o.t === "bag") { g.fillStyle = "#e0484f"; rr(g, o.x, o.y, o.w, o.h, 6); g.fill(); g.fillStyle = "#a82a30"; g.fillRect(o.x + 4, o.y + 12, o.w - 8, 5); }
+      g.save(); if (o.dead) { g.translate(o.x + o.w / 2, o.y + o.h / 2); g.rotate(t * 8); g.translate(-o.x - o.w / 2, -o.y - o.h / 2); }
+      if (o.t === "bag") { g.fillStyle = "#e0484f"; rr(g, o.x, o.y, o.w, o.h, 6); g.fill(); g.fillStyle = "#a82a30"; g.fillRect(o.x + 4, o.y + 12, o.w - 8, 5); g.fillStyle = "#ffd23f"; g.fillRect(o.x + 10, o.y + 3, 6, 4); }
       else if (o.t === "pud") { g.fillStyle = "#4aa8ff"; g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + 4, o.w / 2, 7, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(o.x + 10, o.y + 1, 14, 2); }
       else if (o.t === "box") { g.fillStyle = "#b9824d"; g.fillRect(o.x, o.y, o.w, o.h); g.strokeStyle = "#7a5430"; g.lineWidth = 2; g.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.x + o.w, o.y + o.h); g.moveTo(o.x + o.w, o.y); g.lineTo(o.x, o.y + o.h); g.stroke(); }
-      else if (o.t === "ball") { g.font = "26px serif"; g.textAlign = "center"; g.fillText("🏀", o.x + 12, o.y + 21); }
-      else if (o.t === "bar") { g.fillStyle = "#555"; g.fillRect(o.x, o.y - 40, 4, 40); g.fillRect(o.x + o.w - 4, o.y - 40, 4, 40); g.fillStyle = "#ff9f1c"; g.fillRect(o.x, o.y, o.w, o.h); g.fillStyle = "#222"; for (var k = 0; k < 5; k++) g.fillRect(o.x + k * 16, o.y, 8, o.h); }
+      else if (o.t === "ball") { g.font = "26px serif"; g.textAlign = "center"; g.save(); g.translate(o.x + 12, o.y + 12); g.rotate(t * 6); g.fillText("🏀", 0, 9); g.restore(); g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.ellipse(o.x + 12, GY - 1, 10 * (1 - (GY - o.y) / 120), 3, 0, 0, 7); g.fill(); }
+      else if (o.t === "bar") { g.fillStyle = "#555"; g.fillRect(o.x, o.y - 30, 4, 30 + 34); g.fillRect(o.x + o.w - 4, o.y - 30, 4, 30 + 34); g.fillStyle = "#ff9f1c"; g.fillRect(o.x, o.y, o.w, o.h); g.fillStyle = "#222"; for (var k = 0; k < 5; k++) g.fillRect(o.x + k * 16, o.y, 8, o.h); }
       else if (o.t === "dog") { g.font = "30px serif"; g.textAlign = "center"; g.save(); g.translate(o.x + 17, o.y + 22); g.scale(-1, 1); g.fillText("🐕", 0, 0); g.restore(); }
+      else if (o.t === "crow") { g.fillStyle = "#1a1a24"; var fl = Math.sin(t * 18 + o.ph) * 8; g.beginPath(); g.ellipse(o.x + 15, o.y + 9, 12, 6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(o.x + 10, o.y + 8); g.lineTo(o.x + 18, o.y + 8 - 12 - fl); g.lineTo(o.x + 22, o.y + 8); g.fill(); g.fillStyle = "#ffb703"; g.beginPath(); g.moveTo(o.x + 2, o.y + 8); g.lineTo(o.x - 5, o.y + 10); g.lineTo(o.x + 3, o.y + 12); g.fill(); g.fillStyle = "#fff"; g.fillRect(o.x + 6, o.y + 6, 2, 2); }
+      g.restore();
     });
-    // Артурович
-    if (P) { var bl = P.dead ? 0.5 : hit > 0 && Math.floor(t * 20) % 2 ? 0.35 : 1; g.globalAlpha = bl; var sl = P.sl, ph = sl ? 22 : 54, ru = Math.sin(t * 16 * speed / 300) * 8;
-      g.save(); g.translate(P.x, P.y); if (P.dead) g.rotate(-0.8);
-      if (sl) { g.rotate(-1.35); g.translate(18, 0); }
-      g.fillStyle = "#2d3d8a"; g.fillRect(-9, -26, 8, 26 - (P.on ? Math.abs(ru) * 0.3 : 0) * 0); g.fillRect(2 + (P.on ? ru * 0.6 : 4), -26, 8, 26);
-      g.fillStyle = "#fff"; g.fillRect(-12 + (P.on ? ru * 0.5 : 0), -3, 12, 4); g.fillRect(1 + (P.on ? -ru * 0.5 : 4), -3, 12, 4);
-      g.fillStyle = "#2f6fdf"; rr(g, -13, -48, 26, 26, 6); g.fill(); g.fillStyle = "#ffd23f"; g.fillRect(-13, -36, 26, 3);
-      g.strokeStyle = "#f2c9a0"; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -42); g.lineTo(P.on ? ru : 12, -34); g.stroke();
-      if (head.complete && head.naturalWidth) g.drawImage(head, -15, -82, 30, 38); else { g.fillStyle = "#f2c9a0"; g.beginPath(); g.arc(0, -62, 14, 0, 7); g.fill(); }
-      if (shield > 0) { g.strokeStyle = "rgba(80,200,255,.8)"; g.lineWidth = 3; g.beginPath(); g.arc(0, -40, 40, 0, 7); g.stroke(); }
-      g.restore(); g.globalAlpha = 1; }
-    fx.forEach(function (f) { g.globalAlpha = f.t * 2.5; g.fillStyle = "#ffd23f"; g.fillRect(f.x, f.y, 4, 4); }); g.globalAlpha = 1;
-    g.fillStyle = "rgba(0,0,0,.45)"; rr(g, 10, 10, 340, 30, 15); g.fill(); g.fillStyle = "#fff"; g.font = "800 14px system-ui"; g.textAlign = "left"; g.fillText("🏃 " + Math.round(dist / 10) + " м", 22, 30); g.textAlign = "center"; g.fillText("🪙 " + coinN, 180, 30); g.textAlign = "right"; g.fillText((shield > 0 ? "🛡️ " : "") + (magnet > 0 ? "🧲" + Math.ceil(magnet) : ""), 340, 30);
-    // кнопки
-    g.fillStyle = "rgba(255,255,255,.14)"; rr(g, 10, H - 94, 166, 84, 16); g.fill(); rr(g, 184, H - 94, 166, 84, 16); g.fill(); g.fillStyle = "rgba(255,255,255,.85)"; g.font = "800 16px system-ui"; g.textAlign = "center"; g.fillText("⬆ СТРИБОК", 93, H - 46); g.fillText("⬇ ПІДКОТ", 267, H - 46);
+    // куниця
+    if (P) { var bl = hit > 0 && Math.floor(t * 20) % 2 ? 0.35 : 1; g.globalAlpha = bl;
+      if (dash > 0) { g.fillStyle = "rgba(255,210,63,.35)"; for (var tr = 1; tr < 4; tr++) { g.save(); g.translate(-tr * 14, 0); g.globalAlpha = 0.25 / tr; marten(g, P.x, P.y, t, { air: !P.on }); g.restore(); } g.globalAlpha = bl; }
+      marten(g, P.x, P.y, t * speed / 300, { air: !P.on, sl: P.sl, dead: P.dead, vy: P.vy });
+      if (shield > 0) { g.strokeStyle = "rgba(80,200,255,.85)"; g.lineWidth = 3; g.beginPath(); g.arc(P.x + 4, P.y - 20, 36, 0, 7); g.stroke(); g.fillStyle = "rgba(80,200,255,.12)"; g.fill(); }
+      if (dash > 0) { g.strokeStyle = "rgba(255,210,63,.9)"; g.lineWidth = 3; g.beginPath(); g.arc(P.x + 4, P.y - 20, 38, 0, 7); g.stroke(); }
+      g.globalAlpha = 1; }
+    fx.forEach(function (f) { g.globalAlpha = Math.min(1, f.t * 3); g.fillStyle = f.c; g.fillRect(f.x, f.y, f.s || 4, f.s || 4); }); g.globalAlpha = 1;
+    pops.forEach(function (p) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.c; g.font = "800 15px system-ui"; g.textAlign = "center"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 3; g.strokeText(p.s, p.x, p.y); g.fillText(p.s, p.x, p.y); }); g.globalAlpha = 1;
+    g.restore();
+    if (flash > 0) { g.fillStyle = "rgba(255,60,60," + flash + ")"; g.fillRect(0, 0, W, H); }
+    // HUD
+    g.fillStyle = "rgba(0,0,0,.45)"; rr(g, 10, 10, 340, 30, 15); g.fill(); g.fillStyle = "#fff"; g.font = "800 14px system-ui"; g.textAlign = "left"; g.fillText("🏃 " + Math.round(dist / 10) + " м", 22, 30); g.textAlign = "center"; g.fillText("🪙 " + coinN + (fx2 > 0 ? " ✖2" : ""), 160, 30);
+    g.textAlign = "right"; g.fillText((shield > 0 ? "🛡️ " : "") + (magnet > 0 ? "🧲" + Math.ceil(magnet) + " " : "") + (dash > 0 ? "⚡" + Math.ceil(dash) : ""), 340, 30);
+    if (banner && bannerT > 0) { g.globalAlpha = Math.min(1, bannerT); g.fillStyle = "#fff"; g.font = "800 22px system-ui"; g.textAlign = "center"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 4; g.strokeText(banner, W / 2, 90); g.fillText(banner, W / 2, 90); g.globalAlpha = 1; }
+    g.fillStyle = "rgba(255,255,255,.14)"; rr(g, 10, H - 84, 166, 74, 16); g.fill(); rr(g, 184, H - 84, 166, 74, 16); g.fill(); g.fillStyle = "rgba(255,255,255,.85)"; g.font = "800 16px system-ui"; g.textAlign = "center"; g.fillText("⬆ СТРИБОК", 93, H - 44); g.fillText("⬇ ПІДКОТ", 267, H - 44); g.font = "10px system-ui"; g.fillText("утримуй — вище · двічі — подвійний", 93, H - 26);
   }
   var last = 0; function loop(ts) { var dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts; if (!document.hidden) { var n = Math.ceil(dt / 0.012); for (var i = 0; i < n; i++) update(dt / n); } render(); requestAnimationFrame(loop); }
   var ptrs = {};
   function area(e) { var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) / r.width * W; return x < W / 2 ? "j" : "s"; }
   cv.addEventListener("pointerdown", function (e) { e.preventDefault(); SFXLIB.ac(); var a = area(e); ptrs[e.pointerId] = a; if (a === "j") jump(); else slide(true); });
-  function up(e) { if (ptrs[e.pointerId] === "s") slide(false); delete ptrs[e.pointerId]; }
+  function up(e) { if (ptrs[e.pointerId] === "s") slide(false); if (ptrs[e.pointerId] === "j") release(); delete ptrs[e.pointerId]; }
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  addEventListener("keydown", function (e) { if (e.key === "ArrowUp" || e.key === " " || e.key === "w") { e.preventDefault(); jump(); } if (e.key === "ArrowDown" || e.key === "s") { e.preventDefault(); slide(true); } });
-  addEventListener("keyup", function (e) { if (e.key === "ArrowDown" || e.key === "s") slide(false); });
-  P = { x: 70, y: GY, vy: 0, on: true, sl: 0, dead: 0 }; menu(); requestAnimationFrame(loop);
-  __hooks.tick = function (dt) { update(dt); render(); }; __hooks.jump = jump; __hooks.slide = slide; __hooks.s = function () { return { dist: dist, coins: coinN, dead: P.dead, y: P.y, obs: obs.map(function (o) { return [o.t, o.x, o.y]; }), speed: speed }; };
-
+  addEventListener("keydown", function (e) { if (e.repeat) return; if (e.key === "ArrowUp" || e.key === " " || e.key === "w") { e.preventDefault(); jump(); } if (e.key === "ArrowDown" || e.key === "s") { e.preventDefault(); slide(true); } });
+  addEventListener("keyup", function (e) { if (e.key === "ArrowDown" || e.key === "s") slide(false); if (e.key === "ArrowUp" || e.key === " " || e.key === "w") release(); });
+  P = { x: 78, y: GY, vy: 0, on: true, sl: 0, dead: 0 }; menu(); requestAnimationFrame(loop);
+  __hooks.tick = function (dt) { update(dt); render(); }; __hooks.jump = jump; __hooks.release = release; __hooks.slide = slide; __hooks.s = function () { return { dist: dist, coins: coinN, dead: P.dead, y: P.y, on: P.on, jumps: P.jumps, obs: obs.map(function (o) { return [o.t, o.x, o.y, o.w, o.h]; }), speed: speed, near: near, dash: dash, shield: shield }; };
 })();
 </script>
 </body>
