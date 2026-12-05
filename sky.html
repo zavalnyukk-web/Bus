@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>Захисник неба: кабіна F-16</title>
+<style>
+  :root { --y:#ffd23f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#000; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; overscroll-behavior:none; touch-action:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .top { position:fixed; z-index:6; top:calc(6px + env(safe-area-inset-top)); left:8px; display:flex; gap:6px; align-items:center; }
+  .top a, .top button { font:700 13px system-ui; color:var(--y); background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.25); border-radius:9px; padding:6px 10px; text-decoration:none; cursor:pointer; }
+  .top button.on { background:rgba(255,210,63,.35); color:#fff; }
+  #ov { position:fixed; inset:0; z-index:5; display:grid; place-items:center; background:radial-gradient(circle at 50% 30%, rgba(10,18,36,.82), rgba(3,5,12,.95)); overflow:auto; padding:50px 12px 14px; }
+  #ov[hidden] { display:none; }
+  .card { width:min(760px,100%); text-align:center; display:grid; gap:9px; }
+  .card h1 { margin:0; font-size:24px; color:var(--y); } .card p { margin:0; font-size:13px; line-height:1.4; opacity:.9; }
+  .row { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center; } .row b { font-size:12px; opacity:.75; width:100%; }
+  .chip { font:700 12.5px system-ui; padding:8px 11px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; }
+  .chip[aria-pressed=true] { background:#ff9f1c; color:#2a1700; border-color:transparent; }
+  .lv { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:7px; }
+  .lv button { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:10px 8px; font-size:14px; background:var(--y); color:#2a2200; line-height:1.25; }
+  .lv button small { display:block; font-weight:600; font-size:11px; opacity:.75; } .lv button:disabled { background:#3a3d52; color:#9aa; cursor:default; }
+  #err { position:fixed; inset:0; z-index:9; display:none; place-items:center; text-align:center; padding:20px; background:#000; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bInv" type="button">⇅</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
+<div id="ov"><div class="card">
+  <h1>✈️ Захисник неба: кабіна F-16</h1>
+  <p>Ти за штурвалом F-16 над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. Правий палець (або нахил телефона) — керування літаком, зліва — газ, 🔫 гармата, 🚀 ракета (треба захоплення цілі) і 🔥 теплові пастки проти ворожих ракет. Поверни телефон горизонтально.</p>
+  <div class="row" id="dm"></div>
+  <div class="lv" id="lv"></div>
+  <p style="font-size:11.5px;opacity:.65">ПК: стрілки — штурвал, W/S — газ, Пробіл — гармата, Z — ракета, X — пастки.</p>
+</div></div>
+<div id="err"><div><h2>Не вдалося запустити 3D</h2><p>Браузер не підтримує WebGL. Спробуйте Chrome на Android.</p><p><a href="./" style="color:#ffd23f">← На сайт</a></p></div></div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script src="gl3d.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var hud = $("hud"), h = hud.getContext("2d"), E = null;
+  try { E = G3.create($("gl"), { maxDpr: 1.4 }); } catch (e) { E = null; }
+  if (!E) { $("err").style.display = "grid"; return; }
+  var V = G3.V, Q = G3.Q;
+  SFXLIB.bind($("snd"));
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var best = {}, unl = 1, invP = false;
+  try { best = JSON.parse(localStorage.getItem("bus.sky.best") || "{}"); unl = +(localStorage.getItem("bus.sky.unl") || 1) || 1; invP = localStorage.getItem("bus.sky.inv") === "1"; } catch (e) {}
+
+  var LV = [
+    { n: "Перші «Шахеди»", d: "повільні дрони йдуть на місто", env: "day", seed: 5, cities: 1, waves: [[0, "sh", 3], [14, "sh", 3], [28, "sh", 4]] },
+    { n: "Нічна атака", d: "темрява, більше дронів", env: "night", seed: 8, cities: 2, waves: [[0, "sh", 4], [12, "sh", 4], [24, "sh", 4], [34, "cr", 2], [46, "sh", 4]] },
+    { n: "Крилаті ракети", d: "швидкі цілі з низькою висотою", env: "dusk", seed: 12, cities: 2, waves: [[0, "cr", 2], [10, "sh", 4], [20, "cr", 3], [32, "sh", 5], [44, "cr", 3]] },
+    { n: "Повітряний бій", d: "ворожі винищувачі ведуть бій", env: "day", seed: 16, cities: 2, waves: [[0, "sh", 3], [10, "jet", 1], [24, "sh", 4], [34, "jet", 2], [50, "cr", 3]] },
+    { n: "Масована атака", d: "усе й одразу — захисти всі міста", env: "dusk", seed: 21, cities: 3, waves: [[0, "sh", 5], [8, "cr", 3], [18, "jet", 2], [28, "sh", 6], [38, "cr", 4], [48, "jet", 2], [58, "sh", 6]] }
+  ];
+  var ENV = {
+    day: { top: [0.16, 0.38, 0.82], hor: [0.7, 0.83, 0.96], fog: [0.68, 0.8, 0.92], fogD: 0.00011, sun: V.norm([0.45, 0.65, 0.3]), sunC: [1, 0.94, 0.82], ambT: [0.6, 0.68, 0.88], ambB: [0.32, 0.3, 0.25], gnd: [0.3, 0.38, 0.28], night: 0 },
+    dusk: { top: [0.1, 0.1, 0.34], hor: [1, 0.55, 0.38], fog: [0.8, 0.5, 0.45], fogD: 0.00013, sun: V.norm([-0.7, 0.14, -0.4]), sunC: [1, 0.56, 0.3], ambT: [0.42, 0.38, 0.58], ambB: [0.22, 0.15, 0.15], gnd: [0.22, 0.18, 0.2], night: 0.3 },
+    night: { top: [0.005, 0.01, 0.05], hor: [0.07, 0.1, 0.22], fog: [0.05, 0.07, 0.15], fogD: 0.00016, sun: V.norm([0.3, 0.7, 0.2]), sunC: [0.14, 0.18, 0.34], ambT: [0.3, 0.36, 0.6], ambB: [0.14, 0.16, 0.24], gnd: [0.05, 0.07, 0.12], night: 1 }
+  };
+  var hf = function (x, z) { return (Math.sin(x * 0.00055 + 1) * 90 + Math.cos(z * 0.0005) * 80 + Math.sin((x + z) * 0.0012) * 45 + Math.sin(x * 0.003) * Math.sin(z * 0.0027) * 22 + 60); };
+  var gMode = false, WORLD = null, lvl = 0, st = "menu", t = 0, paused = false, started = false;
+  var P = null, enemies = [], bullets = [], missiles = [], emis = [], flares = [], fx = [], smoke = [], cities = [], spawnQ = [], score = 0, kills = { sh: 0, cr: 0, jet: 0 }, msg = "", msgT = 0, shake = 0, flash = 0, warn = 0, lockT = 0, lockTarget = null, assistK = 0.3, tAll = 0, hitFlash = 0;
+  var inp = { rx: 0, ry: 0, thr: 0.55, gun: false, msl: false, flr: false };
+  /* ---------- меші ворогів ---------- */
+  function bodyZ(B, z0, z1, r0, r1, n, col) { var rings = []; for (var i = 0; i < n; i++) { var a = i / n * 6.2832; rings.push([Math.cos(a), Math.sin(a)]); } for (i = 0; i < n; i++) { var k = (i + 1) % n; B.quad([rings[i][0] * r0, rings[i][1] * r0, z0], [rings[k][0] * r0, rings[k][1] * r0, z0], [rings[k][0] * r1, rings[k][1] * r1, z1], [rings[i][0] * r1, rings[i][1] * r1, z1], col); } B.tri([0, 0, z1], [rings[0][0] * r1, rings[0][1] * r1, z1], [rings[n - 1][0] * r1, rings[n - 1][1] * r1, z1], col); }
+  function cone(B, z0, z1, r0, n, col) { var rings = []; for (var i = 0; i < n; i++) { var a = i / n * 6.2832; rings.push([Math.cos(a) * r0, Math.sin(a) * r0]); } for (i = 0; i < n; i++) { var k = (i + 1) % n; B.tri([rings[k][0], rings[k][1], z0], [rings[i][0], rings[i][1], z0], [0, 0, z1], col); } }
+  function dbl(B, a, b, c, col) { B.tri(a, b, c, col); B.tri(a, c, b, col); }
+  var M = {};
+  function buildMeshes() {
+    var B = E.builder(), c = [0.2, 0.22, 0.25], c2 = [0.34, 0.36, 0.4]; // «Шахед»: трикутне крило
+    dbl(B, [0, 0, -3], [-3.6, 0, 2.4], [3.6, 0, 2.4], c); dbl(B, [0, 0, -3], [-3.6, 0, 2.4], [0, 0, 2.6], c2); B.box(0, 0.1, 0.3, 0.7, 0.7, 4.6, c2, 0); dbl(B, [-3.5, 0, 2.3], [-3.5, 1.2, 2.5], [-3.2, 0, 1.2], c); dbl(B, [3.5, 0, 2.3], [3.5, 1.2, 2.5], [3.2, 0, 1.2], c); B.box(0, 0.1, 2.9, 0.8, 0.8, 0.8, [0.15, 0.15, 0.17], 0); M.sh = B.build();
+    B = E.builder(); c = [0.72, 0.74, 0.78]; bodyZ(B, 3, -3, 0.45, 0.45, 8, c); cone(B, -3, -5, 0.45, 8, [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.5], [-2.6, 0, 2.2], [0, 0, 2.2], c2); dbl(B, [0, 0, 0.5], [2.6, 0, 2.2], [0, 0, 2.2], c2);
+    dbl(B, [0, 0, 2.6], [0, 1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [0, -1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [-1.6, 0, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [1.6, 0, 3.4], [0, 0, 3.4], c2); M.cr = B.build();
+    B = E.builder(); c = [0.42, 0.47, 0.52]; bodyZ(B, 7, -5, 0.9, 0.8, 8, c); cone(B, -5, -9, 0.8, 8, [0.3, 0.33, 0.36]); dbl(B, [0, 0, -1], [-6, 0, 6], [0, 0, 5], c2); dbl(B, [0, 0, -1], [6, 0, 6], [0, 0, 5], c2); dbl(B, [-0.6, 0.4, 5], [-1.6, 3.2, 7.2], [-0.6, 0.4, 7], c); dbl(B, [0.6, 0.4, 5], [1.6, 3.2, 7.2], [0.6, 0.4, 7], c); dbl(B, [0, 0, 4], [-3, 0, 7.4], [0, 0, 7], c2); dbl(B, [0, 0, 4], [3, 0, 7.4], [0, 0, 7], c2); B.box(0, 0.9, -2.2, 0.9, 0.7, 3, [0.15, 0.2, 0.3], 0); M.jet = B.build();
+    B = E.builder(); bodyZ(B, 1.2, -1.2, 0.16, 0.16, 6, [0.85, 0.85, 0.88]); cone(B, -1.2, -2, 0.16, 6, [0.9, 0.5, 0.2]); dbl(B, [0, 0, 0.6], [-0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0, 0.8, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); M.msl = B.build();
+  }
+  /* ---------- світ ---------- */
+  function buildWorld(i) {
+    var Lv = LV[i], R = rng(Lv.seed * 311 + 7), env = ENV[Lv.env];
+    for (var k in env) if (k !== "night") E.env[k] = env[k];
+    cities = []; var cB = E.builder();
+    var cpos = [[0, 0], [5200, -3800], [-4600, -5200]];
+    for (var c = 0; c < Lv.cities; c++) {
+      var cx = cpos[c][0], cz = cpos[c][1], gy = hf(cx, cz); cities.push({ x: cx, z: cz, y: gy, hp: 100, name: ["Кунівці", "Хмельницький", "Старокостянтинів"][c], r: 380 });
+      for (var b = 0; b < 46; b++) { var a = R() * 6.2832, d = Math.sqrt(R()) * 420, bx = cx + Math.cos(a) * d, bz = cz + Math.sin(a) * d, w = 24 + R() * 40, dd = 22 + R() * 32, hh = 14 + R() * 60 * (1 - d / 520), by = hf(bx, bz) - 3;
+        var wc = 0.5 + R() * 0.25; cB.box(bx, by + hh / 2, bz, w, hh + 3, dd, [wc, wc * 0.96, wc * 0.9], 0); if (env.night > 0.2) { for (var wi = 0; wi < 3; wi++) cB.box(bx + (R() - 0.5) * w * 0.8, by + 4 + R() * hh, bz + dd / 2 + 0.2, 3, 2, 0.3, [1, 0.85, 0.4], 0); } }
+      if (env.night > 0.2) for (var l = 0; l < 20; l++) cB.box(cx + (R() - 0.5) * 800, hf(cx, cz) + 0.5, cz + (R() - 0.5) * 800, 4, 1, 4, [1, 0.8, 0.4], 0);
+    }
+    var ext = 9000, nn = 150, cell = ext * 2 / nn;
+    var terr = E.terrain(nn, nn, cell, hf, function (x, y, z) { var n = Math.sin(x * 0.0035) * Math.cos(z * 0.003), c = y < 20 ? [0.18, 0.3, 0.45] : (n > 0.35 ? [0.62, 0.55, 0.22] : n < -0.4 ? [0.12, 0.3, 0.14] : y > 120 ? [0.4, 0.5, 0.3] : [0.3, 0.5, 0.2]); var nt = env.night > 0.5 ? 1.1 : 1; return [c[0] * nt, c[1] * nt, c[2] * nt]; }, 0, 0);
+    // хмари
+    var cloud = E.builder(); for (var q = 0; q < 6; q++) cloud.sphere((R() - 0.5) * 380, (R() - 0.3) * 80, (R() - 0.5) * 380, 150 + R() * 140, [1, 1, 1], 5, 7, 0.55); var cm = cloud.build(), cs = []; for (q = 0; q < 34; q++) cs.push({ p: [(R() - 0.5) * 17000, 1900 + R() * 900, (R() - 0.5) * 17000], s: 0.8 + R() * 1.1 });
+    WORLD = { terr: terr, city: cB.build(), cloud: cm, clouds: cs, env: env };
+  }
+  /* ---------- старт ---------- */
+  function startLevel(i) {
+    lvl = i; buildWorld(i); var Lv = LV[i];
+    P = { p: [-300, 1300, 1600], q: Q.euler(0, 0, 0), spd: 190, hp: 100, msl: 8, flr: 30, gunHeat: 0, gunCD: 0, mslCD: 0, flrCD: 0, crashed: false };
+    P.q = Q.look([0.1, 0, -1]); enemies = []; bullets = []; missiles = []; emis = []; flares = []; fx = []; smoke = []; score = 0; kills = { sh: 0, cr: 0, jet: 0 }; tAll = 0; lockT = 0; lockTarget = null; warn = 0; hitFlash = 0; shake = 0;
+    spawnQ = Lv.waves.map(function (w) { return { t: w[0] + 2, type: w[1], n: w[2], done: false }; }); inp.thr = 0.55; inp.rx = inp.ry = 0;
+    assistK = DIFF.pick(0.5, 0.3, 0.12); st = "play"; $("ov").hidden = true; msg = "Захисти " + (Lv.cities > 1 ? "міста" : "місто") + "! Шукай цілі на радарі"; msgT = 4; paused = false;
+    try { META.begin("sky"); } catch (e) {} if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("sky"); } catch (e) {} } startEngine();
+  }
+  function spawnEnemy(type) {
+    var c = cities[Math.floor(Math.random() * cities.length)], a = rnd(0, 6.2832), dist = type === "sh" ? rnd(3600, 5200) : type === "cr" ? rnd(4500, 6200) : rnd(4200, 6000);
+    var ex = c.x + Math.cos(a) * dist, ez = c.z + Math.sin(a) * dist, gy = hf(ex, ez), alt = type === "sh" ? rnd(380, 1100) : type === "cr" ? rnd(220, 600) : rnd(900, 1700);
+    var e = { type: type, p: [ex, gy + alt, ez], v: [0, 0, 0], q: Q.id(), hp: type === "sh" ? 4 : type === "cr" ? 3 : 12, city: c, spd: type === "sh" ? 52 : type === "cr" ? 210 : 190, r: type === "sh" ? 8 : type === "cr" ? 7 : 11, a: rnd(0, 6), cd: rnd(5, 9), alive: true, hitT: 0, id: Math.random() };
+    var dir = V.norm(V.sub([c.x, c.y + 40, c.z], e.p)); e.q = Q.look(dir); e.v = V.mul(dir, e.spd); enemies.push(e);
+  }
+  /* ---------- оновлення ---------- */
+  function boom(p, size, col) { fx.push({ p: p.slice(), t: 0, l: 1.1, s: size, col: col || [1, 0.6, 0.15] }); for (var i = 0; i < 6; i++) fx.push({ p: V.add(p, [rnd(-1, 1) * size * 0.3, rnd(-1, 1) * size * 0.3, rnd(-1, 1) * size * 0.3]), t: 0, l: rnd(0.6, 1.6), s: size * rnd(0.35, 0.7), col: [0.3, 0.3, 0.3], smoke: true, vy: 14 }); var d = V.len(V.sub(p, P.p)); if (d < 2500) { SFXLIB.noise(0.7, cl(0.32 - d / 9000, 0.06, 0.32), 380); SFXLIB.tone(95, 0.6, "sawtooth", cl(0.2 - d / 14000, 0.03, 0.2), 0, 28); } }
+  function say(s, l) { msg = s; msgT = l || 2.4; }
+  function killEnemy(e, byMissile) { if (!e.alive) return; e.alive = false; kills[e.type]++; var pts = e.type === "sh" ? 10 : e.type === "cr" ? 20 : 50; score += pts; boom(e.p, e.type === "jet" ? 60 : 38); say(({ sh: "«Шахед» збито!", cr: "Крилату ракету збито!", jet: "Ворожий літак знищено!" })[e.type] + " +" + pts, 1.8); SFXLIB.seq([660, 880], 0.07, "triangle", 0.14); }
+  function update(dt) {
+    tAll += dt; if (msgT > 0) msgT -= dt; shake = Math.max(0, shake - dt); hitFlash = Math.max(0, hitFlash - dt);
+    // спавн
+    spawnQ.forEach(function (w) { if (!w.done && tAll >= w.t) { w.done = true; for (var i = 0; i < w.n; i++) spawnEnemy(w.type); say(({ sh: "Нова хвиля «Шахедів»!", cr: "Крилаті ракети!", jet: "Ворожі літаки!" })[w.type], 2.2); SFXLIB.seq([440, 550, 440], 0.12, "square", 0.08); } });
+    // літак
+    var thr = inp.thr, tspd = 110 + thr * 260; P.spd += (tspd - P.spd) * Math.min(1, dt * 0.8);
+    var up = Q.up(P.q), rt = Q.right(P.q), fw = Q.fwd(P.q);
+    var pr = inp.ry * (invP ? -1 : 1) * 1.15 * (0.55 + 0.45 * Math.min(1.4, P.spd / 200)), rr = inp.rx * 2.5;
+    if (Math.abs(inp.rx) < 0.05 && Math.abs(inp.ry) < 0.05) { rr = -rt[1] * 1.1 * 0 + (-Math.asin(cl(rt[1], -1, 1))) * -0.0; }
+    // автовирівнювання крену при відпущених стіках
+    var lvlAssist = Math.abs(inp.rx) < 0.05 ? cl(rt[1], -1, 1) * 1.1 * (1 - assistK * 0.2) : 0;
+    var dq = Q.mul(Q.axis([1, 0, 0], pr * dt), Q.axis([0, 0, 1], (-rr + lvlAssist * -1 * -1) * dt));
+    P.q = Q.mul(P.q, dq); var bank = Q.right(P.q)[1]; P.q = Q.norm(Q.mul(Q.axis([0, 1, 0], bank * 0.85 * dt), P.q));
+    fw = Q.fwd(P.q); P.v = V.mul(fw, P.spd); P.p = V.add(P.p, V.mul(P.v, dt));
+    var gh = hf(P.p[0], P.p[2]); P.alt = P.p[1] - gh; if (P.alt < 120 && P.alt > 25 && fw[1] < 0.1) { warn = Math.max(warn, 0.3); }
+    if (P.alt < 18 && !P.crashed) { P.crashed = true; boom(P.p, 90); P.hp = 0; fail("Літак врізався в землю"); return; }
+    if (P.p[1] > 3200) P.q = Q.norm(Q.mul(P.q, Q.axis([1, 0, 0], -dt * 0.8)));
+    var dc = Math.hypot(P.p[0] - cities[0].x, P.p[2] - cities[0].z); if (dc > 11000) { say("Повертайся до міст!", 1); var tw = Q.look(V.norm(V.sub([cities[0].x, 1200, cities[0].z], P.p))); P.q = Q.norm([P.q[0] + (tw[0] - P.q[0]) * dt * 0.8, P.q[1] + (tw[1] - P.q[1]) * dt * 0.8, P.q[2] + (tw[2] - P.q[2]) * dt * 0.8, P.q[3] + (tw[3] - P.q[3]) * dt * 0.8]); }
+    P.gunHeat = Math.max(0, P.gunHeat - dt * 0.35); P.gunCD -= dt; P.mslCD -= dt; P.flrCD -= dt;
+    // ціль/захоплення
+    var cand = null, bestA = 0.26; enemies.forEach(function (e) { if (!e.alive) return; var d = V.sub(e.p, P.p), L = V.len(d); if (L > 6500) return; var an = Math.acos(cl(V.dot(V.norm(d), fw), -1, 1)); if (an < bestA) { bestA = an; cand = e; } });
+    if (cand && cand === lockTarget) { lockT += dt; if (lockT > 0.9 && Math.floor(lockT * 8) !== Math.floor((lockT - dt) * 8)) SFXLIB.tone(1800, 0.05, "square", 0.06); } else { lockTarget = cand; lockT = 0; }
+    // гармата
+    if (inp.gun && P.gunHeat < 1 && P.gunCD <= 0) { P.gunCD = 0.055; P.gunHeat += 0.012; fireGun(); }
+    if (inp.msl && P.mslCD <= 0) { inp.msl = false; if (P.msl > 0 && lockTarget && lockT > 0.9) { P.mslCD = 1.2; P.msl--; fireMissile(lockTarget); } else if (P.msl <= 0) say("Ракети закінчились!", 1); else say("Утримуй ціль у колі — захоплення…", 1.3); }
+    if (inp.flr && P.flrCD <= 0 && P.flr > 0) { P.flrCD = 0.18; P.flr--; for (var q = 0; q < 2; q++) flares.push({ p: V.add(P.p, V.mul(fw, -14)), v: V.add(V.mul(P.v, 0.88), [rnd(-25, 25), rnd(-30, -6), rnd(-25, 25)]), t: 0 }); SFXLIB.noise(0.2, 0.08, 4500, "highpass"); }
+    updateBullets(dt); updateMissiles(dt); updateEnemies(dt); updateFx(dt);
+    // тривога ракет
+    var near = 1e9, any = false; missiles.forEach(function (m) { if (m.enemy && m.alive) { any = true; near = Math.min(near, V.len(V.sub(m.p, P.p))); } });
+    if (any && near < 3500) { warn = Math.max(warn, 0.3); P._beep = (P._beep || 0) - dt; if (P._beep <= 0) { P._beep = cl(near / 3500 * 0.7, 0.1, 0.7); SFXLIB.tone(1100, 0.1, "square", 0.1); SFXLIB.tone(760, 0.1, "square", 0.08, 0.11); } }
+    warn = Math.max(0, warn - dt);
+    // перемога/поразка
+    var total = cities.reduce(function (a, c) { return a + Math.max(0, c.hp); }, 0); if (total <= 0) { fail("Міста зруйновані"); return; }
+    if (P.hp <= 0) { fail("Літак збито"); return; }
+    if (spawnQ.every(function (w) { return w.done; }) && enemies.every(function (e) { return !e.alive; }) && missiles.every(function (m) { return !m.alive || !m.enemy; })) win();
+    updEngine();
+  }
+  function fireGun() {
+    var fw = Q.fwd(P.q), dir = fw; // допомога наведення
+    if (lockTarget && assistK > 0) { var d = V.norm(V.sub(lead(lockTarget), P.p)); if (V.dot(d, fw) > 0.985) dir = V.norm(V.add(V.mul(fw, 1 - assistK), V.mul(d, assistK))); }
+    dir = V.norm(V.add(dir, [rnd(-1, 1) * 0.003, rnd(-1, 1) * 0.003, rnd(-1, 1) * 0.003]));
+    bullets.push({ p: V.add(P.p, V.mul(fw, 14)), v: V.add(P.v, V.mul(dir, 900)), t: 0 }); SFXLIB.noise(0.04, 0.09, 1800, "bandpass"); SFXLIB.tone(180, 0.03, "square", 0.05, 0, 90);
+  }
+  function lead(e) { var rp = V.sub(e.p, P.p), tt = V.len(rp) / 900, rv = V.sub(e.v, P.v); for (var i = 0; i < 2; i++) { var lp = V.add(rp, V.mul(rv, tt)); tt = V.len(lp) / 900; } return V.add(P.p, V.add(rp, V.mul(rv, tt))); }
+  function fireMissile(target) { var fw = Q.fwd(P.q); missiles.push({ p: V.add(P.p, V.add(V.mul(fw, 8), [0, -2, 0])), v: V.add(P.v, V.mul(fw, 60)), dir: fw.slice(), target: target, t: 0, alive: true, enemy: false, spd: P.spd + 60 }); SFXLIB.noise(0.7, 0.18, 1400); SFXLIB.tone(300, 0.5, "sawtooth", 0.1, 0, 900); say("Ракета пішла!", 1); }
+  function segHit(p0, p1, c, r) { var d = V.sub(p1, p0), L2 = V.dot(d, d) || 1, tt = cl(V.dot(V.sub(c, p0), d) / L2, 0, 1), q = V.add(p0, V.mul(d, tt)); return V.len(V.sub(q, c)) < r; }
+  function updateBullets(dt) {
+    bullets.forEach(function (b) { b.t += dt; var p0 = b.p.slice(); b.p = V.add(b.p, V.mul(b.v, dt)); b.v[1] -= 6 * dt;
+      for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (!e.alive) continue; if (segHit(p0, b.p, e.p, e.r + 3)) { e.hp -= 1; e.hitT = 0.15; b.t = 9; fx.push({ p: b.p.slice(), t: 0, l: 0.25, s: 6, col: [1, 0.8, 0.3] }); if (e.hp <= 0) killEnemy(e, false); break; } } });
+    bullets = bullets.filter(function (b) { return b.t < 1.9; });
+  }
+  function updateMissiles(dt) {
+    missiles.forEach(function (m) {
+      if (!m.alive) return; m.t += dt; var tg = null;
+      if (!m.enemy) { tg = m.target && m.target.alive ? m.target.p : null; m.spd = Math.min(560, m.spd + 260 * dt); if (tg) { var tgv = V.mul(m.target.v, 0.5), want = V.norm(V.sub(V.add(tg, V.mul(m.target.v, V.len(V.sub(tg, m.p)) / m.spd * 0.8)), m.p)), ang = Math.acos(cl(V.dot(want, m.dir), -1, 1)), turn = Math.min(ang, 3.4 * dt); if (ang > 0.0001) { var ax = V.cross(m.dir, want); if (V.len(ax) > 1e-6) m.dir = V.norm(Q.rot(Q.axis(ax, turn), m.dir)); } } if (m.t > 9 || (m.target && !m.target.alive && m.t > 0.5)) { m.alive = false; return; } }
+      else { // ворожа ракета: ціль — гравець або тепловий приманок
+        m.spd = Math.min(340, m.spd + 150 * dt); var tp = P.p; flares.forEach(function (f) { if (V.len(V.sub(f.p, m.p)) < 700 && f.t < 3.5) { if (m.lure === undefined) m.lure = Math.random() < 0.82; if (m.lure) tp = f.p; } });
+        var want2 = V.norm(V.sub(tp, m.p)), ang2 = Math.acos(cl(V.dot(want2, m.dir), -1, 1)), turn2 = Math.min(ang2, (m.t > 0.8 ? 1.25 : 0.3) * dt); if (ang2 > 0.0001) { var ax2 = V.cross(m.dir, want2); if (V.len(ax2) > 1e-6) m.dir = V.norm(Q.rot(Q.axis(ax2, turn2), m.dir)); }
+        if (m.t > 11) { m.alive = false; return; } }
+      var p0 = m.p.slice(); m.v = V.mul(m.dir, m.spd); m.p = V.add(m.p, V.mul(m.v, dt)); smoke.push({ p: m.p.slice(), t: 0, l: 1.6, s: m.enemy ? 5 : 4 });
+      if (!m.enemy) { for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.alive && (segHit(p0, m.p, e.p, e.r + 22))) { m.alive = false; e.hp -= e.type === "jet" ? 8 : 9; boom(m.p, 30); if (e.hp <= 0) killEnemy(e, true); else say("Влучання! Ще один постріл", 1.2); } } if (m.p[1] < hf(m.p[0], m.p[2])) { m.alive = false; boom(m.p, 20); } }
+      else { if (V.len(V.sub(m.p, P.p)) < 24) { m.alive = false; P.hp -= 34; hitFlash = 0.5; shake = 0.8; boom(m.p, 40); say("ВЛУЧАННЯ! Корпус пошкоджено", 2); SFXLIB.tone(80, 0.6, "sawtooth", 0.3, 0, 30); } flares.forEach(function (f) { if (m.alive && V.len(V.sub(f.p, m.p)) < 18) { m.alive = false; boom(m.p, 25, [1, 0.9, 0.5]); say("Пастка відвела ракету!", 1.6); } }); if (m.p[1] < hf(m.p[0], m.p[2])) m.alive = false; }
+    }); missiles = missiles.filter(function (m) { return m.alive; });
+  }
+  function updateEnemies(dt) {
+    enemies.forEach(function (e) {
+      if (!e.alive) return; e.a += dt; e.hitT -= dt; var c = e.city, cp = [c.x, c.y + 50, c.z];
+      if (e.type === "jet") {
+        var rel = V.sub(P.p, e.p), L = V.len(rel), fwd = Q.fwd(e.q), want = V.norm(V.add(rel, V.mul(P.v, L / 900))); if (L < 700) want = V.norm(V.add(V.mul(want, 1), [0, 0.6, 0]));
+        var ang = Math.acos(cl(V.dot(want, fwd), -1, 1)), turn = Math.min(ang, 0.95 * dt); if (ang > 0.001) { var ax = V.cross(fwd, want); if (V.len(ax) > 1e-6) e.q = Q.norm(Q.mul(Q.axis(ax, turn), e.q)); }
+        var gh = hf(e.p[0], e.p[2]); if (e.p[1] < gh + 350) e.q = Q.norm(Q.mul(Q.axis(Q.right(e.q), -0.9 * dt), e.q)); e.v = V.mul(Q.fwd(e.q), e.spd); e.p = V.add(e.p, V.mul(e.v, dt));
+        e.cd -= dt; if (e.cd <= 0 && L < 2800 && L > 700 && V.dot(Q.fwd(e.q), V.norm(rel)) > 0.93) { e.cd = rnd(9, 14); var d0 = Q.fwd(e.q); missiles.push({ p: V.add(e.p, V.mul(d0, 14)), v: V.mul(d0, 280), dir: d0.slice(), t: 0, alive: true, enemy: true, spd: 280 }); say("ПУСК! Ворожа ракета — тисни 🔥", 2.6); SFXLIB.tone(1500, 0.3, "square", 0.1, 0, 700); }
+      } else {
+        var dir = V.norm(V.sub(cp, e.p)), d = V.len(V.sub(cp, e.p)), fwd2 = Q.fwd(e.q); var want2 = dir; if (e.type === "sh") want2 = V.norm(V.add(dir, [Math.sin(e.a * 0.6) * 0.05, Math.sin(e.a * 0.9) * 0.03, Math.cos(e.a * 0.5) * 0.05]));
+        var a2 = Math.acos(cl(V.dot(want2, fwd2), -1, 1)), tr = Math.min(a2, 0.5 * dt); if (a2 > 0.0001) { var ax2 = V.cross(fwd2, want2); if (V.len(ax2) > 1e-6) e.q = Q.norm(Q.mul(Q.axis(ax2, tr), e.q)); }
+        e.v = V.mul(Q.fwd(e.q), e.spd); e.p = V.add(e.p, V.mul(e.v, dt));
+        if (V.len(V.sub(e.p, [c.x, e.p[1], c.z])) < 160 && e.p[1] < c.y + 420 || e.p[1] < hf(e.p[0], e.p[2]) + 6) { e.alive = false; var dmg = e.type === "sh" ? 10 : 18; c.hp -= dmg; boom(e.p, 60, [1, 0.5, 0.1]); say("Удар по місту " + c.name + "! −" + dmg + "%", 2.2); shake = Math.max(shake, 0.3); SFXLIB.tone(70, 0.7, "sawtooth", 0.25, 0, 25); }
+      }
+      // звук ворога
+      e.snd = (e.snd || 0) - dt; var dist = V.len(V.sub(e.p, P.p)); if (e.snd <= 0 && dist < 1600 && e.type === "sh") { e.snd = 0.12; SFXLIB.tone(95 + Math.random() * 6, 0.12, "sawtooth", cl(0.05 - dist / 40000, 0.008, 0.05)); }
+    }); enemies = enemies.filter(function (e) { return e.alive || e.hitT > -1; }); enemies = enemies.filter(function (e) { return e.alive; });
+    flares.forEach(function (f) { f.t += dt; f.p = V.add(f.p, V.mul(f.v, dt)); f.v[1] -= 12 * dt; }); flares = flares.filter(function (f) { return f.t < 4; });
+  }
+  function updateFx(dt) { fx.forEach(function (f) { f.t += dt; if (f.vy) f.p[1] += f.vy * dt; }); fx = fx.filter(function (f) { return f.t < f.l; }); smoke.forEach(function (s) { s.t += dt; }); smoke = smoke.filter(function (s) { return s.t < s.l; }); }
+  function fail(why) { if (st !== "play") return; st = "over"; stopEngine(); end(false, why); }
+  function win() { if (st !== "play") return; st = "over"; stopEngine(); end(true, "Небо чисте! Усі цілі знищено."); }
+  function end(winf, why) {
+    var tot = cities.reduce(function (a, c) { return a + Math.max(0, c.hp); }, 0) / cities.length, mult = DIFF.pick(0.8, 1, 1.3);
+    var pts = Math.round((score * 3 + (winf ? 150 + tot * 2 + P.hp : 0)) * mult), cn = Math.round((kills.sh + kills.cr * 2 + kills.jet * 5 + (winf ? 12 : 0)) * 0.8 * mult), r = null;
+    try { r = META.end("sky", { pts: pts, coins: cn }); } catch (e) {}
+    if (winf) { if (!best[lvl] || pts > best[lvl]) { best[lvl] = pts; try { localStorage.setItem("bus.sky.best", JSON.stringify(best)); } catch (e) {} } if (lvl + 2 > unl) { unl = Math.min(LV.length, lvl + 2); try { localStorage.setItem("bus.sky.unl", String(unl)); } catch (e) {} } SFXLIB.seq([523, 659, 784, 1047], 0.13, "triangle", 0.2); } else SFXLIB.seq([300, 240, 180], 0.16, "sawtooth", 0.15);
+    menu((winf ? "🇺🇦 " : "💥 ") + why, "Збито: «Шахедів» " + kills.sh + ", ракет " + kills.cr + ", літаків " + kills.jet + ". Міста цілі на " + Math.round(tot) + "%. Очок: " + pts + ".", r);
+  }
+  /* ---------- двигун (звук) ---------- */
+  var eng = null;
+  function muted() { try { return localStorage.getItem("bus.game.mute") === "1"; } catch (e) { return false; } }
+  function startEngine() { if (eng) return; var ac = SFXLIB.ac(); if (!ac) return; try { var o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), gn = ac.createGain(); o.type = "sawtooth"; o2.type = "triangle"; f.type = "lowpass"; f.frequency.value = 500; gn.gain.value = 0; o.connect(f); o2.connect(f); f.connect(gn); gn.connect(ac.destination); o.start(); o2.start(); eng = { o: o, o2: o2, g: gn, f: f, ac: ac }; } catch (e) { eng = null; } }
+  function stopEngine() { if (!eng) return; try { eng.g.gain.setTargetAtTime(0, eng.ac.currentTime, 0.2); eng.o.stop(eng.ac.currentTime + 0.8); eng.o2.stop(eng.ac.currentTime + 0.8); } catch (e) {} eng = null; }
+  function updEngine() { if (!eng) return; var ac = eng.ac, f = 55 + inp.thr * 55 + P.spd * 0.08; try { eng.o.frequency.setTargetAtTime(f, ac.currentTime, 0.1); eng.o2.frequency.setTargetAtTime(f * 2.01, ac.currentTime, 0.1); eng.f.frequency.setTargetAtTime(380 + inp.thr * 700, ac.currentTime, 0.1); eng.g.gain.setTargetAtTime(muted() || st !== "play" ? 0 : 0.045 + inp.thr * 0.035, ac.currentTime, 0.15); } catch (e) {} }
+  /* ---------- керування ---------- */
+  var touch = { stick: null, thr: null, btn: {} }, keys = {}, gyro = { on: false, zero: null }, BT = {};
+  function layout() { var w = innerWidth, hh = innerHeight, u = Math.min(w, hh); BT = { gun: { x: w * 0.12, y: hh * 0.6, r: u * 0.105, k: "gun", l: "ГАРМАТА" }, msl: { x: w * 0.25, y: hh * 0.5, r: u * 0.075, k: "msl", l: "РАКЕТА" }, flr: { x: w * 0.25, y: hh * 0.72, r: u * 0.075, k: "flr", l: "ПАСТКИ" } }; BT.thr = { x: w * 0.035, y0: hh * 0.2, y1: hh * 0.7, w: u * 0.09 }; }
+  addEventListener("resize", layout); layout();
+  function btnAt(x, y) { for (var k in BT) { var b = BT[k]; if (k === "thr") { if (x < b.x + b.w && y > b.y0 && y < b.y1 && x < innerWidth * 0.08) return "thr"; continue; } if ((x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r * 1.4) return k; } return null; }
+  function pd(e) { e.preventDefault(); SFXLIB.ac(); if (st !== "play") return; var x = e.clientX, y = e.clientY, b = btnAt(x, y); try { hud.setPointerCapture(e.pointerId); } catch (er) {}
+    if (b === "thr") { touch.thr = e.pointerId; setThr(y); } else if (b) { touch.btn[e.pointerId] = b; setBtn(b, true); } else if (x > innerWidth * 0.3 && !gyro.on && !touch.stick) touch.stick = { id: e.pointerId, ox: x, oy: y, x: x, y: y }; }
+  function setThr(y) { var b = BT.thr; inp.thr = cl(1 - (y - b.y0) / (b.y1 - b.y0), 0, 1); }
+  function setBtn(k, v) { if (k === "gun") inp.gun = v; else if (k === "msl") { if (v) inp.msl = true; } else if (k === "flr") inp.flr = v; }
+  function pm(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick.x = e.clientX; touch.stick.y = e.clientY; } if (touch.thr === e.pointerId) setThr(e.clientY); }
+  function pu(e) { if (touch.stick && touch.stick.id === e.pointerId) touch.stick = null; if (touch.thr === e.pointerId) touch.thr = null; var b = touch.btn[e.pointerId]; if (b) { setBtn(b, false); delete touch.btn[e.pointerId]; } }
+  hud.addEventListener("pointerdown", pd); hud.addEventListener("pointermove", pm); hud.addEventListener("pointerup", pu); hud.addEventListener("pointercancel", pu);
+  addEventListener("keydown", function (e) { var k = e.key.toLowerCase(); keys[k] = 1; if (k === " ") { e.preventDefault(); inp.gun = true; } if (k === "z") inp.msl = true; if (k === "x") inp.flr = true; if (e.key.indexOf("Arrow") === 0) e.preventDefault(); if (k === "p") togglePause(); });
+  addEventListener("keyup", function (e) { var k = e.key.toLowerCase(); keys[k] = 0; if (k === " ") inp.gun = false; if (k === "x") inp.flr = false; });
+  function readInputs(dt) {
+    var rx = 0, ry = 0, R = Math.max(44, innerHeight * 0.12);
+    if (touch.stick) { rx = cl((touch.stick.x - touch.stick.ox) / R, -1, 1); ry = cl(-(touch.stick.y - touch.stick.oy) / R, -1, 1); }
+    if (gyro.on && gyro.zero) { ry = cl((gyro.pitch || 0) / 20, -1, 1) * -1; rx = cl((gyro.roll || 0) / 24, -1, 1); if (Math.abs(rx) < 0.06) rx = 0; if (Math.abs(ry) < 0.06) ry = 0; }
+    if (keys.arrowleft) rx -= 1; if (keys.arrowright) rx += 1; if (keys.arrowup) ry += 1; if (keys.arrowdown) ry -= 1; if (keys.w) inp.thr = Math.min(1, inp.thr + dt * 0.6); if (keys.s) inp.thr = Math.max(0, inp.thr - dt * 0.6);
+    try { var gps = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gps.length; i++) { var gp = gps[i]; if (gp && gp.axes && gp.axes.length >= 4) { var dz = function (v) { return Math.abs(v) < 0.07 ? 0 : v; }; rx += dz(gp.axes[2]); ry += -dz(gp.axes[3]); inp.thr = cl(inp.thr - dz(gp.axes[1]) * dt * 0.8, 0, 1); if (gp.buttons[0] && gp.buttons[0].pressed) inp.gun = true; else if (!touch.btn.gun && !keys[" "]) inp.gun = inp.gun && false; if (gp.buttons[1] && gp.buttons[1].pressed) inp.msl = true; if (gp.buttons[2] && gp.buttons[2].pressed) inp.flr = true; break; } } } catch (e) {}
+    inp.rx = cl(rx, -1, 1); inp.ry = cl(ry, -1, 1);
+  }
+  function onOri(e) { if (e.beta === null || e.gamma === null) return; var ang = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0), be = e.beta, ga = e.gamma, pitch, roll;
+    if (ang === 90) { pitch = -ga; roll = be; } else if (ang === 270 || ang === -90) { pitch = ga; roll = -be; } else if (ang === 180) { pitch = be; roll = -ga; } else { pitch = -be; roll = ga; }
+    if (!gyro.zero) gyro.zero = { p: pitch, r: roll }; gyro.pitch = pitch - gyro.zero.p; gyro.roll = roll - gyro.zero.r; }
+  $("bGyro").onclick = function () { if (gyro.on) { gyro.on = false; this.classList.remove("on"); this.textContent = "📱 Гіро"; return; } var self = this, go = function () { gyro.on = true; gyro.zero = null; self.classList.add("on"); self.textContent = "📱 Гіро ON"; addEventListener("deviceorientation", onOri); say("Тримай телефон зручно — це «нуль»", 3); }; try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) { DeviceOrientationEvent.requestPermission().then(function (r) { if (r === "granted") go(); }); } else go(); } catch (e) { go(); } };
+  hud.addEventListener("dblclick", function () { gyro.zero = null; });
+  function paintInv() { $("bInv").classList.toggle("on", invP); $("bInv").title = "Інвертувати нахил вгору/вниз"; }
+  $("bInv").onclick = function () { invP = !invP; try { localStorage.setItem("bus.sky.inv", invP ? "1" : "0"); } catch (e) {} paintInv(); say(invP ? "Інверсія: палець вгору — ніс вниз" : "Палець вгору — ніс вгору", 2); }; paintInv();
+  $("bFs").onclick = function () { try { var d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen()); setTimeout(function () { try { screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }, 300); } catch (e) {} };
+  function togglePause() { if (st !== "play") return; paused = !paused; $("bPause").textContent = paused ? "▶" : "⏸"; } $("bPause").onclick = togglePause;
+  /* ---------- рендер 3D ---------- */
+  function render() {
+    if (!WORLD) { E.begin([0, 5, 0], Q.id(), 1.3, 0.1, 100); return; }
+    var q = P.q, cp = V.add(P.p, V.add(V.mul(Q.up(q), 1.4), V.mul(Q.fwd(q), 4)));
+    if (shake > 0) cp = V.add(cp, [rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3]);
+    E.begin(cp, q, 1.2, 1, 22000); var env = WORLD.env, nt = env.night;
+    E.drawStatic(WORLD.terr, [1, 1, 1]); E.drawStatic(WORLD.city, [1, 1, 1], { em: nt > 0.2 ? 0.25 : 0 });
+    enemies.forEach(function (e) { var mesh = M[e.type], sc = e.type === "jet" ? 1.6 : e.type === "sh" ? 1.8 : 1.5; E.draw(mesh, G3.mTRS(e.p, e.q, [sc, sc, sc]), e.hitT > 0 ? [1, 0.6, 0.5] : [1, 1, 1], { em: nt > 0.5 ? 0.18 : 0 }); var fwd = Q.fwd(e.q), back = V.add(e.p, V.mul(fwd, e.type === "jet" ? 16 : 8)); E.draw(E.shapes.sphere, G3.mTRS(back, Q.id(), [10, 10, 10]), [1, 0.5, 0.15], { em: 1.2, alpha: 0.85 }); });
+    missiles.forEach(function (m) { E.draw(M.msl, G3.mTRS(m.p, Q.look(m.dir), [2, 2, 2]), [1, 1, 1], { em: 0.2 }); E.draw(E.shapes.sphere, G3.mTRS(V.sub(m.p, V.mul(m.dir, 5)), Q.id(), [6, 6, 6]), m.enemy ? [1, 0.2, 0.1] : [1, 0.8, 0.3], { em: 1.4, alpha: 0.9 }); });
+    flares.forEach(function (f) { E.draw(E.shapes.sphere, G3.mTRS(f.p, Q.id(), [9, 9, 9]), [1, 0.85, 0.5], { em: 2, alpha: 1 - f.t / 4 * 0.6 }); });
+    bullets.forEach(function (b) { var d = V.norm(b.v); E.draw(E.shapes.box, G3.mTRS(b.p, Q.look(d), [0.5, 0.5, 40]), [1, 0.9, 0.4], { em: 2 }); });
+    smoke.forEach(function (s) { var a = 1 - s.t / s.l; E.draw(E.shapes.sphere, G3.mTRS(s.p, Q.id(), [s.s * (1 + s.t), s.s * (1 + s.t), s.s * (1 + s.t)]), [0.85, 0.85, 0.85], { alpha: 0.35 * a, em: nt > 0.5 ? 0 : 0.2 }); });
+    fx.forEach(function (f) { var a = 1 - f.t / f.l, s = f.s * (0.4 + f.t / f.l * 1.8); E.draw(E.shapes.sphere, G3.mTRS(f.p, Q.id(), [s, s, s]), f.col, { alpha: f.smoke ? 0.5 * a : 0.9 * a, em: f.smoke ? 0 : 1.6 }); });
+    WORLD.clouds.forEach(function (c) { E.draw(WORLD.cloud, G3.mTRS(c.p, Q.id(), [c.s, c.s, c.s]), nt > 0.5 ? [0.18, 0.2, 0.3] : [1, 1, 1], { alpha: 0.78, em: nt > 0.5 ? 0 : 0.35 }); });
+  }
+  /* ---------- HUD + кабіна ---------- */
+  var GREEN = "#7dffa8";
+  function drawHUD() {
+    var w = hud.width = innerWidth, hh = hud.height = innerHeight; h.clearRect(0, 0, w, hh); if (st === "menu" || !P) return;
+    var u = Math.min(w, hh) / 100, fw = Q.fwd(P.q), cx = w / 2, cy = hh * 0.42; var cam = P.q;
+    // кабіна: каркас ліхтаря
+    drawCockpit(w, hh, u);
+    h.save(); h.beginPath(); h.rect(0, 0, w, hh * 0.78); h.clip();
+    h.font = "bold " + u * 2.4 + "px ui-monospace,Menlo,monospace"; h.fillStyle = GREEN; h.strokeStyle = GREEN; h.shadowColor = GREEN; h.shadowBlur = 6; h.lineWidth = 2;
+    // горизонт і тангаж
+    var rtv = Q.right(cam), roll = Math.atan2(rtv[1], Math.sqrt(rtv[0] * rtv[0] + rtv[2] * rtv[2])), pitchA = Math.asin(cl(fw[1], -1, 1)), ppd = hh / (1.2 * 57.3) * 1.1;
+    h.save(); h.translate(cx, cy); h.rotate(roll); for (var a = -30; a <= 30; a += 10) { var y = (-(a * Math.PI / 180) + pitchA) * ppd * 57.3 / 57.3 * 57.3 / 1; y = (pitchA - a * Math.PI / 180) * ppd * 57.3; if (Math.abs(y) > hh * 0.4) continue; if (a === 0) { h.beginPath(); h.moveTo(-w * 0.2, y); h.lineTo(-w * 0.04, y); h.moveTo(w * 0.04, y); h.lineTo(w * 0.2, y); h.stroke(); } else { h.beginPath(); h.moveTo(-w * 0.06, y); h.lineTo(-w * 0.02, y); h.moveTo(w * 0.02, y); h.lineTo(w * 0.06, y); h.setLineDash([6, 4]); h.stroke(); h.setLineDash([]); h.textAlign = "left"; h.fillText(Math.abs(a), w * 0.065, y + 4); } } h.restore();
+    // хрестик
+    h.beginPath(); h.arc(cx, cy, u * 1.1, 0, 7); h.stroke(); h.beginPath(); h.moveTo(cx - u * 3, cy); h.lineTo(cx - u * 1.1, cy); h.moveTo(cx + u * 1.1, cy); h.lineTo(cx + u * 3, cy); h.moveTo(cx, cy - u * 3); h.lineTo(cx, cy - u * 1.1); h.stroke();
+    // стрічки швидкості/висоти
+    h.textAlign = "right"; h.fillText(Math.round(P.spd * 1.944) + " kt", w * 0.28, cy); h.textAlign = "left"; h.fillText(Math.round(P.p[1]) + " m", w * 0.72, cy);
+    h.textAlign = "center"; var hdg = (Math.atan2(fw[0], -fw[2]) * 57.2958 + 360) % 360; h.fillText(String(Math.round(hdg)).padStart(3, "0") + "°", cx, hh * 0.1);
+    // ціль: рамка, lead
+    var tg = lockTarget; enemies.forEach(function (e) { if (!e.alive) return; var pr = E.project(e.p), d = V.len(V.sub(e.p, P.p)); if (!pr.ok || pr.x < 0 || pr.x > 1 || pr.y < 0 || pr.y > 0.78) return; var X = pr.x * w, Y = pr.y * hh, s = cl(2600 / d, 0.9, 5) * u * 1.4; var isT = e === tg, locked = isT && lockT > 0.9;
+      h.strokeStyle = locked ? "#ff4d4d" : isT ? "#ffe03a" : "rgba(125,255,168,.7)"; h.shadowColor = h.strokeStyle; h.lineWidth = locked ? 3 : 2; h.strokeRect(X - s, Y - s, s * 2, s * 2); if (isT) { h.fillStyle = h.strokeStyle; h.textAlign = "center"; h.font = "bold " + u * 2 + "px ui-monospace,monospace"; h.fillText((e.type === "sh" ? "ШАХЕД" : e.type === "cr" ? "РАКЕТА" : "ЛІТАК") + " " + (d / 1000).toFixed(1) + " км" + (locked ? " · ЗАХОПЛЕНО" : ""), X, Y - s - 6); var lp = E.project(lead(e)); if (lp.ok) { h.beginPath(); h.arc(lp.x * w, lp.y * hh, u * 1.6, 0, 7); h.stroke(); } if (!locked && lockT > 0) { h.beginPath(); h.arc(X, Y, s * (1.9 - lockT / 0.9 * 0.9), 0, 7); h.stroke(); } } });
+    // ворожі ракети: стрілки загрози
+    missiles.forEach(function (m) { if (!m.enemy) return; var pr = E.project(m.p), d = V.len(V.sub(m.p, P.p)); if (pr.ok && pr.x > 0 && pr.x < 1 && pr.y > 0 && pr.y < 0.78) { h.strokeStyle = "#ff3b3b"; h.shadowColor = "#f33"; h.lineWidth = 3; h.beginPath(); h.moveTo(pr.x * w, pr.y * hh - u * 2.5); h.lineTo(pr.x * w + u * 2.2, pr.y * hh + u * 2); h.lineTo(pr.x * w - u * 2.2, pr.y * hh + u * 2); h.closePath(); h.stroke(); } });
+    // міста: мітки
+    cities.forEach(function (c) { var p = [c.x, c.y + 100, c.z], pr = E.project(p), d = V.len(V.sub(p, P.p)); if (pr.ok && pr.x > 0.02 && pr.x < 0.98 && pr.y > 0.04 && pr.y < 0.7) { h.fillStyle = "#6ec1ff"; h.shadowColor = "#6ec1ff"; h.textAlign = "center"; h.font = "bold " + u * 1.9 + "px system-ui"; h.fillText("▼ " + c.name + " " + Math.max(0, Math.round(c.hp)) + "%", pr.x * w, pr.y * hh - 6); } });
+    h.restore(); h.shadowBlur = 0;
+    // повідомлення та попередження
+    if (msgT > 0 && msg) { h.globalAlpha = Math.min(1, msgT); h.font = "bold " + u * 3 + "px system-ui"; h.fillStyle = "#fff"; h.textAlign = "center"; h.shadowColor = "#000"; h.shadowBlur = 6; h.fillText(msg, cx, hh * 0.2); h.shadowBlur = 0; h.globalAlpha = 1; }
+    if (warn > 0 && Math.floor(tAll * 5) % 2) { h.fillStyle = "#ff4d4d"; h.font = "bold " + u * 5 + "px system-ui"; h.textAlign = "center"; var low = P.alt < 120; h.fillText(low ? "PULL UP!" : "⚠ ЗАГРОЗА", cx, hh * 0.3); }
+    if (hitFlash > 0) { h.fillStyle = "rgba(255,40,20," + hitFlash * 0.5 + ")"; h.fillRect(0, 0, w, hh); }
+    drawControls(w, hh, u);
+    if (paused) { h.fillStyle = "rgba(0,0,0,.5)"; h.fillRect(0, 0, w, hh); h.fillStyle = "#fff"; h.font = "bold " + u * 5 + "px system-ui"; h.textAlign = "center"; h.fillText("ПАУЗА", cx, hh / 2); }
+  }
+  function drawCockpit(w, hh, u) {
+    // верхня дуга й бокові стійки ліхтаря
+    var g = h.createLinearGradient(0, 0, 0, hh * 0.1); g.addColorStop(0, "#14171d"); g.addColorStop(1, "#262a33"); h.fillStyle = g;
+    h.beginPath(); h.moveTo(0, 0); h.lineTo(w, 0); h.lineTo(w, hh * 0.05); h.quadraticCurveTo(w / 2, hh * 0.13, 0, hh * 0.05); h.closePath(); h.fill();
+    h.fillStyle = "#1b1f27"; h.beginPath(); h.moveTo(0, 0); h.lineTo(w * 0.065, 0); h.quadraticCurveTo(w * 0.025, hh * 0.45, w * 0.045, hh * 0.78); h.lineTo(0, hh * 0.78); h.closePath(); h.fill();
+    h.beginPath(); h.moveTo(w, 0); h.lineTo(w * 0.935, 0); h.quadraticCurveTo(w * 0.975, hh * 0.45, w * 0.955, hh * 0.78); h.lineTo(w, hh * 0.78); h.closePath(); h.fill();
+    h.strokeStyle = "rgba(255,255,255,.07)"; h.lineWidth = 2; h.beginPath(); h.moveTo(w * 0.065, 0); h.quadraticCurveTo(w * 0.025, hh * 0.45, w * 0.045, hh * 0.78); h.moveTo(w * 0.935, 0); h.quadraticCurveTo(w * 0.975, hh * 0.45, w * 0.955, hh * 0.78); h.stroke();
+    // приладова панель
+    var py = hh * 0.78, gp = h.createLinearGradient(0, py, 0, hh); gp.addColorStop(0, "#2a2f3a"); gp.addColorStop(0.08, "#161920"); gp.addColorStop(1, "#0c0e13"); h.fillStyle = gp; h.beginPath(); h.moveTo(0, py + hh * 0.03); h.quadraticCurveTo(w / 2, py - hh * 0.04, w, py + hh * 0.03); h.lineTo(w, hh); h.lineTo(0, hh); h.closePath(); h.fill();
+    h.fillStyle = "#3b4150"; h.beginPath(); h.moveTo(0, py + hh * 0.03); h.quadraticCurveTo(w / 2, py - hh * 0.04, w, py + hh * 0.03); h.lineTo(w, py + hh * 0.045); h.quadraticCurveTo(w / 2, py - hh * 0.025, 0, py + hh * 0.045); h.closePath(); h.fill();
+    // радар (по центру)
+    var rr = Math.min(hh * 0.095, w * 0.09), rx = w / 2, ry = py + (hh - py) * 0.52; h.fillStyle = "#04120a"; h.beginPath(); h.arc(rx, ry, rr, 0, 7); h.fill(); h.strokeStyle = "#2fbf6a"; h.lineWidth = 1.5; h.beginPath(); h.arc(rx, ry, rr, 0, 7); h.stroke(); h.beginPath(); h.arc(rx, ry, rr * 0.5, 0, 7); h.stroke(); h.beginPath(); h.moveTo(rx - rr, ry); h.lineTo(rx + rr, ry); h.moveTo(rx, ry - rr); h.lineTo(rx, ry + rr); h.strokeStyle = "rgba(47,191,106,.4)"; h.stroke();
+    var sw = (tAll * 2) % 6.2832; h.strokeStyle = "rgba(125,255,168,.5)"; h.beginPath(); h.moveTo(rx, ry); h.lineTo(rx + Math.cos(sw) * rr, ry + Math.sin(sw) * rr); h.stroke();
+    var fwd = Q.fwd(P.q), hd = Math.atan2(fwd[0], -fwd[2]), RANGE = 8000;
+    function dot(p, col, s, sq) { var dx = p[0] - P.p[0], dz = p[2] - P.p[2], d = Math.hypot(dx, dz); var ang = Math.atan2(dx, -dz) - hd, k = Math.min(d / RANGE, 1) * rr * 0.96; var x = rx + Math.sin(ang) * k, y = ry - Math.cos(ang) * k; h.fillStyle = col; if (sq) h.fillRect(x - s, y - s, s * 2, s * 2); else { h.beginPath(); h.arc(x, y, s, 0, 7); h.fill(); } }
+    cities.forEach(function (c) { dot([c.x, 0, c.z], "#6ec1ff", 3, true); }); enemies.forEach(function (e) { if (e.alive) dot(e.p, e === lockTarget ? "#ffe03a" : e.type === "jet" ? "#ff8a3a" : "#ff4d4d", e.type === "jet" ? 3.5 : 2.5); }); missiles.forEach(function (m) { if (m.alive && m.enemy && Math.floor(tAll * 8) % 2) dot(m.p, "#ffff55", 2); });
+    h.fillStyle = "#fff"; h.beginPath(); h.moveTo(rx, ry - 5); h.lineTo(rx + 4, ry + 4); h.lineTo(rx - 4, ry + 4); h.closePath(); h.fill();
+    // ліва/права частини панелі: стан
+    var bw = w * 0.2, by = py + hh * 0.07, fs = u * 2.1; h.font = "bold " + fs + "px ui-monospace,Menlo,monospace"; h.textBaseline = "top";
+    var bar = function (x, y, wd, v, col, lab) { h.fillStyle = "#0a0c10"; h.fillRect(x, y, wd, fs * 0.9); h.fillStyle = col; h.fillRect(x + 2, y + 2, (wd - 4) * cl(v, 0, 1), fs * 0.9 - 4); h.fillStyle = "#cfe"; h.textAlign = "left"; h.fillText(lab, x, y - fs * 1.15); };
+    bar(w * 0.58, by + fs * 1.2, bw, P.hp / 100, P.hp > 40 ? "#3ac76a" : "#ff4d4d", "КОРПУС " + Math.max(0, Math.round(P.hp)) + "%"); bar(w * 0.58, by + fs * 3.7, bw, P.gunHeat, P.gunHeat > 0.8 ? "#ff4d4d" : "#ffb347", "ГАРМАТА (нагрів)");
+    h.fillStyle = "#cfe"; h.textAlign = "left"; h.fillText("🚀 " + P.msl + "   🔥 " + P.flr, w * 0.58, by + fs * 5.3);
+    var tot = cities.reduce(function (a, c) { return a + Math.max(0, c.hp); }, 0) / cities.length; bar(w * 0.22, by + fs * 1.2, bw, tot / 100, "#6ec1ff", "МІСТА " + Math.round(tot) + "%"); h.fillStyle = "#cfe"; h.fillText("ЗБИТО " + (kills.sh + kills.cr + kills.jet) + "   ★ " + score, w * 0.22, by + fs * 3.7); h.fillText("ГАЗ " + Math.round(inp.thr * 100) + "%", w * 0.22, by + fs * 5.3);
+    h.textBaseline = "alphabetic";
+  }
+  function drawControls(w, hh, u) {
+    var S = touch.stick, R = Math.max(44, hh * 0.12);
+    if (!gyro.on) { var ox = S ? S.ox : w * 0.8, oy = S ? S.oy : hh * 0.62, kx = S ? cl(S.x - S.ox, -R, R) : 0, ky = S ? cl(S.y - S.oy, -R, R) : 0; h.globalAlpha = S ? 0.55 : 0.2; h.strokeStyle = "#fff"; h.lineWidth = 3; h.beginPath(); h.arc(ox, oy, R, 0, 7); h.stroke(); h.fillStyle = "#fff"; h.beginPath(); h.arc(ox + kx, oy + ky, R * 0.38, 0, 7); h.fill(); h.globalAlpha = 1; }
+    else { h.fillStyle = "rgba(255,255,255,.45)"; h.font = "12px system-ui"; h.textAlign = "center"; h.fillText("нахиляй телефон", w * 0.8, hh * 0.62); }
+    // кнопки
+    ["gun", "msl", "flr"].forEach(function (k) { var b = BT[k], on = (k === "gun" && inp.gun) || (k === "flr" && inp.flr); h.globalAlpha = on ? 0.75 : 0.4; h.fillStyle = k === "gun" ? "#ff9f1c" : k === "msl" ? "#ff4d4d" : "#ffd23f"; h.beginPath(); h.arc(b.x, b.y, b.r, 0, 7); h.fill(); h.globalAlpha = 0.95; h.fillStyle = "#101010"; h.font = "bold " + b.r * 0.42 + "px system-ui"; h.textAlign = "center"; h.fillText(b.l, b.x, b.y + b.r * 0.15); h.font = b.r * 0.7 + "px serif"; h.fillText(k === "gun" ? "🔫" : k === "msl" ? "🚀" : "🔥", b.x, b.y - b.r * 0.2); h.globalAlpha = 1; });
+    // повзунок газу
+    var t = BT.thr; h.globalAlpha = 0.5; h.fillStyle = "#222"; h.fillRect(t.x, t.y0, t.w * 0.45, t.y1 - t.y0); h.fillStyle = "#6ec1ff"; var ty = t.y1 - inp.thr * (t.y1 - t.y0); h.fillRect(t.x, ty, t.w * 0.45, t.y1 - ty); h.fillStyle = "#fff"; h.fillRect(t.x - 4, ty - 5, t.w * 0.45 + 8, 10); h.globalAlpha = 0.8; h.font = "11px system-ui"; h.textAlign = "left"; h.fillText("ГАЗ", t.x, t.y0 - 8); h.globalAlpha = 1;
+  }
+  /* ---------- меню ---------- */
+  function menu(h1, txt, r) {
+    st = "menu"; var o = $("ov"); o.hidden = false; var card = o.querySelector(".card"); card.querySelector("h1").textContent = h1 || "✈️ Захисник неба: кабіна F-16";
+    card.querySelector("p").textContent = txt || "Ти за штурвалом F-16 над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. Правий палець (або нахил телефона) — керування літаком, зліва — газ, 🔫 гармата, 🚀 ракета (треба захоплення цілі) і 🔥 теплові пастки проти ворожих ракет. Поверни телефон горизонтально.";
+    try { META.clear(o); if (r) META.gain(r, o); } catch (e) {}
+    var lv = $("lv"); lv.innerHTML = ""; LV.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.disabled = i >= unl; b.innerHTML = (i + 1) + ". " + L.n + "<small>" + (i >= unl ? "🔒 спершу пройди попередню місію" : L.d + (best[i] ? " · рекорд " + best[i] : "")) + "</small>"; b.onclick = function () { SFXLIB.ac(); startLevel(i); }; lv.appendChild(b); });
+  }
+  DIFF.mount($("dm"));
+  buildMeshes();
+  var last = 0;
+  function loop(ts) { var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; if (st === "play" && !paused && !document.hidden) { if (!window.__lock) readInputs(dt); update(dt); if (st === "play") updEngine(); } render(); drawHUD(); requestAnimationFrame(loop); }
+  menu(); requestAnimationFrame(loop);
+  window.__g = { start: startLevel, tick: function (dt) { update(dt); render(); drawHUD(); }, input: function (o) { for (var k in o) inp[k] = o[k]; }, lock: function (v) { window.__lock = v; },
+    get s() { return P ? { st: st, p: P.p, fwd: Q.fwd(P.q), up: Q.up(P.q), hp: P.hp, spd: P.spd, alt: P.alt, msl: P.msl, flr: P.flr, score: score, kills: kills, lock: lockT, enemies: enemies.map(function (e) { return { t: e.type, p: e.p, v: e.v, hp: e.hp }; }), cities: cities.map(function (c) { return c.hp; }), tAll: tAll, missiles: missiles.length } : null; }, aim: function (i, d) { var e = enemies[i]; if (!e) return false; var dir = V.norm(V.sub(e.p, P.p)); P.q = Q.look(dir); P.p = V.sub(e.p, V.mul(dir, d || 900)); return true; }, hit: function () { P.hp -= 34; } };
+})();
+</script>
+</body>
+</html>
