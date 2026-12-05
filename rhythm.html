@@ -20,9 +20,9 @@
   .ov[hidden] { display:none; }
   .ov img.hero { width:auto; height:56px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
   .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
-  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .go { position:sticky; bottom:2px; box-shadow:0 0 0 6px rgba(8,9,20,.95); font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
   .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
-  #songs button { font:inherit; font-weight:700; font-size:13px; text-align:left; padding:5px 12px; border-radius:10px; border:1.5px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; line-height:1.25; }
+  #songs button { font:inherit; font-weight:700; font-size:12px; text-align:left; padding:5px 8px; border-radius:10px; border:1.5px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; line-height:1.25; }
   #songs button small { display:block; font-weight:500; opacity:.7; font-size:11px; }
   #songs button[aria-pressed=true] { background:var(--y); color:#2a2200; border-color:transparent; }
 </style>
@@ -37,7 +37,7 @@
     <h1>Шкільний дзвінок</h1>
     <p>Ритм-гра: Артурович веде урок під музику. Тисни доріжку, коли нота торкається лінії. Тримай комбо, не втрачай настрій класу — і дзвінок на перерву прозвенить!</p>
     <div id="dm"></div>
-    <div id="songs" style="display:grid;gap:6px;width:100%;max-width:320px"></div>
+    <div id="songs" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%;max-width:340px"></div>
     <button class="go" id="go" type="button">Грати</button>
   </div>
 </div>
@@ -85,6 +85,14 @@
     { id: "elise", t: "Для Елізи", a: "Л. ван Бетховен", bpm: 150, loops: [1], mel: P("E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 -:.5 C4:.5 E4:.5 A4:.5 B4:1.5 -:.5 E4:.5 G#4:.5 B4:.5 C5:1.5 -:.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 -:.5 C4:.5 E4:.5 A4:.5 B4:1.5 -:.5 E4:.5 C5:.5 B4:.5 A4:2") },
     { id: "shed", t: "Щедрик", a: "М. Леонтович · українська класика", bpm: 132, loops: [1, 1.15], mel: P("B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 G4:.5 A4:.5 B4:.5 G4:.5 G4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:2") },
     { id: "king", t: "У печері гірського короля", a: "Е. Гріг · пришвидшується!", bpm: 96, loops: [1, 1.25, 1.55], mel: P("B3 C#4 D4 E4 F#4 D4 F#4:2 F4 C#4 F4:2 E4 C4 E4:2 B3 C#4 D4 E4 F#4 D4 F#4 B4 A4 F#4 D4 F#4 A4:2") },
+    { id: "nacht", t: "Маленька нічна серенада", a: "В. А. Моцарт", bpm: 126, loops: [1], mel: P("G4 D4:.5 G4 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2 C5 A4:.5 C5 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:2 G4 D4:.5 G4 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2") },
+    { id: "turk", t: "Турецький марш", a: "В. А. Моцарт", bpm: 150, loops: [1, 1.15], mel: P("B4:.5 A4:.5 G#4:.5 A4:.5 C5:2 D5:.5 C5:.5 B4:.5 C5:.5 E5:2 F5:.5 E5:.5 D#5:.5 E5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 C6:2") },
+    { id: "twinkle", t: "Ah! vous dirai-je, maman", a: "В. А. Моцарт · проста, для розігріву", bpm: 112, loops: [1], mel: P("C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2") },
+    { id: "fifth", t: "Симфонія № 5", a: "Л. ван Бетховен", bpm: 100, loops: [1, 1.2], mel: P("G4:.5 G4:.5 G4:.5 Eb4:3 -:1 F4:.5 F4:.5 F4:.5 D4:3 -:1 G4:.5 G4:.5 G4:.5 Eb4:2 G4:.5 G4:.5 G4:.5 Eb4:2 F4:.5 F4:.5 F4:.5 D4:3") },
+    { id: "canon", t: "Канон ре мажор", a: "Й. Пахельбель", bpm: 90, loops: [1, 1.15], mel: P("F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 F#5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:4") },
+    { id: "minuet", t: "Менует соль мажор", a: "Й. С. Бах (Петцольд)", bpm: 132, loops: [1], mel: P("D5:2 G4:1 A4:1 B4:1 C5:1 D5:2 G4:2 G4:2 E5:2 C5:1 D5:1 E5:1 F#5:1 G5:2 G4:2 G4:2 C5:2 D5:1 C5:1 B4:1 A4:1 B4:2 C5:1 B4:1 A4:1 G4:1 F#4:2 G4:1 A4:1 B4:1 G4:1 B4:3") },
+    { id: "toccata", t: "Токата і фуга ре мінор", a: "Й. С. Бах", bpm: 120, loops: [1, 1.2], mel: P("A5:.5 G5:.5 A5:3 G5:.5 F5:.5 E5:.5 D5:.5 C#5:3 D5:3 -:1 A5:.5 G5:.5 A5:3 G5:.5 F5:.5 E5:.5 D5:.5 C#5:3 D5:3") },
+    { id: "brahms", t: "Колискова", a: "Й. Брамс", bpm: 100, loops: [1], mel: P("E4 E4 G4:2 E4 E4 G4:2 E4 G4 C5:2 B4 A4 A4 G4:2 D4 E4 F4:2 D4 D4 E4 F4:2 D4 F4 B4:2 A4 G4 B4 C5:3") },
     { id: "free", t: "Вільний ритм", a: "випадкові ноти, як раніше", bpm: 120, loops: [1], mel: null }
   ];
   var song = SONGS[0];
