@@ -382,7 +382,7 @@ function Engine() {
   var best = [0, 0, 0, 0, 0, 0];
   try { var bb = JSON.parse(localStorage.getItem("bus.chess.best") || "[]"); if (bb && bb.length) best = bb; } catch (e) {} while (best.length < 6) best.push(0);
 
-  var lvl = 0, plies = [], startFen = START, over = false, thinking = false, tok = 0, last = null, sel = null, targets = [], anim = null, started = false, promoPend = null, ended = false, noAI = false, resumeOK = true, lastR = null, resSt = null;
+  var lvl = 0, plies = [], startFen = START, over = false, thinking = false, tok = 0, last = null, sel = null, targets = [], anim = null, started = false, promoPend = null, ended = false, noAI = false, two = false, resumeOK = true, lastR = null, resSt = null;
   var cv = $("c"), g = cv.getContext("2d"), S = 320, dpr = 1;
   var GL = "♟♞♝♜♛♚", VS = "︎", FONT = '"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Apple Symbols",serif';
   var MV = [0, 1, 3, 3, 5, 9, 0];
@@ -560,7 +560,7 @@ function Engine() {
     updateInfo(); draw();
     // reactions
     var human = mv > 0;
-    if (!st.over) {
+    if (!st.over && !two) {
       if (st.check) say(human ? "chkP" : "chkA", human ? "s" : "h");
       else if (fl & 4) say("castle", "h", 1800);
       else if (promo) say("promo", human ? "s" : "h");
@@ -568,7 +568,7 @@ function Engine() {
     }
     save();
     if (st.over) { finish(st); return true; }
-    if (E.side < 0 && !noAI) aiTurn(); else { setStat(st.check ? "Шах! Твій хід" : "Твій хід"); }
+    if (two) { setStat((E.side > 0 ? "Хід білих" : "Хід чорних") + (st.check ? " · шах!" : "")); } else if (E.side < 0 && !noAI) aiTurn(); else { setStat(st.check ? "Шах! Твій хід" : "Твій хід"); }
     return true;
   }
   function aiTurn() {
@@ -585,8 +585,8 @@ function Engine() {
     });
   }
   function tap(s) {
-    if (over || thinking || anim || promoPend || E.side !== 1 || !$("ov").hidden) return;
-    var mine = E.board[s] > 0;
+    if (over || thinking || anim || promoPend || (E.side !== 1 && !two) || !$("ov").hidden) return;
+    var mine = E.board[s] * E.side > 0;
     if (sel !== null && sel !== s) {
       var cand = targets.filter(function (x) { return x.t === s; });
       if (cand.length) {
@@ -620,6 +620,18 @@ function Engine() {
   var TITLES = { mate: ["Мат! Ти переміг!", "Мат. Артурович виграв"], stalemate: "Пат: нічия", rep: "Нічия: триразове повторення", "50": "Нічия: правило 50 ходів", insuf: "Нічия: бракує матеріалу для мату", res: "Ти здався" };
   function finish(st, resigned) {
     if (ended) return; ended = true; over = true; thinking = false; tok++; pending = null; clearSave();
+    if (two) {
+      var tt = resigned ? "Партію завершено" : st.code === "mate" ? "Мат! Перемогли " + (st.winner > 0 ? "білі" : "чорні") : TITLES[st.code] || "Нічия";
+      setStat(tt); SFXLIB.seq([523, 659, 784, 1047], 0.1, "triangle", 0.2);
+      setTimeout(function () {
+        if (!ended) return; $("oimg").src = "art-head-wave.png"; $("h").textContent = tt; $("txt").textContent = "Гра вдвох: очки й монети не нараховуються. Грайте на здоров’я!";
+        var lv = $("lv"); lv.innerHTML = ""; var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = "Ще партія"; b1.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(b1);
+        var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Меню"; b2.onclick = function () { two = false; menu(); }; lv.appendChild(b2);
+        var b3 = document.createElement("button"); b3.type = "button"; b3.className = "wide ghost"; b3.textContent = "Переглянути позицію"; b3.onclick = function () { $("ov").hidden = true; }; lv.appendChild(b3);
+        $("ov").hidden = false;
+      }, resigned ? 100 : 900);
+      return;
+    }
     var kind = resigned ? "loss" : st.code === "mate" ? (st.winner > 0 ? "win" : "loss") : "draw";
     var sc = DIFF.pick(0.7, 1, 1.4), L1 = lvl + 1;
     var pts = Math.round((kind === "win" ? 100 + L1 * 40 : kind === "draw" ? 40 + L1 * 10 : 10) * sc);
@@ -647,7 +659,7 @@ function Engine() {
   }
 
   // ---------- save ----------
-  function save() { if (over || startFen !== START) return; try { localStorage.setItem("bus.chess.save", JSON.stringify({ lvl: lvl, moves: plies.map(function (x) { return x.m; }) })); } catch (e) {} }
+  function save() { if (over || two || startFen !== START) return; try { localStorage.setItem("bus.chess.save", JSON.stringify({ lvl: lvl, moves: plies.map(function (x) { return x.m; }) })); } catch (e) {} }
   function clearSave() { try { localStorage.removeItem("bus.chess.save"); } catch (e) {} }
   function readSave() { try { var s = JSON.parse(localStorage.getItem("bus.chess.save") || "null"); if (s && s.moves && s.moves.length && s.lvl >= 0 && s.lvl < 6) return s; } catch (e) {} return null; }
 
@@ -657,9 +669,13 @@ function Engine() {
     $("lvlname").textContent = "Рівень " + (l + 1) + ": " + LVN[l][0]; $("olv").textContent = LVN[l][0]; setMood("n");
   }
   function newGame(l, fen) {
-    reset(l, fen); $("ov").hidden = true; META.clear($("ov")); try { META.begin("chess"); } catch (e) {}
+    two = false; reset(l, fen); $("ov").hidden = true; META.clear($("ov")); try { META.begin("chess"); } catch (e) {}
     if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("chess"); } catch (e) {} }
     updateInfo(); setStat("Твій хід"); say("start", "h", 2000); draw(); clearSave();
+  }
+  function startTwo() {
+    two = true; reset(0); $("lvlname").textContent = "Шахи вдвох"; $("ov").hidden = true; META.clear($("ov"));
+    updateInfo(); setStat("Хід білих"); $("bub").textContent = "Грайте вдвох! Білі ходять першими."; draw();
   }
   function resume() {
     var s = readSave(); if (!s) return false;
@@ -673,6 +689,7 @@ function Engine() {
     META.clear($("ov")); var lv = $("lv"); lv.innerHTML = ""; var sv = readSave();
     if (sv && !over) { var c = document.createElement("button"); c.type = "button"; c.className = "wide"; c.innerHTML = "▶ Продовжити партію<small>рівень " + (sv.lvl + 1) + ", ходів: " + Math.ceil(sv.moves.length / 2) + "</small>"; c.onclick = function () { SFXLIB.ac(); if (!resume()) menu(); }; lv.appendChild(c); }
     else if (!over && plies.length && ended === false && !readSave()) { }
+    var tw = document.createElement("button"); tw.type = "button"; tw.className = "wide"; tw.innerHTML = "👥 Вдвох на одному телефоні<small>білі й чорні ходять по черзі, без комп’ютера</small>"; tw.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(tw);
     LVN.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + L[0] + "<small>" + L[1] + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); newGame(i); }; lv.appendChild(b); });
     $("ov").hidden = false;
   }
@@ -681,11 +698,11 @@ function Engine() {
 
   $("bUndo").onclick = function () {
     if (over || !plies.length || anim) return;
-    var n = thinking ? 1 : (E.side > 0 ? 2 : 1); n = Math.min(n, plies.length);
+    var n = two ? 1 : thinking ? 1 : (E.side > 0 ? 2 : 1); n = Math.min(n, plies.length);
     cancelThink(); while (n--) { E.unmake(); plies.pop(); }
     last = plies.length ? { f: plies[plies.length - 1].m & 127, t: (plies[plies.length - 1].m >> 7) & 127 } : null;
-    sel = null; targets = []; promoPend = null; $("promo").hidden = true; resSt = null; updateInfo(); setStat("Твій хід"); $("bub").textContent = "Гаразд, пробуй ще раз."; setMood("n"); save(); draw();
-    if (E.side < 0 && !noAI) aiTurn();
+    sel = null; targets = []; promoPend = null; $("promo").hidden = true; resSt = null; updateInfo(); setStat(two ? (E.side > 0 ? "Хід білих" : "Хід чорних") : "Твій хід"); $("bub").textContent = "Гаразд, пробуй ще раз."; setMood("n"); save(); draw();
+    if (E.side < 0 && !noAI && !two) aiTurn();
   };
   var resT = 0;
   $("bRes").onclick = function () {
@@ -699,6 +716,7 @@ function Engine() {
   // ---------- test hooks ----------
   var NM = function (s) { return E.nameSq(s); };
   window.__g = {
+    startTwo: startTwo,
     newGame: function (l, fen) { noAI = false; newGame(l == null ? 0 : l, fen); },
     setNoAI: function (v) { noAI = !!v; },
     setFen: function (fen, l) { noAI = true; newGame(l || 0, fen); },

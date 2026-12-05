@@ -65,7 +65,7 @@
     LV = LV0.map(function (b) { var o = {}; for (var k in b) o[k] = b[k]; o.err = b.err * m; o.perr = b.perr * m; return o; });
   }
   applyDiff();
-  var lvl = 0, st = "menu", balls = [], turn = 0, groups = [null, null], inHand = false, breakDone = false, shot = null, over = false, winner = -1, endT = 0, tm = 0, toast = null, anims = [], aimAng = -Math.PI / 2, aimPow = 0, drag = null, cueAnim = null, aiT = 0, aiStage = 0, aiPl = null, mood = "n", started = false, best = [0, 0, 0, 0, 0, 0], pPot = 0, pFouls = 0, FC = 28, FK = 0.55, rollT = 0, sfxT = 0, aiShots = 0, aiPots = 0, placing = false, lastR = null, tipT = 0;
+  var two = false, lvl = 0, st = "menu", balls = [], turn = 0, groups = [null, null], inHand = false, breakDone = false, shot = null, over = false, winner = -1, endT = 0, tm = 0, toast = null, anims = [], aimAng = -Math.PI / 2, aimPow = 0, drag = null, cueAnim = null, aiT = 0, aiStage = 0, aiPl = null, mood = "n", started = false, best = [0, 0, 0, 0, 0, 0], pPot = 0, pFouls = 0, FC = 28, FK = 0.55, rollT = 0, sfxT = 0, aiShots = 0, aiPots = 0, placing = false, lastR = null, tipT = 0;
   try { best = JSON.parse(localStorage.getItem("bus.pool.best") || "[]"); } catch (e) {} while (best.length < 6) best.push(0);
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -278,17 +278,19 @@
       msg = "Фол! Куля в руці"; sub = (sub ? sub + ". " : "") + reason + " (" + (opp === 0 ? "для тебе" : "для Артуровича") + ")";
     } else if (good) { msg = p === 0 ? "Гарний удар! Ще удар" : "Артурович забив і б’є ще"; }
     else { turn = opp; msg = pots.length ? "Не твоя куля. Хід переходить" : "Промах. Хід переходить"; if (p === 1) msg = "Артурович не забив"; else if (pots.length) msg = "Чужа куля. Хід переходить"; }
+    if (two) { var n2 = ["Гравець 1", "Гравець 2"]; if (foul) { msg = "Фол! Куля в руці"; sub = reason + " (для: " + n2[opp] + ")"; } else if (good) { msg = n2[p] + ": гарний удар, ще удар"; } else { msg = pots.length ? "Чужа куля. Хід: " + n2[opp] : "Промах. Хід: " + n2[opp]; } }
     say(msg, sub, 2.4); beginTurn();
   }
   function gameEnd(w, why) {
     over = true; winner = w; st = "gameover"; endT = 0;
+    if (two) { mood = "s"; say("Гравець " + (w + 1) + " виграв!", why === "legal" ? "Чорна вісімка в лузі" : "Суперник схибив на вісімці", 2.5); return; }
     var t = w === 0 ? (why === "legal" ? "Чорна вісімка! Перемога!" : "Артурович забив вісімку не так") : (why === "foul8" ? "Вісімка з фолом: поразка" : why === "early8" ? "Вісімку забито зарано: поразка" : "Артурович виграв");
     if (w === 1 && why === "legal") t = "Артурович забив вісімку";
     mood = w === 0 ? "s" : "h"; say(t, "", 2.5);
   }
   function beginTurn() {
     if (over) return;
-    if (turn === 0) { st = inHand ? "place" : "aim"; drag = null; placing = false; }
+    if (turn === 0 || two) { st = inHand ? "place" : "aim"; drag = null; placing = false; }
     else { st = "ai"; aiT = 0; aiStage = 0; aiPl = null; }
   }
 
@@ -364,20 +366,29 @@
   /* ---------- старт / кінець ---------- */
   function menu() {
     st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    var tb = document.createElement("button"); tb.type = "button"; tb.className = "wide"; tb.innerHTML = "👥 Вдвох на одному телефоні<small>два гравці б'ють по черзі</small>"; tb.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(tb);
     LV.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + L.n + "<small>" + L.d + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
     $("ov").hidden = false;
   }
   DIFF.mount($("ov"), $("lv"));
   DIFF.on(function () { applyDiff(); if (st === "menu") menu(); });
-  function start(i) {
-    lvl = i; META.begin("pool"); $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + LV[i].n;
+  function startTwo() { start(0, true); }
+  function start(i, mp) {
+    two = !!mp; lvl = i; if (!two) META.begin("pool"); $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + LV[i].n;
     if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("pool"); } catch (e) {} }
     var fast = !!LV[i].fast; FC = fast ? 14 : 28; FK = fast ? 0.3 : 0.55;
     rack(); turn = 0; groups = [null, null]; inHand = false; breakDone = false; shot = null; over = false; winner = -1; anims = []; aimAng = -Math.PI / 2; aimPow = 0; drag = null; cueAnim = null; mood = "n"; pPot = 0; pFouls = 0; aiShots = 0; aiPots = 0; tipT = 0;
-    st = "aim"; say("Ти розбиваєш!", "Відтягни палець від кулі й відпусти", 2.6);
+    st = "aim"; say(two ? "Гравець 1 розбиває!" : "Ти розбиваєш!", "Відтягни палець від кулі й відпусти", 2.6); if (two) $("lvlname").textContent = "Більярд вдвох";
     SFXLIB.tone(2600, 0.28, "square", 0.08, 0, 2400);
   }
   function finish() {
+    if (two) {
+      st = "over"; $("h").textContent = "Гравець " + (winner + 1) + " виграв!"; $("txt").textContent = "Гра вдвох: очки й монети не нараховуються.";
+      SFXLIB.seq([523, 659, 784, 1047], 0.1, "triangle", 0.22);
+      var lv2 = $("lv"); lv2.innerHTML = ""; var c1 = document.createElement("button"); c1.type = "button"; c1.textContent = "Ще партія"; c1.onclick = function () { SFXLIB.ac(); startTwo(); }; lv2.appendChild(c1);
+      var c2 = document.createElement("button"); c2.type = "button"; c2.textContent = "Меню"; c2.onclick = function () { $("h").textContent = "Більярд з Артуровичем"; $("txt").textContent = "Обери рівень:"; menu(); }; lv2.appendChild(c2);
+      $("ov").hidden = false; return;
+    }
     st = "over"; var win = winner === 0, mult = DIFF.pick(0.7, 1, 1.4);
     var pts = win ? Math.max(10, Math.round((100 + (lvl + 1) * 30 + pPot * 5 - pFouls) * mult)) : Math.round(pPot * 4 * mult);
     var coins = win ? 6 + lvl * 2 + pPot : Math.min(5, pPot);
@@ -456,7 +467,7 @@
       rrp(g, x0, 3, 174, 36, 9); g.fillStyle = act ? "rgba(255,210,63,.16)" : "rgba(255,255,255,.05)"; g.fill(); g.strokeStyle = act ? "#ffd23f" : "rgba(255,255,255,.18)"; g.lineWidth = act ? 1.8 : 1; g.stroke();
       var tx = x0 + 8;
       if (p) { drawHead(g, x0 + 19, 21, 13, mood); tx = x0 + 38; }
-      g.font = "bold 11px system-ui,sans-serif"; g.fillStyle = act ? "#ffd23f" : "#cfe"; g.textAlign = "left"; g.fillText(p ? "Артурович" : "Ти", tx, 16);
+      g.font = "bold 11px system-ui,sans-serif"; g.fillStyle = act ? "#ffd23f" : "#cfe"; g.textAlign = "left"; g.fillText(two ? (p ? "Гравець 2" : "Гравець 1") : (p ? "Артурович" : "Ти"), tx, 16);
       var grp = groups[p]; g.font = "10px system-ui,sans-serif"; g.fillStyle = "#9ab"; if (grp) g.fillText(GN[grp], tx + (p ? 58 : 20), 16); else g.fillText("стіл відкритий", tx + (p ? 58 : 20) - (p ? 0 : 0), 16);
       var y = 29, ix = tx + 4;
       if (grp) { for (var k = 0; k < 7; k++) { var n = (grp === "S" ? 1 : 9) + k; icon(ix + k * 11, y, n, 4.4, !balls.some(function (b) { return b.n === n && b.on; })); } var clear = remain(grp) === 0; icon(ix + 7 * 11 + 3, y, 8, 4.6, !clear); }
@@ -464,10 +475,10 @@
     });
   }
   function statusText() {
-    if (over) return ""; if (st === "aim") return inHand ? "" : "Твій хід: відтягни палець і відпусти";
-    if (st === "place") return "Куля в руці: перетягни білу кулю й відпусти";
+    if (over) return ""; if (st === "aim") return inHand ? "" : (two ? (turn ? "Гравець 2" : "Гравець 1") + ": відтягни палець і відпусти" : "Твій хід: відтягни палець і відпусти");
+    if (st === "place") return (two ? (turn ? "Гравець 2: " : "Гравець 1: ") : "") + "куля в руці, перетягни білу кулю й відпусти";
     if (st === "ai") return aiStage === 0 ? "Артурович думає…" : "Артурович цілиться…";
-    if (st === "roll" || st === "cue") return turn === 0 ? "Куди ж вона покотиться…" : "Удар Артуровича";
+    if (st === "roll" || st === "cue") return two || turn === 0 ? "Куди ж вона покотиться…" : "Удар Артуровича";
     return "";
   }
   function render() {

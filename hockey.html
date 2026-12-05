@@ -72,7 +72,7 @@
   applyDiff();
   var lvl = 0, st = "menu", me = 0, opp = 0, aiNeed = 3, pucks = [], tm = 0, fx = [], conf = [], started = false, best = [0, 0, 0, 0, 0, 0, 0, 0], lastR = null, coinsRun = 0, perk = { life: 0 };
   var pl = { x: 180, y: 400, vx: 0, vy: 0 }, ai = { x: 180, y: T + 52, vx: 0, vy: 0, dvx: 0, dvy: 0, rt: 0, perr: 0, att: false, aimx: 180 };
-  var tgt = { x: 180, y: 400 }, drag = false, keys = {}, endT = 0, moodT = 0, mood = "n", hint = 0, sfxT = 0, shake = 0;
+  var tgt = { x: 180, y: 400 }, tgt2 = { x: 180, y: 90 }, two = false, owners = {}, drag = false, keys = {}, endT = 0, moodT = 0, mood = "n", hint = 0, sfxT = 0, shake = 0;
   try { best = JSON.parse(localStorage.getItem("bus.hockey.best") || "[]"); } catch (e) {} while (best.length < 8) best.push(0);
 
   function lg(x0, y0, x1, y1, s) { var gr = g.createLinearGradient(x0, y0, x1, y1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
@@ -178,14 +178,14 @@
       g.textAlign = "center"; g.font = "bold 96px system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.1)";
       g.fillText(opp, 180, 215); g.fillText(me, 180, 330);
       g.font = "bold 11px system-ui,sans-serif"; g.textAlign = "left";
-      [[opp, "АРТУРОВИЧ", 214, "#ff9a8f"], [me, "ТИ", 258, "#ffe27a"]].forEach(function (q) {
+      [[opp, two ? "ВЕРХНІЙ" : "АРТУРОВИЧ", 214, "#ff9a8f"], [me, two ? "НИЖНІЙ" : "ТИ", 258, "#ffe27a"]].forEach(function (q) {
         g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 22, q[2] - 14, 98, 20, 8); g.fill(); g.fillStyle = q[3]; g.fillText(q[1], 29, q[2]); g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(q[0], 113, q[2]); g.textAlign = "left";
       });
       g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 270, 200, 68, 20, 8); g.fill(); g.fillStyle = "#cfe8ff"; g.textAlign = "center"; g.fillText("ДО " + Lv.need, 304, 214); g.textAlign = "left";
       if (Lv.fog) { g.fillStyle = lg(0, 140, 0, 340, [[0, "rgba(220,235,255,0)"], [0.5, "rgba(220,235,255,.22)"], [1, "rgba(220,235,255,0)"]]); g.fillRect(L, 140, R - L, 200); }
       pucks.forEach(function (p) { if (p.alive) drawPuck(p); else if (p.wait > 0 && st === "play" && p.wait < 0.5 && (Math.floor(tm * 10) % 2)) { g.globalAlpha = 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(p.sx, p.sy, PR, 0, 7); g.stroke(); g.globalAlpha = 1; } });
       drawMallet(ai, true); drawMallet(pl, false);
-      if (hint > 0 && st === "play") { g.globalAlpha = Math.min(1, hint); g.fillStyle = "rgba(5,15,30,.6)"; rr(g, 50, 392, 260, 40, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("Веди пальцем по своїй половині,", 180, 409); g.fillText("щоб влучити шайбою у ворота Артуровича", 180, 425); g.textAlign = "left"; g.globalAlpha = 1; }
+      if (hint > 0 && st === "play") { g.globalAlpha = Math.min(1, hint); g.fillStyle = "rgba(5,15,30,.6)"; rr(g, 50, 392, 260, 40, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "center"; if (two) { g.fillText("Кожен веде пальцем по своїй половині.", 180, 409); g.fillText("Хто першим забʼє 7 голів, той переміг", 180, 425); } else { g.fillText("Веди пальцем по своїй половині,", 180, 409); g.fillText("щоб влучити шайбою у ворота Артуровича", 180, 425); } g.textAlign = "left"; g.globalAlpha = 1; }
     }
     g.textAlign = "center"; g.lineJoin = "round";
     fx.forEach(function (f) { g.globalAlpha = Math.max(0, 1 - f.t / f.l); g.font = "bold " + f.sz + "px system-ui,sans-serif"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.7)"; g.strokeText(f.s, f.x, f.y - f.t * 10); g.fillStyle = f.c; g.fillText(f.s, f.x, f.y - f.t * 10); g.globalAlpha = 1; });
@@ -196,7 +196,8 @@
   /* ---------- меню ---------- */
   function menu() {
     st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
-    LV.forEach(function (Lv, i) { var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + Lv.n + "<small>" + Lv.d + " · до " + Lv.need + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
+    var tb = document.createElement("button"); tb.type = "button"; tb.className = "wide"; tb.innerHTML = "👥 Вдвох на одному телефоні<small>кожен грає пальцем на своїй половині · до 7 голів</small>"; tb.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(tb);
+    LV.forEach(function (Lv, i) { if (Lv.mp) return; var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + Lv.n + "<small>" + Lv.d + " · до " + Lv.need + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
     $("ov").hidden = false;
   }
   DIFF.mount($("ov"), $("lv"));
@@ -208,8 +209,12 @@
     if (Math.abs(x - (side > 0 ? pl.x : ai.x)) < 36 && Math.abs(y - (side > 0 ? pl.y : ai.y)) < 36) x = x < 180 ? x + 70 : x - 70;
     p.sx = x; p.sy = y; p.alive = false; p.wait = delay; p.vx = p.vy = 0; p.tr = []; p.still = 0;
   }
+  function startTwo() {
+    if (!LV.some(function (x) { return x.mp; })) { var q = {}; for (var k in LV[1]) q[k] = LV[1][k]; q.n = "Вдвох"; q.need = 7; q.two = false; q.mp = true; LV.push(q); }
+    two = true; start(LV.length - 1); two = true; $("lvlname").textContent = "Аерохокей вдвох"; tgt2.x = 180; tgt2.y = 90;
+  }
   function start(i) {
-    lvl = i; var Lv = LV[i]; me = 0; opp = 0; coinsRun = 0; perk = META.begin("hockey"); aiNeed = Lv.need + (perk.life ? 1 : 0);
+    two = false; lvl = i; var Lv = LV[i]; me = 0; opp = 0; coinsRun = 0; perk = LV[i].mp ? { life: 0 } : META.begin("hockey"); aiNeed = Lv.need + (perk.life ? 1 : 0);
     fx = []; conf = []; mood = "n"; moodT = 0; endT = 0; hint = 3.5; drag = false;
     pl.x = 180; pl.y = 400; pl.vx = pl.vy = 0; tgt.x = 180; tgt.y = 400;
     ai.x = 180; ai.y = T + 52; ai.vx = ai.vy = ai.dvx = ai.dvy = 0; ai.rt = 0; ai.att = false;
@@ -272,8 +277,8 @@
   }
   function goal(p, who) {
     p.alive = false; p.tr = [];
-    if (who === "me") { me++; mood = "sad"; fx.push({ s: "ГОЛ!", x: 180, y: 230, c: "#ffd23f", sz: 52, t: 0, l: 1.6 }); fx.push({ s: me >= LV[lvl].need ? "Артурович у шоці!" : "Артурович: «Ну добре...»", x: 180, y: 275, c: "#fff", sz: 14, t: 0, l: 1.6 }); coinsRun += 2; SFXLIB.seq([523, 659, 784, 1047], 0.09, "triangle", 0.25); for (var i = 0; i < 40; i++) conf.push({ x: rnd(40, 320), y: rnd(-20, 80), vx: rnd(-30, 30), vy: rnd(60, 140), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5] }); }
-    else { opp++; mood = "happy"; fx.push({ s: "ГОЛ У ТВОЇ ВОРОТА", x: 180, y: 250, c: "#ff7a6e", sz: 26, t: 0, l: 1.6 }); fx.push({ s: "Артурович: «Ха-ха!»", x: 180, y: 285, c: "#fff", sz: 14, t: 0, l: 1.6 }); SFXLIB.seq([392, 330, 262], 0.12, "sawtooth", 0.13); }
+    if (who === "me") { me++; mood = "sad"; fx.push({ s: "ГОЛ!", x: 180, y: 230, c: "#ffd23f", sz: 52, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : me >= LV[lvl].need ? "Артурович у шоці!" : "Артурович: «Ну добре...»", x: 180, y: 275, c: "#fff", sz: 14, t: 0, l: 1.6 }); coinsRun += 2; SFXLIB.seq([523, 659, 784, 1047], 0.09, "triangle", 0.25); for (var i = 0; i < 40; i++) conf.push({ x: rnd(40, 320), y: rnd(-20, 80), vx: rnd(-30, 30), vy: rnd(60, 140), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5] }); }
+    else { opp++; mood = "happy"; fx.push({ s: two ? "ГОЛ!" : "ГОЛ У ТВОЇ ВОРОТА", x: 180, y: 250, c: "#ff7a6e", sz: two ? 52 : 26, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : "Артурович: «Ха-ха!»", x: 180, y: 285, c: "#fff", sz: 14, t: 0, l: 1.6 }); SFXLIB.seq([392, 330, 262], 0.12, "sawtooth", 0.13); }
     moodT = 1.8; shake = 0.2;
     if (me >= LV[lvl].need || opp >= aiNeed) { st = "end"; endT = 1.5; pucks.forEach(function (q) { q.alive = false; q.wait = 99; }); }
     else serve(p, who === "me" ? -1 : 1, 1.1);
@@ -313,7 +318,7 @@
     if (st === "play") {
       var kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
       if (kx || ky) { tgt.x += kx * 380 * dt; tgt.y += ky * 380 * dt; }
-      aiThink(dt);
+      if (two) { var ex = cl(tgt2.x, L + MR, R - MR), ey = cl(tgt2.y, T + MR, MID - MR); ai.dvx = cl((ex - ai.x) * 26, -1500, 1500); ai.dvy = cl((ey - ai.y) * 26, -1500, 1500); } else aiThink(dt);
     } else { ai.dvx = (180 - ai.x) * 3; ai.dvy = (T + 52 - ai.y) * 3; }
     tgt.x = cl(tgt.x, L + MR, R - MR); tgt.y = cl(tgt.y, MID + MR, B - MR);
     pucks.forEach(function (p) { if (!p.alive && p.wait > 0) { p.wait -= dt; if (p.wait <= 0 && st === "play") { p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; p.alive = true; p.tr = []; } } });
@@ -349,7 +354,16 @@
       }
     }
   }
+  function finishTwo() {
+    st = "over"; var win = me >= LV[lvl].need;
+    $("h").textContent = win ? "Перемогли нижні!" : "Перемогли верхні!"; $("txt").textContent = "Рахунок: " + me + " : " + opp + ". Гра вдвох: очки й монети не нараховуються.";
+    SFXLIB.seq([523, 659, 784, 1047], 0.1, "triangle", 0.22);
+    var lv = $("lv"); lv.innerHTML = ""; var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = "Ще раз"; b1.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(b1);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Меню"; b2.onclick = function () { $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    $("ov").hidden = false;
+  }
   function finish() {
+    if (LV[lvl].mp) return finishTwo();
     st = "over"; var Lv = LV[lvl], win = me >= Lv.need, score = me * 10 + (win ? 30 + Math.max(0, aiNeed - opp) * 5 : 0);
     if (score > (best[lvl] || 0)) { best[lvl] = score; try { localStorage.setItem("bus.hockey.best", JSON.stringify(best)); } catch (e) {} }
     var pts = Math.round((me * 10 + (win ? 40 + lvl * 20 + Math.max(0, aiNeed - opp) * 4 : 0)) * DIFF.pick(0.7, 1, 1.4));
@@ -367,10 +381,18 @@
   /* ---------- керування ---------- */
   function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
   function setT(e) { var p = pt(e); tgt.x = p.x; tgt.y = p.y + (e.pointerType === "touch" ? -26 : 0); }
-  cv.addEventListener("pointerdown", function (e) { drag = true; setT(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} SFXLIB.ac(); e.preventDefault(); });
-  cv.addEventListener("pointermove", function (e) { if (drag || e.pointerType === "mouse") setT(e); });
-  cv.addEventListener("pointerup", function () { drag = false; });
-  cv.addEventListener("pointercancel", function () { drag = false; });
+  function setT2(e) { var p = pt(e); tgt2.x = p.x; tgt2.y = p.y + (e.pointerType === "touch" ? 26 : 0); }
+  cv.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); SFXLIB.ac(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (two) { var o = pt(e).y < MID ? 2 : 1; owners[e.pointerId] = o; if (o === 2) setT2(e); else setT(e); return; }
+    drag = true; setT(e);
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (two) { var o = owners[e.pointerId]; if (o === 2) setT2(e); else if (o === 1) setT(e); return; }
+    if (drag || e.pointerType === "mouse") setT(e);
+  });
+  cv.addEventListener("pointerup", function (e) { delete owners[e.pointerId]; drag = false; });
+  cv.addEventListener("pointercancel", function (e) { delete owners[e.pointerId]; drag = false; });
   addEventListener("keydown", function (e) { if (e.key.indexOf("Arrow") === 0) { keys[e.key] = 1; if (st === "play") e.preventDefault(); } });
   addEventListener("keyup", function (e) { delete keys[e.key]; });
   SFXLIB.bind($("snd"));
