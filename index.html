@@ -589,7 +589,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
       txt += ", їде до вас " + kmTxt(m) + " дорогою";
       if (Math.abs(nm.eff - nm.t) >= 2) txt += " (за розкладом " + fmt(nm.t) + ")";
       txt += left < 1 ? ". Він уже біля вас." : ". Приблизно через " + Math.ceil(left) + " хв.";
-      if (notifyOn() && !pushOn() && (left <= 5 || m <= 1500)) {
+      if (notifyOn() && (!pushOn() || DEMO) && (left <= 5 || m <= 1500)) {
         var nk = new Date().toDateString() + nm.key + nm.j;
         if (!notified[nk]) { notified[nk] = 1; notify("Автобус поруч", s.n + ": буде приблизно через " + Math.max(1, Math.ceil(left)) + " хв (" + kmTxt(m) + ")."); }
       }
