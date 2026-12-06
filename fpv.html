@@ -30,7 +30,7 @@
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
+<div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bZero" type="button" title="Нуль">🎯</button><button id="bInvP" type="button" title="Інвертувати нахил вперед/назад">⇅</button><button id="bInvR" type="button" title="Інвертувати крен">⇄</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
 <div id="ov"><div class="card">
   <h1>🚁 FPV-дрон: симулятор</h1>
   <p>Телефон — це пульт. Зліва: стік газу (вгору/вниз) і повороту. Справа: нахил дрона вперед/назад і вбік — пальцем або нахилом телефона (кнопка «📱 Гіро»). Пролітай крізь ворота на час, не розбивайся об дерева й будівлі. Для найкращого відчуття поверни телефон горизонтально.</p>
@@ -45,6 +45,7 @@
 <script src="config.js"></script>
 <script src="track.js"></script>
 <script src="meta.js"></script>
+<script src="tilt.js"></script>
 <script src="gl3d.js"></script>
 <script>
 (function () {
@@ -170,7 +171,7 @@
     shake = Math.min(1, sp / 40);
   }
   function crash(why) {
-    if (crashT > 0) return; crashes++; penalty += 5; crashT = 1.1; msg = why; msgT = 2; SFXLIB.noise(0.5, 0.35, 500); SFXLIB.tone(110, 0.4, "sawtooth", 0.2, 0, 40); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+    if (crashT > 0) return; crashes++; penalty += 5; crashT = 1.1; msg = why; msgT = 2; SFXLIB.noise(0.5, 0.35, 500); SFXLIB.tone(110, 0.4, "sawtooth", 0.2, 0, 40); buzz([90, 40, 120]);
   }
   function respawn() {
     var gp = nextG > 0 ? W.gates[nextG - 1].p : [0, 0, 0], tgt = W.gates[Math.min(nextG, W.gates.length - 1)].p, pos = [gp[0], Math.max(gp[1], W.hf(gp[0], gp[2]) + 3), gp[2]];
@@ -192,7 +193,7 @@
     if (nextG >= W.gates.length) return; var g = W.gates[nextG], inv = Q.conj(g.q), a = Q.rot(inv, V.sub(prev, g.p)), b = Q.rot(inv, V.sub(D.p, g.p));
     // проходження площини воріт справа назад (рух по -Z)
     if (a[2] > 0 && b[2] <= 0) { var tt = a[2] / (a[2] - b[2]), lx = a[0] + (b[0] - a[0]) * tt, ly = a[1] + (b[1] - a[1]) * tt, rr = Math.hypot(lx, ly);
-      if (rr < g.r * 0.92) { g.done = true; nextG++; SFXLIB.seq([880, 1320], 0.07, "triangle", 0.2); msg = nextG >= W.gates.length ? "Фініш!" : "Брама " + nextG + "/" + W.gates.length; msgT = 1; if (nextG >= W.gates.length) finish(true); }
+      if (rr < g.r * 0.92) { g.done = true; nextG++; SFXLIB.seq([880, 1320], 0.07, "triangle", 0.2); buzz(25); msg = nextG >= W.gates.length ? "Фініш!" : "Брама " + nextG + "/" + W.gates.length; msgT = 1; if (nextG >= W.gates.length) finish(true); }
       else if (rr < g.r * 1.25) { crash("Зачепив раму воріт!"); } }
     // воротa позаду гравця (пролетів повз) — підказка
   }
@@ -230,20 +231,22 @@
     var Ls = touchSticks.L, Rs = touchSticks.R;
     if (Ls) { lx = cl((Ls.x - Ls.ox) / R, -1, 1); ly = cl(-(Ls.y - Ls.oy) / R, -1, 1); got = true; }
     if (Rs) { rx = cl((Rs.x - Rs.ox) / R, -1, 1); ry = cl(-(Rs.y - Rs.oy) / R, -1, 1); got = true; }
-    if (gyro.on && gyro.zero) { var p = (gyro.pitch || 0), r = (gyro.roll || 0); ry = cl(p / 22, -1, 1) * (gyro.invP ? -1 : 1); rx = cl(r / 22, -1, 1) * (gyro.invR ? -1 : 1); if (Math.abs(ry) < 0.05) ry = 0; if (Math.abs(rx) < 0.05) rx = 0; got = true; }
+    if (gyro.on) { var tl = TILT.read(); if (tl.ok) { var dz = function (v, d) { return Math.abs(v) < d ? 0 : v - (v < 0 ? -d : d); }; ry = curve(cl(dz(tl.p, 2.5) / 20, -1, 1)) * (gyro.invP ? -1 : 1); rx = curve(cl(dz(tl.r, 3) / 24, -1, 1)) * (gyro.invR ? -1 : 1); got = true; } }
     var k = keys; if (k.arrowleft) rx -= 1; if (k.arrowright) rx += 1; if (k.arrowup) ry += 1; if (k.arrowdown) ry -= 1; if (k.a) lx -= 1; if (k.d) lx += 1; if (k.w) ly += 1; if (k.s) ly -= 1;
     try { var gps = navigator.getGamepads ? navigator.getGamepads() : []; for (var gi = 0; gi < gps.length; gi++) { var gp = gps[gi]; if (gp && gp.axes && gp.axes.length >= 4) { var dz = function (v) { return Math.abs(v) < 0.06 ? 0 : v; }; lx += dz(gp.axes[0]); ly += -dz(gp.axes[1]); rx += dz(gp.axes[2]); ry += -dz(gp.axes[3]); break; } } } catch (e) {}
     inp.lx = cl(lx, -1, 1); inp.ly = cl(ly, -1, 1); inp.rx = cl(rx, -1, 1); inp.ry = cl(ry, -1, 1);
   }
-  function onOri(e) { if (e.beta === null || e.gamma === null) return; var ang = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0), be = e.beta, ga = e.gamma, pitch, roll;
-    if (ang === 90) { pitch = -ga; roll = be; } else if (ang === 270 || ang === -90) { pitch = ga; roll = -be; } else if (ang === 180) { pitch = be; roll = -ga; } else { pitch = -be; roll = ga; }
-    if (!gyro.zero) gyro.zero = { p: pitch, r: roll }; gyro.pitch = pitch - gyro.zero.p; gyro.roll = roll - gyro.zero.r; }
+  function curve(v) { var a = Math.abs(v); return (v < 0 ? -1 : 1) * Math.pow(a, 1.35); }
+  function buzz(ms) { try { if (navigator.vibrate && localStorage.getItem("bus.game.vib") !== "0") navigator.vibrate(ms); } catch (e) {} }
+  try { gyro.invP = localStorage.getItem("bus.tilt.invP") === "1"; gyro.invR = localStorage.getItem("bus.tilt.invR") === "1"; } catch (e) {}
   $("bGyro").onclick = function () {
-    if (gyro.on) { gyro.on = false; this.classList.remove("on"); this.textContent = "📱 Гіро"; return; }
-    var self = this, go = function () { gyro.on = true; gyro.zero = null; self.classList.add("on"); self.textContent = "📱 Гіро ON"; addEventListener("deviceorientation", onOri); msg = "Тримай телефон зручно — це нуль. Нахили — керування"; msgT = 3; };
-    try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) { DeviceOrientationEvent.requestPermission().then(function (r) { if (r === "granted") go(); }); } else go(); } catch (e) { go(); }
+    var self = this; if (gyro.on) { gyro.on = false; TILT.disable(); this.classList.remove("on"); this.textContent = "📱 Гіро"; return; }
+    TILT.enable().then(function () { gyro.on = true; self.classList.add("on"); self.textContent = "📱 Гіро ON"; msg = "Тримай телефон зручно: це «нуль». Дотик 🎯 — перевстановити"; msgT = 3.5; buzz(30); }, function () { msg = "Немає доступу до датчиків руху"; msgT = 3; });
   };
-  hud.addEventListener("dblclick", function () { gyro.zero = null; });
+  $("bZero").onclick = function () { TILT.zero(); msg = "Нуль встановлено"; msgT = 1.2; buzz(20); };
+  $("bInvP").onclick = function () { gyro.invP = !gyro.invP; try { localStorage.setItem("bus.tilt.invP", gyro.invP ? "1" : "0"); } catch (e) {} this.classList.toggle("on", gyro.invP); msg = gyro.invP ? "Нахил вперед: ніс вгору" : "Нахил вперед: ніс вниз"; msgT = 2; };
+  $("bInvR").onclick = function () { gyro.invR = !gyro.invR; try { localStorage.setItem("bus.tilt.invR", gyro.invR ? "1" : "0"); } catch (e) {} this.classList.toggle("on", gyro.invR); msg = gyro.invR ? "Крен: дзеркально" : "Крен: звичайний"; msgT = 2; };
+  $("bInvP").classList.toggle("on", gyro.invP); $("bInvR").classList.toggle("on", gyro.invR);
   $("bFs").onclick = function () { try { var d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen()); setTimeout(function () { try { screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }, 300); } catch (e) {} };
   var paused = false;
   function togglePause() { if (st !== "play") return; paused = !paused; $("bPause").textContent = paused ? "▶" : "⏸"; }
