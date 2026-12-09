@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#164a9e">
+<title>Фото села й ліцею</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#0f2f66; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; max-width:760px; margin:0 auto; background:#14336b; overflow:hidden; }
+  header { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#0b2350; font-weight:800; font-size:14px; }
+  header a, header button { color:#ffd23f; text-decoration:none; background:none; border:0; font:inherit; font-weight:800; cursor:pointer; }
+  #ttl { flex:1; text-align:center; font-size:15px; user-select:none; }
+  #main { flex:1; overflow-y:auto; padding:10px; -webkit-overflow-scrolling:touch; }
+  details { background:#1d4a96; font-size:12.5px; line-height:1.4; padding:6px 12px; border-radius:10px; margin-bottom:8px; } summary { cursor:pointer; font-weight:700; } ul { margin:4px 0 2px 16px; padding:0; }
+  .up { display:grid; gap:6px; background:rgba(255,255,255,.08); border-radius:12px; padding:10px; margin-bottom:8px; }
+  .up input[type=text] { font:inherit; font-size:15px; padding:9px 11px; border-radius:10px; border:0; background:#fff; color:#111; width:100%; }
+  .btn { font:inherit; font-weight:800; font-size:15px; border:0; border-radius:12px; padding:10px 14px; background:#ffd23f; color:#2a2200; cursor:pointer; } .btn:disabled { opacity:.5; } .btn.g { background:rgba(255,255,255,.18); color:#fff; font-weight:700; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tabs { display:flex; gap:6px; margin:6px 0 8px; } .tabs button { flex:1; font:inherit; font-size:13px; font-weight:700; border:0; border-radius:999px; padding:7px 4px; background:rgba(255,255,255,.14); color:#fff; cursor:pointer; } .tabs button.on { background:#ffd23f; color:#2a2200; }
+  .top { background:linear-gradient(90deg,#7a35b8,#2a5cb8); border-radius:12px; padding:8px 10px; font-size:12.5px; margin-bottom:8px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .card { background:#1d4a96; border-radius:12px; overflow:hidden; cursor:pointer; position:relative; }
+  .card .im { aspect-ratio:4/3; background:#0b2350 center/cover no-repeat; } .card .cp { padding:5px 8px 2px; font-size:13px; min-height:30px; overflow:hidden; } .card .by { padding:0 8px 6px; font-size:11.5px; opacity:.85; display:flex; justify-content:space-between; gap:4px; }
+  .badge { position:absolute; top:6px; left:6px; background:#ff9f1c; color:#2a2200; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; } .badge.w { background:#ffd23f; left:auto; right:6px; }
+  #adm { display:none; background:#5a1e86; padding:8px 10px; border-radius:10px; font-size:12.5px; margin-bottom:8px; } #adm button { font:inherit; font-size:12px; font-weight:700; padding:4px 8px; border-radius:8px; border:0; background:#fff; color:#3a1260; cursor:pointer; margin:2px 2px 2px 0; }
+  #mod { position:fixed; inset:0; z-index:20; background:#071430; display:none; flex-direction:column; max-width:760px; margin:0 auto; }
+  #mod .bar { display:flex; justify-content:space-between; padding:10px; } #mod .bd { flex:1; overflow-y:auto; padding:0 10px 10px; }
+  #mod img { width:100%; max-height:62vh; object-fit:contain; background:#000; border-radius:10px; }
+  .cm { background:rgba(255,255,255,.1); border-radius:10px; padding:5px 9px; margin:5px 0; font-size:14px; overflow-wrap:anywhere; } .cm b { font-size:12px; opacity:.85; } .cm button { float:right; font-size:11px; border:0; background:rgba(255,255,255,.2); color:#fff; border-radius:6px; }
+  #cbar { display:flex; gap:6px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:#0b2350; } #cin { flex:1; font:inherit; font-size:16px; padding:9px 11px; border-radius:10px; border:0; background:#fff; color:#111; }
+  .toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); background:rgba(0,0,0,.88); padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; transition:opacity .2s; pointer-events:none; z-index:99; max-width:90vw; text-align:center; }
+  .empty { text-align:center; opacity:.75; padding:30px 10px; font-size:14px; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">📷 Фото села й ліцею</span><button id="me" type="button">👤</button></header>
+<div id="main">
+  <details><summary>📜 Правила фотоблоку</summary><ul><li>Тільки краєвиди, будівлі, природа, школа, село. <b>Без людей і облич.</b></li><li>Не фотографуй чужі подвір'я, номерні знаки, документи.</li><li>Фото з'являється для всіх після перевірки модератором.</li><li>Не більше 3 фото на добу. За кожне схвалене фото +10 монет, за лайки — ще монети.</li><li>Коментарі — без образ і мату. Порушення карається мутом (як у чаті).</li></ul></details>
+  <div id="adm"></div>
+  <div class="up"><div class="row"><button class="btn" id="pick" type="button">📷 Додати фото</button><span id="lim" style="font-size:12px;opacity:.8"></span></div><input type="text" id="cap" maxlength="60" placeholder="Підпис (наприклад: Ранок біля ставка)"><input type="file" id="file" accept="image/*" hidden><div id="pv"></div></div>
+  <div class="top" id="topbox" style="display:none"></div>
+  <div class="tabs" id="tabs"><button data-t="new" class="on">🆕 Нові</button><button data-t="top">🔥 Популярні</button><button data-t="mine">👤 Мої</button></div>
+  <div class="grid" id="grid"></div><div class="empty" id="empty" style="display:none"></div>
+</div>
+<div id="mod"><div class="bar"><button class="btn g" id="mcl" type="button">✕ Закрити</button><span id="mact"></span></div><div class="bd" id="mbd"></div><div id="cbar"><input id="cin" maxlength="160" placeholder="Коментар…" autocomplete="off"><button class="btn" id="csend" type="button">➤</button></div></div>
+<div class="toast" id="toast"></div>
+<script>window.META_NOPILL = true;</script>
+<script src="config.js"></script>
+<script src="meta.js"></script>
+<script src="track.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var ADMIN_HASH = "d2db3ec9084c5c6981ebf481478732f8abdee274de01d6d68ea2b1caff8939f4", C = window.CONFIG, DAYLIM = 3, REPORT_HIDE = 3;
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem("bus.photo." + k); localStorage.setItem("bus.photo." + k, v); } catch (e) {} return null; }
+  var uid = null; try { uid = localStorage.getItem("bus.chat.uid"); if (!uid) { uid = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); localStorage.setItem("bus.chat.uid", uid); } } catch (e) { uid = "x" + Math.random().toString(36).slice(2, 10); }
+  var admin = false; try { admin = sessionStorage.getItem("bus.chat.adm") === "1"; } catch (e) {}
+  var dbOk = C && C.dbUrl && String(C.dbUrl).indexOf("ВАШ") === -1 && C.key;
+  function base(p) { return C.dbUrl.replace(/\/$/, "") + "/bus/" + C.key + "/" + p + ".json"; }
+  function api(m, p, b) { return fetch(base(p), { method: m, body: b === undefined ? undefined : JSON.stringify(b) }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
+  function toast(t) { var e = $("toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(function () { e.style.opacity = 0; }, 2800); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function nick() { return (window.META && META.nick) || ""; } function avatar() { return (window.META && META.avatar) || "🙂"; }
+  function nkey(n) { return "n_" + String(n).toLowerCase().replace(/[^a-zа-яіїєґ0-9_]/g, "").slice(0, 24); } function ukey() { return "u_" + uid; }
+  /* ---------- фільтр ---------- */
+  var LAT = { a: "а", b: "в", c: "с", e: "е", h: "н", i: "і", k: "к", m: "м", o: "о", p: "р", t: "т", x: "х", y: "у", "0": "о", "3": "з", "4": "ч", "6": "б", "ё": "е", "ъ": "", "ы": "и", "э": "е", "ґ": "г" };
+  function norm(s) { s = String(s).toLowerCase(); var o = ""; for (var i = 0; i < s.length; i++) { var ch = s[i]; o += (ch in LAT) ? LAT[ch] : ch; } return o; }
+  function tokens(s) {
+    var t = norm(s).replace(/[*]/g, "").split(/[^a-zа-яіїєґ]+/).filter(Boolean), out = [], run = "";
+    t.forEach(function (w) { if (w.length === 1) run += w; else { if (run) { out.push(run); run = ""; } out.push(w); } }); if (run) out.push(run);
+    return out.map(function (w) { return w.replace(/(.)\1{2,}/g, "$1$1").replace(/(.)\1+/g, "$1"); });
+  }
+  var BADRX = [/ху[йяєюї]/, /^хй/, /пі?зд/, /^пзд/, /^бл[яє](?:д|ть|ха?)?$/, /бляд/, /^блдь/, /[єеи]б(?:ан|ал|ну|уч|ись|ут)/, /[їє]б[аеиоуя]/, /^[зпнвд]а[єї]б/, /^сук[аиуоє]/, /^сучк/, /^сучар/, /муда[кч]/, /мудил/, /залуп/, /підор|пидор|підар|пидар|педик|пєдик/, /гандон|гондон/, /шлюх|шльонд/, /^хер(?:ня|ов|и|а|у|ом)?$/, /^говн/, /^жоп/, /^срак/, /^сра(?:ти|ть)$/, /^дебіл|^дебил|^ідіот|^идиот|^кретин|^придурок|^дурак|^тупиц|^уродз?$|^лох$|^лошар|^чмо$|^мразь|^мразот|^гнида|^падл|^вилупок/, /^fuck|^shit|^nigg|^bitch/, /^(?:ту)?пізд/ ];
+  function isBad(s) { var t = tokens(s); for (var i = 0; i < t.length; i++) for (var j = 0; j < BADRX.length; j++) if (BADRX[j].test(t[i])) return true; var joined = t.join(""); return /хуй|пізд|пизд|бляд|єбан|ебан|мудак|залуп/.test(joined) && t.length <= 6; }
+  function isContact(s) { return /(https?:|www\.|\.com|\.ua\b|\.net|t\.me|@\w)/i.test(s) || /(\d[\s\-().]*){9,}/.test(s); }
+
+
+  /* ---------- дані ---------- */
+  var meta = {}, likes = {}, coms = {}, reps = {}, mutes = {}, tab = "new", cur = null, cache = {}, busy = false;
+  function getImg(kind, id) { var k = kind + id; if (!cache[k]) cache[k] = api("GET", "photos/" + kind + "/" + id).catch(function () { delete cache[k]; return null; }); return cache[k]; }
+  function myMute() { var a = mutes[ukey()], b = mutes[nkey(nick())], now = Date.now(), res = null; [a, b].forEach(function (m) { if (m && (m.u === 0 || m.u > now)) { if (!res || m.u === 0 || (res.u !== 0 && m.u > res.u)) res = m; } }); return res; }
+  function cnt(o) { return o ? Object.keys(o).length : 0; }
+  function visible(m) { if (admin) return true; if (m.u === uid) return true; if (m.st !== 1) return false; return cnt(reps[m.id]) < REPORT_HIDE; }
+  function list() {
+    var a = Object.keys(meta).map(function (k) { var m = meta[k]; m.id = k; return m; }).filter(visible);
+    if (tab === "mine") a = a.filter(function (m) { return m.u === uid; });
+    else if (tab !== "mine") a = a.filter(function (m) { return m.st === 1 || admin || m.u === uid; });
+    if (tab === "top") a = a.filter(function (m) { return m.st === 1; }).sort(function (x, y) { return cnt(likes[y.id]) - cnt(likes[x.id]) || y.ts - x.ts; }); else a.sort(function (x, y) { return y.ts - x.ts; });
+    return a;
+  }
+  function title(n) { return n >= 8 ? "🏆 Літописець Кунева" : n >= 3 ? "🌄 Мандрівник" : n >= 1 ? "📷 Фотограф-початківець" : ""; }
+  function stats() { var s = {}; Object.keys(meta).forEach(function (k) { var m = meta[k]; if (m.st !== 1) return; var o = s[m.u] || (s[m.u] = { n: m.n, a: m.a, c: 0, l: 0 }); o.c++; o.l += cnt(likes[k]); o.n = m.n; o.a = m.a; }); return s; }
+  function render() {
+    var g = $("grid"), a = list(), w = null, wk = Date.now() - 7 * 864e5; g.innerHTML = "";
+    Object.keys(meta).forEach(function (k) { var m = meta[k]; if (m.st === 1 && m.ts > wk && cnt(likes[k]) > 0 && (!w || cnt(likes[k]) > cnt(likes[w]))) w = k; });
+    a.forEach(function (m) {
+      var d = document.createElement("div"); d.className = "card"; var lc = cnt(likes[m.id]), cc = cnt(coms[m.id]);
+      d.innerHTML = '<div class="im"></div>' + (m.st !== 1 ? '<span class="badge">⏳ на перевірці</span>' : m.id === w ? '<span class="badge w">🏆 Фото тижня</span>' : "") + '<div class="cp">' + esc(m.cap || "") + '</div><div class="by"><span>' + esc(m.a || "") + " " + esc(m.n || "?") + "</span><span>❤" + lc + " 💬" + cc + (admin && cnt(reps[m.id]) ? " ⚑" + cnt(reps[m.id]) : "") + "</span></div>";
+      d.onclick = function () { openPhoto(m.id); }; g.appendChild(d);
+      getImg("th", m.id).then(function (t) { if (t) d.querySelector(".im").style.backgroundImage = "url(" + t + ")"; });
+    });
+    var em = $("empty"); em.style.display = a.length ? "none" : "block"; em.textContent = tab === "mine" ? "Ти ще не додавав фото. Спробуй 📷" : "Поки немає фото. Стань першим! 🌄";
+    var st = stats(), ar = Object.keys(st).map(function (k) { return st[k]; }).sort(function (x, y) { return y.c - x.c || y.l - x.l; }).slice(0, 3), tb = $("topbox");
+    tb.style.display = ar.length ? "block" : "none"; tb.innerHTML = "<b>🏅 Найкращі фотографи:</b><br>" + ar.map(function (x, i) { return ["🥇", "🥈", "🥉"][i] + " " + esc(x.a) + " " + esc(x.n) + " — " + x.c + " фото, ❤" + x.l + " · " + title(x.c); }).join("<br>");
+    var lim = todayCount(); $("lim").textContent = "Сьогодні додано: " + lim + " з " + DAYLIM;
+  }
+  function todayCount() { var d0 = new Date(); d0.setHours(0, 0, 0, 0); return Object.keys(meta).filter(function (k) { return meta[k].u === uid && meta[k].ts >= d0.getTime(); }).length; }
+  function poll() {
+    if (!dbOk || busy || document.hidden) return; busy = true;
+    var jobs = [api("GET", "photos/meta"), api("GET", "photos/likes"), api("GET", "photos/com"), api("GET", "photos/rep"), api("GET", "chat/mute")]; if (admin) jobs.push(api("GET", "chat/blocked"));
+    Promise.all(jobs).then(function (r) {
+      meta = r[0] || {}; likes = r[1] || {}; coms = r[2] || {}; reps = r[3] || {}; mutes = {}; var mm = r[4] || {}; Object.keys(mm).forEach(function (k) { mutes[decodeURIComponent(k)] = mm[k]; });
+      render(); rewards(); if (cur) paintModal(); if (admin) paintAdmin();
+    }).catch(function () {}).then(function () { busy = false; });
+  }
+  function rewards() {
+    var done = {}; try { done = JSON.parse(ls("rw") || "{}"); } catch (e) {} var add = 0, ch = false;
+    Object.keys(meta).forEach(function (k) { var m = meta[k]; if (m.u !== uid || m.st !== 1) return; var d = done[k] || { a: 0, l: 0 }, l = Math.min(20, cnt(likes[k]));
+      if (!d.a) { d.a = 1; add += 10; ch = true; } if (l > d.l) { add += l - d.l; d.l = l; ch = true; } done[k] = d; });
+    if (ch && add > 0 && window.META && META.add) { META.add(add); ls("rw", JSON.stringify(done)); toast("🪙 +" + add + " монет за твої фото!"); } else if (ch) ls("rw", JSON.stringify(done));
+  }
+  /* ---------- завантаження ---------- */
+  function resize(file, max, q, cap) {
+    return new Promise(function (ok, no) {
+      var im = new Image(), u = URL.createObjectURL(file); im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, max / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        var d = cv.toDataURL("image/jpeg", q); while (d.length > cap && q > 0.3) { q -= 0.08; d = cv.toDataURL("image/jpeg", q); } URL.revokeObjectURL(u); d.length > cap ? no("big") : ok(d);
+      }; im.onerror = function () { no("bad"); }; im.src = u;
+    });
+  }
+  $("pick").onclick = function () {
+    if (!dbOk) return toast("Потрібен інтернет і налаштована база"); if (!nick()) { toast("Спершу вибери ім'я — кнопка 👤"); return; }
+    var m = myMute(); if (m && !admin) return toast("Ти в муті, додавати фото поки не можна");
+    if (!admin && todayCount() >= DAYLIM) return toast("Сьогодні вже 3 фото. Приходь завтра 🙂");
+    $("file").value = ""; $("file").click();
+  };
+  $("file").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; var cap = $("cap").value.replace(/\s+/g, " ").trim();
+    if (cap && !admin) { if (isBad(cap)) { $("cap").value = ""; return toast("Підпис містить заборонені слова"); } if (isContact(cap)) return toast("У підписі не можна посилань і номерів"); }
+    $("pick").disabled = true; toast("Стискаю фото…");
+    Promise.all([resize(f, 1024, 0.74, 150000), resize(f, 360, 0.62, 30000)]).then(function (r) {
+      var id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), rec = { u: uid, n: nick(), a: avatar(), ts: Date.now(), cap: cap, st: admin ? 1 : 0 };
+      return api("PUT", "photos/img/" + id, r[0]).then(function () { return api("PUT", "photos/th/" + id, r[1]); }).then(function () { return api("PUT", "photos/meta/" + id, rec); }).then(function () { $("cap").value = ""; toast(admin ? "Фото додано" : "Фото надіслано на перевірку ✅"); try { if (window.trackPlay) window.trackPlay("photos"); } catch (e) {} meta[id] = rec; render(); poll(); });
+    }).catch(function () { toast("Не вдалося додати фото. Спробуй інше."); }).then(function () { $("pick").disabled = false; });
+  };
+  /* ---------- перегляд ---------- */
+  function openPhoto(id) { cur = id; $("mod").style.display = "flex"; $("mbd").innerHTML = "<div class='empty'>Завантаження…</div>"; paintModal(true); }
+  $("mcl").onclick = function () { cur = null; $("mod").style.display = "none"; };
+  function paintModal(first) {
+    var m = meta[cur]; if (!m) { cur = null; $("mod").style.display = "none"; return; } var lk = likes[cur] || {}, liked = !!lk[uid], c = coms[cur] || {};
+    var ids = Object.keys(c).sort(function (a, b) { return c[a].ts - c[b].ts; }), keepScroll = $("mbd").scrollTop, imgEl = $("mbd").querySelector("img"), src = imgEl ? imgEl.src : "";
+    var h = (src ? "<img src='" + src + "'>" : "<div class='empty' id='imgph'>Завантаження…</div>") + "<div style='padding:8px 2px;font-size:15px'><b>" + esc(m.cap || "") + "</b><br><small>" + esc(m.a || "") + " " + esc(m.n || "?") + " · " + esc(title(stats()[m.u] ? stats()[m.u].c : 0)) + (m.st !== 1 ? " · ⏳ на перевірці" : "") + "</small></div><div class='row' id='pact'></div><div style='margin-top:8px'><b>Коментарі (" + ids.length + ")</b></div><div id='cl'></div>";
+    $("mbd").innerHTML = h;
+    var act = $("pact"); var lb = document.createElement("button"); lb.className = "btn g"; lb.textContent = (liked ? "❤️ " : "🤍 ") + cnt(lk); lb.onclick = function () { like(cur, liked); }; act.appendChild(lb);
+    if (m.u !== uid) { var rb = document.createElement("button"); rb.className = "btn g"; rb.textContent = reps[cur] && reps[cur][uid] ? "⚑ Скаргу надіслано" : "⚑ Поскаржитись"; rb.disabled = !!(reps[cur] && reps[cur][uid]); rb.onclick = function () { api("PUT", "photos/rep/" + cur + "/" + uid, 1).then(function () { (reps[cur] = reps[cur] || {})[uid] = 1; paintModal(); toast("Дякуємо! Модератор перевірить."); }); }; act.appendChild(rb); }
+    if (admin) { if (m.st !== 1) { var ap = document.createElement("button"); ap.className = "btn"; ap.textContent = "✅ Схвалити"; ap.onclick = function () { api("PATCH", "photos/meta/" + cur, { st: 1 }).then(function () { meta[cur].st = 1; paintModal(); render(); toast("Схвалено"); }); }; act.appendChild(ap); } }
+    if (admin || m.u === uid) { var db = document.createElement("button"); db.className = "btn g"; db.textContent = "🗑 Видалити"; db.onclick = function () { if (confirm("Видалити це фото?")) delPhoto(cur); }; act.appendChild(db); }
+    var cl = $("cl"); ids.forEach(function (k) { var x = c[k], d = document.createElement("div"); d.className = "cm"; d.innerHTML = "<b>" + esc(x.a || "") + " " + esc(x.n || "?") + (x.adm ? " 👮" : "") + "</b><br><span></span>"; d.querySelector("span").textContent = x.t; if (admin || x.u === uid) { var b = document.createElement("button"); b.textContent = "🗑"; b.onclick = function () { api("DELETE", "photos/com/" + cur + "/" + k).then(function () { delete coms[cur][k]; paintModal(); }); }; d.insertBefore(b, d.firstChild); } cl.appendChild(d); });
+    $("mbd").scrollTop = keepScroll;
+    if (!src) getImg("img", cur).then(function (d) { if (!d || cur === null || !$("imgph")) return; var i = document.createElement("img"); i.src = d; $("imgph").replaceWith(i); });
+  }
+  function like(id, liked) {
+    if (!nick()) return toast("Спершу вибери ім'я — кнопка 👤"); var m = meta[id]; if (m && m.u === uid) return toast("Свої фото лайкати не можна 🙂");
+    var p = api(liked ? "DELETE" : "PUT", "photos/likes/" + id + "/" + uid, liked ? undefined : 1); (likes[id] = likes[id] || {}); if (liked) delete likes[id][uid]; else likes[id][uid] = 1; paintModal(); render(); p.catch(function () { toast("Не вдалося"); });
+  }
+  function delPhoto(id) { Promise.all(["meta", "img", "th", "likes", "com", "rep"].map(function (k) { return api("DELETE", "photos/" + k + "/" + id); })).then(function () { delete meta[id]; cur = null; $("mod").style.display = "none"; render(); toast("Видалено"); }).catch(function () { toast("Не вдалося"); }); }
+  var lastC = 0, lastT = "";
+  function sendC() {
+    var inp = $("cin"), t = inp.value.replace(/\s+/g, " ").trim(); if (!t || !cur) return; if (!nick()) return toast("Спершу вибери ім'я — кнопка 👤");
+    var mt = myMute(); if (mt && !admin) return toast("Ти в муті ще на деякий час");
+    var now = Date.now(); if (now - lastC < 2000) return toast("Не так швидко 🙂"); if (t === lastT) return toast("Таке вже було");
+    if (!admin) {
+      if (isBad(t)) { inp.value = ""; punish(t); return; } if (isContact(t)) return toast("Не можна посилання й номери телефонів");
+    }
+    lastC = now; lastT = t; inp.value = ""; var cid = "c" + now.toString(36) + Math.random().toString(36).slice(2, 4), rec = { n: nick(), a: avatar(), t: t, ts: now, u: uid }; if (admin) rec.adm = 1;
+    (coms[cur] = coms[cur] || {})[cid] = rec; paintModal(); api("PUT", "photos/com/" + cur + "/" + cid, rec).catch(function () { toast("Не вдалося надіслати"); });
+  }
+  function punish(text) {
+    var key = ukey(); api("GET", "chat/strikes/" + key).then(function (s) {
+      s = s || { c: 0, ts: 0 }; if (Date.now() - (s.ts || 0) > 14 * 864e5) s.c = 0; s.c++; s.ts = Date.now();
+      var ms = s.c === 1 ? 0 : s.c === 2 ? 10 * 6e4 : s.c === 3 ? 864e5 : 7 * 864e5, jobs = [api("PUT", "chat/strikes/" + key, s), api("PUT", "chat/blocked/b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { n: nick(), u: uid, t: String(text).slice(0, 160), ts: Date.now(), c: s.c })];
+      if (ms) { var rec = { u: Date.now() + ms, n: nick(), ts: Date.now(), auto: 1 }; mutes[key] = rec; mutes[nkey(nick())] = rec; jobs.push(api("PUT", "chat/mute/" + key, rec)); jobs.push(api("PUT", "chat/mute/" + encodeURIComponent(nkey(nick())), rec)); }
+      Promise.all(jobs); toast(ms ? "🚫 Заборонене слово. Ти отримав мут (чат і фото)." : "⚠️ Це слово заборонене. Наступного разу буде мут.");
+    }).catch(function () { toast("⚠️ Це слово заборонене."); });
+  }
+  $("csend").onclick = sendC; $("cin").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendC(); } });
+  $("me").onclick = function () { if (window.META) META.open("me"); };
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.onclick = function () { tab = b.getAttribute("data-t"); Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (x) { x.classList.toggle("on", x === b); }); render(); }; });
+  /* ---------- модератор ---------- */
+  function sha(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+  var taps = 0, tapT = 0;
+  $("ttl").onclick = function () { var n = Date.now(); taps = n - tapT < 1500 ? taps + 1 : 1; tapT = n; if (taps >= 5) { taps = 0; if (admin) { admin = false; try { sessionStorage.removeItem("bus.chat.adm"); } catch (e) {} $("adm").style.display = "none"; render(); toast("Режим модератора вимкнено"); return; } var p = prompt("Пароль модератора:"); if (!p) return; if (!window.crypto || !crypto.subtle) return toast("Потрібне захищене з'єднання (https)"); sha("kuny:" + p).then(function (h) { if (h === ADMIN_HASH) { admin = true; try { sessionStorage.setItem("bus.chat.adm", "1"); } catch (e) {} poll(); toast("👮 Режим модератора"); } else toast("Невірний пароль"); }); } };
+  function paintAdmin() {
+    var a = $("adm"); a.style.display = "block"; var pend = Object.keys(meta).filter(function (k) { return meta[k].st !== 1; }), rep = Object.keys(reps).filter(function (k) { return meta[k] && cnt(reps[k]); });
+    a.innerHTML = "<b>👮 Модератор.</b> На перевірці: <b>" + pend.length + "</b>. Зі скаргами: <b>" + rep.length + "</b>.<br>" + (pend.length ? "Відкрийте фото з міткою «⏳ на перевірці» і натисніть ✅ або 🗑." : "Нових фото немає.");
+    if (pend.length) { var b = document.createElement("button"); b.textContent = "Відкрити перше"; b.onclick = function () { openPhoto(pend[0]); }; a.appendChild(document.createElement("br")); a.appendChild(b); }
+  }
+  render(); poll(); setInterval(poll, 6000); document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  window.__p = { meta: function () { return meta; } };
+})();
+</script>
+</body>
+</html>
