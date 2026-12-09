@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c4fa8">
+<title>Слова зі спорту</title>
+<style>
+  :root { --y:#ffd23f; --b:#1e5fc7; --b2:#164a9e; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#0f3a7d; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; overflow:hidden; }
+  body { display:flex; flex-direction:column; height:100dvh; max-width:760px; margin:0 auto; background:linear-gradient(#1f6fe0,#8fd0ff 45%,#58b043 78%,#2f7a2e); }
+  header { display:flex; align-items:center; gap:8px; padding:6px 10px; font-size:14px; font-weight:800; background:rgba(8,30,70,.35); }
+  header a, header button { color:var(--y); text-decoration:none; background:none; border:0; font:inherit; font-weight:800; cursor:pointer; padding:4px 2px; white-space:nowrap; }
+  header span { flex:1; min-width:0; text-align:center; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #play { flex:1; display:none; min-height:0; grid-template-columns:1fr; grid-template-rows:1fr auto auto; grid-template-areas:"grid" "pill" "wheel"; }
+  #gridBox { grid-area:grid; display:flex; align-items:center; justify-content:center; min-height:0; padding:6px; }
+  #grid { display:grid; gap:4px; }
+  .cell { border-radius:8px; background:rgba(255,255,255,.0); display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; }
+  .cell.on { background:rgba(228,238,255,.9); box-shadow:inset 0 -3px 0 rgba(0,0,0,.12); } .cell.on.found { background:#1d56b8; color:#fff; animation:pop .35s; } .cell.on.hint { background:#ffe38a; color:#6b4a00; }
+  @keyframes pop { 0%{transform:scale(.4)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  #pillBox { grid-area:pill; display:flex; justify-content:center; align-items:center; min-height:46px; gap:10px; }
+  #pill { min-width:60px; padding:6px 18px; border-radius:999px; background:var(--b); font-weight:900; font-size:24px; letter-spacing:3px; text-align:center; opacity:0; transition:opacity .1s; } #pill.show { opacity:1; } #pill.bad { background:#e0484f; animation:shake .3s; } #pill.ok { background:#2fbf71; } #pill.bonus { background:#ff9f1c; }
+  @keyframes shake { 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  #wheelBox { grid-area:wheel; display:flex; align-items:center; justify-content:center; padding:4px 0 8px; }
+  #wheel { position:relative; width:min(80vw,310px); height:min(80vw,310px); border-radius:50%; background:rgba(245,248,255,.88); touch-action:none; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+  #wheel svg { position:absolute; inset:0; pointer-events:none; } .lt { position:absolute; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:var(--b); background:transparent; pointer-events:none; transition:background .08s,color .08s; } .lt.sel { background:var(--b); color:#fff; }
+  #shuf { position:absolute; left:50%; top:50%; width:48px; height:48px; margin:-24px 0 0 -24px; border-radius:50%; border:0; background:rgba(0,0,0,.08); font-size:22px; cursor:pointer; } 
+  .tools { display:flex; gap:8px; align-items:center; font-weight:800; font-size:13px; }
+  .tb { font:inherit; font-weight:800; font-size:14px; padding:7px 12px; border-radius:999px; border:0; background:rgba(255,255,255,.9); color:#1b3d78; cursor:pointer; }
+  .bn { font-size:12px; background:rgba(8,30,70,.45); padding:6px 10px; border-radius:999px; }
+  #menu { position:absolute; inset:0; z-index:5; display:grid; align-content:start; justify-items:center; gap:10px; text-align:center; padding:56px 14px 20px; background:linear-gradient(rgba(10,40,95,.93),rgba(10,40,95,.97)); overflow:auto; }
+  #menu[hidden] { display:none; } #menu h1 { margin:0; font-size:24px; color:var(--y); } #menu p { margin:0; font-size:13.5px; line-height:1.4; max-width:340px; opacity:.93; }
+  .sports { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; width:min(560px,100%); }
+  .sp { font:inherit; border:0; border-radius:14px; padding:10px 8px; background:rgba(255,255,255,.12); color:#fff; cursor:pointer; display:grid; gap:2px; justify-items:center; } .sp b { font-size:15px; } .sp small { opacity:.8; font-size:11.5px; } .sp .em { font-size:30px; } .sp:disabled { opacity:.4; cursor:default; } .sp.done { background:rgba(47,191,113,.3); }
+  .btn { font:inherit; font-weight:800; font-size:16px; border:0; border-radius:12px; padding:11px 24px; cursor:pointer; background:var(--y); color:#2a2200; } .btn.ghost { background:rgba(255,255,255,.16); color:#fff; font-weight:700; }
+  .stg { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; } .stg button { width:52px; height:52px; border-radius:14px; border:0; font:inherit; font-size:20px; font-weight:900; background:var(--y); color:#2a2200; cursor:pointer; } .stg button:disabled { background:rgba(255,255,255,.18); color:#9bb; }
+  .toast { position:fixed; left:50%; top:56px; transform:translateX(-50%); background:rgba(0,0,0,.78); padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; z-index:20; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
+  @media (orientation:landscape) and (max-height:560px) {
+    #play { grid-template-columns:1fr auto; grid-template-rows:1fr auto; grid-template-areas:"grid wheel" "grid pill"; } #wheel { width:min(64vh,300px); height:min(64vh,300px); } #wheelBox { padding:2px 8px 0 0; } #pillBox { min-height:38px; } #pill { font-size:20px; padding:4px 14px; }
+    .lt { width:46px; height:46px; margin:-23px 0 0 -23px; font-size:23px; } #menu { padding:44px 14px 10px; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">🔤 Слова зі спорту</span><div class="tools" id="tools" style="display:none"><span class="bn" id="bn">⭐ 0</span><button class="tb" id="hint" type="button">💡</button></div><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div id="play">
+  <div id="gridBox"><div id="grid"></div></div>
+  <div id="pillBox"><div id="pill"></div></div>
+  <div id="wheelBox"><div id="wheel"><svg id="svg"></svg><button id="shuf" type="button" aria-label="Перемішати">🔀</button></div></div>
+</div>
+<div id="menu"><div id="mbox" style="display:grid;gap:10px;justify-items:center;width:100%"></div></div>
+<div class="toast" id="toast"></div>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var SPORTS = [{"n":"Легка атлетика","e":"🏃","f":"Марафонська дистанція — 42 км 195 м.","S":[{"L":"БГЗАІ","R":3,"C":5,"W":[["ЗАБІГ",2,0,0],["БІГ",0,4,1]],"B":[]},{"L":"ЯЕТПМА","R":4,"C":4,"W":[["ТЕМП",2,0,0],["МЕТА",0,0,1],["ЯМА",1,2,1]],"B":[]},{"L":"СРИДКЯО","R":4,"C":4,"W":[["ЯДРО",1,0,0],["КРОС",0,2,1],["ДИСК",3,0,0]],"B":[]},{"L":"СРКЕТТАА","R":5,"C":5,"W":[["ТРАСА",4,0,0],["СТАРТ",0,0,1],["ТРЕК",1,0,0]],"B":[]}]},{"n":"Футбол","e":"⚽","f":"У футбольній команді на полі грають 11 гравців.","S":[{"L":"ЙМАЧТ","R":4,"C":4,"W":[["ТАЙМ",2,0,0],["МАТЧ",0,0,1]],"B":[]},{"L":"ОАЛІГФ","R":3,"C":4,"W":[["ЛІГА",0,0,0],["ГОЛ",0,2,1],["ФОЛ",2,0,0]],"B":[]},{"L":"ПСРДУАТ","R":3,"C":4,"W":[["УДАР",1,0,0],["ПАС",0,2,1],["АУТ",0,0,1]],"B":[]}]},{"n":"Баскетбол","e":"🏀","f":"Баскетбольне кільце висить на висоті 3,05 м.","S":[{"L":"АЧЙТМ","R":4,"C":4,"W":[["ТАЙМ",1,0,0],["МАТЧ",0,1,1]],"B":[]},{"L":"ИКОШКД","R":5,"C":5,"W":[["КИДОК",4,0,0],["КОШИК",0,0,1]],"B":[]},{"L":"КОШНДЗА","R":4,"C":5,"W":[["ДОШКА",1,0,0],["ЗОНА",0,1,1],["ДАНК",3,0,0]],"B":[]},{"L":"ІАГНЛОФ","R":3,"C":5,"W":[["ФІНАЛ",0,0,0],["ФОЛ",0,0,1],["ЛІГА",2,0,0]],"B":[]},{"L":"ПТРСКАІЕ","R":3,"C":6,"W":[["ПАРКЕТ",0,0,0],["ПАС",0,0,1],["СІТКА",2,0,0]],"B":[]}]},{"n":"Волейбол","e":"🏐","f":"Волейбол придумав Вільям Морґан 1895 року.","S":[{"L":"ШСЙЕМ","R":3,"C":4,"W":[["СМЕШ",0,0,0],["ЕЙС",0,2,1]],"B":[]},{"L":"БЧЛОКО","R":4,"C":4,"W":[["БЛОК",3,0,0],["ОЧКО",0,2,1]],"B":[]},{"L":"АКПЯІРСТ","R":3,"C":6,"W":[["ПАРТІЯ",0,0,0],["ПАС",0,0,1],["СІТКА",2,0,0]],"B":[]}]},{"n":"Плавання","e":"🏊","f":"Основні стилі плавання: кроль, брас, батерфляй і на спині.","S":[{"L":"ВАНОД","R":3,"C":4,"W":[["ВОДА",0,0,0],["ДНО",0,2,1]],"B":[]},{"L":"ЛТИЬСА","R":5,"C":5,"W":[["СТИЛЬ",3,0,0],["ЛАСТИ",0,1,1]],"B":[]},{"L":"УХТРАБТС","R":4,"C":5,"W":[["СТАРТ",3,0,0],["БРАС",0,0,1],["РУХ",1,0,0]],"B":[]}]},{"n":"Теніс","e":"🎾","f":"Найстаріший турнір — Вімблдон, його проводять з 1877 року.","S":[{"L":"НІСТЕ","R":3,"C":5,"W":[["ТЕНІС",0,0,0],["СЕТ",0,4,1]],"B":[]},{"L":"ААПДОР","R":4,"C":4,"W":[["ПАРА",1,0,0],["ДРОП",0,2,1]],"B":[]},{"L":"ККОБУРТЛ","R":5,"C":5,"W":[["КУБОК",1,0,0],["ЛОБ",0,3,1],["КОРТ",1,0,1]],"B":[]},{"L":"ТЧГСМЙАЕ","R":4,"C":4,"W":[["ГЕЙМ",0,0,0],["МАТЧ",0,3,1],["ЕЙС",0,1,1]],"B":["СЕТ"]}]},{"n":"Бокс","e":"🥊","f":"Раунд у боксі триває 3 хвилини.","S":[{"L":"АУНДР","R":4,"C":5,"W":[["РАУНД",2,0,0],["УДАР",0,1,1]],"B":[]},{"L":"ОКРЕСБ","R":4,"C":6,"W":[["БОКСЕР",3,0,0],["БОКС",0,3,1]],"B":[]}]},{"n":"Гімнастика","e":"🤸","f":"Гімнастика була в програмі перших сучасних Олімпійських ігор 1896 року.","S":[{"L":"СТІМА","R":3,"C":4,"W":[["МІСТ",2,0,0],["МАТ",0,3,1]],"B":[]},{"L":"ТЗНЕЛА","R":3,"C":5,"W":[["ЛЕНТА",1,0,0],["ЗАЛ",0,4,1]],"B":[]}]},{"n":"Хокей","e":"🏒","f":"Шайба важить приблизно 160–170 грамів.","S":[{"L":"ГАОІЛ","R":3,"C":4,"W":[["ЛІГА",0,0,0],["ГОЛ",0,2,1]],"B":[]},{"L":"АРРВОТО","R":6,"C":7,"W":[["ВОРОТАР",3,0,0],["ВОРОТА",0,3,1]],"B":[]}]},{"n":"Шахи","e":"♟️","f":"У шаховій дошці 64 клітини.","S":[{"L":"РПТУА","R":3,"C":4,"W":[["ТУРА",2,0,0],["ПАТ",0,0,1]],"B":[]},{"L":"АТМГІБ","R":3,"C":6,"W":[["ГАМБІТ",2,0,0],["МАТ",0,5,1]],"B":[]},{"L":"КАПДІХШ","R":3,"C":5,"W":[["ПІШАК",0,0,0],["ШАХ",0,2,1],["ХІД",2,2,0]],"B":[]},{"L":"НЧПЛСОАЕ","R":4,"C":5,"W":[["ПОЛЕ",2,1,0],["СЛОН",0,2,1],["ЧАС",0,0,0]],"B":[]}]},{"n":"Велоспорт","e":"🚴","f":"Найвідоміша велогонка світу — «Тур де Франс».","S":[{"L":"ПМАЕТ","R":4,"C":4,"W":[["ТЕМП",0,0,0],["ЕТАП",0,1,1]],"B":[]},{"L":"АКМАЕР","R":4,"C":6,"W":[["КАМЕРА",3,0,0],["РАМА",0,1,1]],"B":[]},{"L":"ЬКУЛТРЕ","R":3,"C":4,"W":[["ТРЕК",0,0,0],["ТУР",0,0,1],["РУЛЬ",2,0,0]],"B":[]},{"L":"ШМЕКСООЛ","R":4,"C":6,"W":[["КОЛЕСО",3,0,0],["ШОСЕ",0,3,1],["ШОЛОМ",1,0,0]],"B":[]}]},{"n":"Лижі","e":"⛷️","f":"Біатлон поєднує лижні гонки та стрільбу.","S":[{"L":"ИМЗАЬ","R":4,"C":4,"W":[["МАЗЬ",3,0,0],["ЗИМА",0,1,1]],"B":[]},{"L":"ТТСААР","R":5,"C":5,"W":[["ТРАСА",1,0,0],["СТАРТ",0,0,1]],"B":[]},{"L":"ГИІЯНЖЛС","R":4,"C":5,"W":[["ЛИЖНЯ",1,0,0],["СНІГ",0,3,1],["ЛИЖІ",0,1,1]],"B":[]}]},{"n":"Боротьба","e":"🤼","f":"Боротьба — один із найдавніших видів спорту на Олімпійських іграх.","S":[{"L":"ИСЗЛА","R":3,"C":4,"W":[["СИЛА",2,0,0],["ЗАЛ",0,2,1]],"B":[]},{"L":"ЯТСОРП","R":4,"C":5,"W":[["СПОРТ",3,0,0],["ПОЯС",0,0,1]],"B":[]}]},{"n":"Настільний теніс","e":"🏓","f":"Настільний теніс ще називають пінг-понгом.","S":[{"L":"ТІСНЕ","R":3,"C":5,"W":[["ТЕНІС",0,0,0],["СЕТ",0,4,1]],"B":[]},{"L":"ІАКЛСТ","R":4,"C":5,"W":[["СІТКА",2,0,0],["СТІЛ",0,1,1]],"B":[]},{"L":"АГЕДРМЙУ","R":4,"C":6,"W":[["УДАР",3,0,0],["ГУМА",0,2,1],["ГЕЙМ",0,2,0]],"B":[]}]},{"n":"Фізкультура","e":"🏅","f":"Регулярна зарядка зміцнює здоров’я й покращує настрій.","S":[{"L":"ЗАТЛМ","R":3,"C":3,"W":[["МАТ",1,0,0],["ЗАЛ",0,1,1]],"B":[]},{"L":"КБУЧОР","R":4,"C":5,"W":[["ОБРУЧ",2,0,0],["УРОК",0,0,1]],"B":[]}]}];
+  var $ = function (i) { return document.getElementById(i); };
+  SFXLIB.bind($("snd"));
+  var KEY = "words", started = false;
+  function toast(m) { var t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.opacity = 0; }, 1900); }
+  function buzz(ms) { try { if (navigator.vibrate && localStorage.getItem("bus.game.vib") !== "0") navigator.vibrate(ms); } catch (e) {} }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var prog = []; try { prog = JSON.parse(localStorage.getItem("bus.words.prog") || "[]"); } catch (e) {}
+  function done(i) { return +prog[i] || 0; }
+  function saveProg() { try { localStorage.setItem("bus.words.prog", JSON.stringify(prog)); } catch (e) {} }
+  function unlocked(i) { return i === 0 || done(i - 1) >= SPORTS[i - 1].S.length; }
+
+  /* ----- стан етапу ----- */
+  var si = 0, ti = 0, T = null, cells = {}, found = {}, bonusFound = {}, hints = 0, letters = [], sel = [], dragging = false, pts = 0, wheelPos = [], over = false;
+  function startStage(s, t) {
+    si = s; ti = t; T = SPORTS[s].S[t]; found = {}; bonusFound = {}; hints = 0; sel = []; over = false; cells = {};
+    T.W.forEach(function (w, wi) { for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; (cells[k] = cells[k] || { ch: w[0][i], r: r, c: c, ws: [], shown: false, hint: false }).ws.push(wi); } });
+    letters = T.L.split(""); shuffle(letters);
+    $("menu").hidden = true; $("play").style.display = "grid"; $("tools").style.display = "flex"; $("ttl").textContent = SPORTS[s].e + " " + SPORTS[s].n + " " + (t + 1) + "/" + SPORTS[s].S.length;
+    try { META.begin(KEY); } catch (e) {} if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
+    buildGrid(); buildWheel(); pts = 0; paintBn(); showPill("", "");
+  }
+  function paintBn() { $("bn").textContent = "⭐ " + Object.keys(bonusFound).length; }
+  function buildGrid() {
+    var g = $("grid"), box = $("gridBox"); g.innerHTML = ""; var W = box.clientWidth - 12, H = box.clientHeight - 12, cs = Math.max(26, Math.min(56, Math.floor((W - (T.C - 1) * 4) / T.C), Math.floor((H - (T.R - 1) * 4) / T.R)));
+    g.style.gridTemplateColumns = "repeat(" + T.C + "," + cs + "px)"; g.style.gridTemplateRows = "repeat(" + T.R + "," + cs + "px)"; g.style.fontSize = Math.round(cs * 0.58) + "px";
+    for (var r = 0; r < T.R; r++) for (var c = 0; c < T.C; c++) { var d = document.createElement("div"), k = r + "_" + c, cl = cells[k]; d.className = "cell" + (cl ? " on" + (cl.shown ? " found" : cl.hint ? " hint" : "") : ""); d.id = "c" + k; if (cl && (cl.shown || cl.hint)) d.textContent = cl.ch; g.appendChild(d); }
+  }
+  function paintCell(k, cls) { var d = $("c" + k), cl = cells[k]; if (!d) return; d.className = "cell on " + cls; d.textContent = cl.ch; }
+  addEventListener("resize", function () { if (T && $("play").style.display === "grid") { buildGrid(); layoutWheel(); } });
+  /* ----- колесо ----- */
+  function buildWheel() {
+    var w = $("wheel"); Array.prototype.slice.call(w.querySelectorAll(".lt")).forEach(function (e) { w.removeChild(e); });
+    letters.forEach(function (ch, i) { var e = document.createElement("div"); e.className = "lt"; e.textContent = ch; e.id = "L" + i; w.appendChild(e); }); layoutWheel(); drawLine(null);
+  }
+  function layoutWheel() {
+    var w = $("wheel"), S = w.clientWidth, n = letters.length, R = S / 2 - (S < 260 ? 30 : 36); wheelPos = [];
+    letters.forEach(function (ch, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / n, x = S / 2 + Math.cos(a) * R, y = S / 2 + Math.sin(a) * R, e = $("L" + i); if (e) { e.style.left = x + "px"; e.style.top = y + "px"; } wheelPos.push([x, y]); });
+  }
+  function drawLine(pt) {
+    var svg = $("svg"), S = $("wheel").clientWidth; svg.setAttribute("viewBox", "0 0 " + S + " " + S); var pts_ = sel.map(function (i) { return wheelPos[i]; }); if (pt && sel.length) pts_.push(pt);
+    svg.innerHTML = pts_.length > 1 ? "<polyline fill='none' stroke='#1e5fc7' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' opacity='.85' points='" + pts_.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + "'/>" : "";
+  }
+  function paintSel() { letters.forEach(function (c, i) { var e = $("L" + i); if (e) e.className = "lt" + (sel.indexOf(i) >= 0 ? " sel" : ""); }); showPill(sel.map(function (i) { return letters[i]; }).join(""), ""); }
+  function showPill(txt, cls) { var p = $("pill"); p.textContent = txt; p.className = txt ? "show " + cls : ""; }
+  function hit(x, y) { var rad = $("wheel").clientWidth < 260 ? 30 : 34; for (var i = 0; i < wheelPos.length; i++) { var dx = x - wheelPos[i][0], dy = y - wheelPos[i][1]; if (dx * dx + dy * dy < rad * rad) return i; } return -1; }
+  function local(e) { var r = $("wheel").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function addLetter(i) { if (sel.indexOf(i) >= 0) { if (sel.length > 1 && sel[sel.length - 2] === i) { sel.pop(); paintSel(); SFXLIB.tone(380 + sel.length * 60, 0.04, "sine", 0.06); } return; } sel.push(i); paintSel(); SFXLIB.tone(420 + sel.length * 70, 0.07, "sine", 0.1); buzz(6); }
+  var wh = $("wheel");
+  wh.addEventListener("pointerdown", function (e) { if (over) return; e.preventDefault(); SFXLIB.ac(); if (e.target.id === "shuf") return; var p = local(e), i = hit(p[0], p[1]); if (i < 0) return; dragging = true; try { wh.setPointerCapture(e.pointerId); } catch (er) {} sel = []; addLetter(i); drawLine(p); });
+  wh.addEventListener("pointermove", function (e) { if (!dragging) return; var p = local(e), i = hit(p[0], p[1]); if (i >= 0) addLetter(i); drawLine(p); });
+  function up() { if (!dragging) return; dragging = false; var w = sel.map(function (i) { return letters[i]; }).join(""); sel = []; drawLine(null); letters.forEach(function (c, i) { var e = $("L" + i); if (e) e.className = "lt"; }); if (w.length >= 2) submit(w); else showPill("", ""); }
+  wh.addEventListener("pointerup", up); wh.addEventListener("pointercancel", up);
+  $("shuf").addEventListener("click", function (e) { e.stopPropagation(); if (over) return; shuffle(letters); buildWheel(); SFXLIB.tone(300, 0.06, "triangle", 0.08); });
+  /* ----- перевірка слів ----- */
+  function submit(w) {
+    var wi = -1; T.W.forEach(function (x, i) { if (x[0] === w) wi = i; });
+    if (wi >= 0) {
+      if (found[wi]) { showPill(w, "bad"); toast("Це слово вже знайдено"); setTimeout(function () { showPill("", ""); }, 700); SFXLIB.tone(260, 0.1, "square", 0.08); return; }
+      reveal(wi); showPill(w, "ok"); setTimeout(function () { showPill("", ""); }, 600); SFXLIB.seq([660, 880], 0.07, "triangle", 0.14); buzz(15);
+      if (T.W.every(function (x, i) { return found[i]; })) setTimeout(finish, 650);
+    } else if (T.B.indexOf(w) >= 0) {
+      if (bonusFound[w]) { showPill(w, "bad"); toast("Бонусне слово вже було"); setTimeout(function () { showPill("", ""); }, 700); return; }
+      bonusFound[w] = 1; paintBn(); showPill(w, "bonus"); toast("⭐ Бонусне слово зі спорту! +5 очок"); setTimeout(function () { showPill("", ""); }, 900); SFXLIB.seq([784, 988, 1175], 0.07, "triangle", 0.14); buzz([10, 30, 10]);
+    } else { showPill(w, "bad"); SFXLIB.tone(180, 0.2, "sawtooth", 0.1, 0, 120); buzz(30); setTimeout(function () { showPill("", ""); }, 600); }
+  }
+  function reveal(wi) { found[wi] = 1; var w = T.W[wi]; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; cells[k].shown = true; paintCell(k, "found"); } }
+  function hintFn() {
+    if (over) return; var cand = []; T.W.forEach(function (w, wi) { if (found[wi]) return; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; if (!cells[k].shown && !cells[k].hint) cand.push([k, wi]); } });
+    if (!cand.length) return; var p = cand[Math.floor(Math.random() * cand.length)]; cells[p[0]].hint = true; hints++; paintCell(p[0], "hint"); SFXLIB.tone(600, 0.1, "triangle", 0.1); toast("💡 Підказка (−10 очок). Використано: " + hints);
+    T.W.forEach(function (w, wi) { if (found[wi]) return; var all = true; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; if (!cells[k].shown && !cells[k].hint) all = false; } if (all) { found[wi] = 1; for (var j = 0; j < w[0].length; j++) { var r2 = w[1] + (w[3] ? j : 0), c2 = w[2] + (w[3] ? 0 : j), k2 = r2 + "_" + c2; cells[k2].shown = true; paintCell(k2, "found"); } } });
+    if (T.W.every(function (x, i) { return found[i]; })) setTimeout(finish, 650);
+  }
+  $("hint").addEventListener("click", hintFn);
+  function finish() {
+    if (over) return; over = true; var nb = Object.keys(bonusFound).length, m = DIFF.pick(0.8, 1, 1.3), n = T.W.length, last = ti === SPORTS[si].S.length - 1;
+    var p = Math.max(10, 30 + 10 * n + 5 * nb - 10 * hints) + (last ? 50 : 0), cn = Math.max(1, 2 + n + nb * 2 - hints + (last ? 10 : 0)); p = Math.round(p * m); cn = Math.round(cn * m);
+    var r = null; try { r = META.end(KEY, { pts: p, coins: cn }); } catch (e) {}
+    if (done(si) < ti + 1) { prog[si] = ti + 1; saveProg(); }
+    SFXLIB.seq([523, 659, 784, 1047], 0.12, "triangle", 0.18); buzz([20, 40, 20]);
+    var words = T.W.map(function (x) { return x[0]; }).join(", ");
+    setTimeout(function () {
+      menuShow("<h1>" + (last ? "🏆 " + SPORTS[si].n + ": пройдено!" : "✅ Етап пройдено!") + "</h1><p>Слова: " + words + (nb ? "<br>⭐ Бонусних слів: " + nb : "") + (hints ? "<br>💡 Підказок: " + hints : "") + "</p>" + (last ? "<p>🎓 " + SPORTS[si].f + "</p>" : "") + "<div id='gain'></div><button class='btn' id='nx' type='button'>" + (last ? "До списку видів спорту" : "Наступний етап →") + "</button><button class='btn ghost' id='lst' type='button'>Список видів спорту</button>", function (b) {
+        try { META.clear(b); if (r) META.gain(r, b); } catch (e) {}
+        b.querySelector("#nx").onclick = function () { SFXLIB.ac(); if (last) menuSports(); else startStage(si, ti + 1); };
+        b.querySelector("#lst").onclick = menuSports;
+      });
+    }, 500);
+  }
+  /* ----- меню ----- */
+  function menuShow(html, bind) { $("play").style.display = "none"; $("tools").style.display = "none"; $("ttl").textContent = "🔤 Слова зі спорту"; $("menu").hidden = false; $("mbox").innerHTML = html; if (bind) bind($("mbox")); }
+  function menuSports() {
+    var h = "<h1>🔤 Слова зі спорту</h1><p>З літер у колі склади слова про спорт і заповни кросворд. Проводь пальцем по літерах. Знайшов зайве спортивне слово — отримаєш бонус ⭐.</p><div id='dm'></div><div class='sports'>";
+    SPORTS.forEach(function (s, i) { var d = done(i), tot = s.S.length, un = unlocked(i); h += "<button class='sp" + (d >= tot ? " done" : "") + "' data-i='" + i + "' type='button'" + (un ? "" : " disabled") + "><span class='em'>" + (un ? s.e : "🔒") + "</span><b>" + s.n + "</b><small>" + (un ? (d >= tot ? "✅ пройдено" : "етап " + (d + 1) + " з " + tot) : "пройди попередній") + "</small></button>"; });
+    menuShow(h + "</div>", function (b) { try { DIFF.mount(b.querySelector("#dm")); } catch (e) {} Array.prototype.forEach.call(b.querySelectorAll(".sp"), function (x) { x.onclick = function () { SFXLIB.ac(); menuStages(+x.getAttribute("data-i")); }; }); });
+  }
+  function menuStages(i) {
+    var s = SPORTS[i], d = done(i), h = "<h1>" + s.e + " " + s.n + "</h1><p>Оберіть етап (пройдено " + Math.min(d, s.S.length) + " з " + s.S.length + ").</p><div class='stg'>";
+    s.S.forEach(function (t, k) { h += "<button data-k='" + k + "' type='button'" + (k <= d ? "" : " disabled") + ">" + (k + 1) + "</button>"; });
+    menuShow(h + "</div><button class='btn ghost' id='bk' type='button'>← Назад</button>", function (b) { b.querySelector("#bk").onclick = menuSports; Array.prototype.forEach.call(b.querySelectorAll(".stg button"), function (x) { x.onclick = function () { SFXLIB.ac(); startStage(i, +x.getAttribute("data-k")); }; }); });
+  }
+  menuSports();
+  window.__g = { S: function () { return SPORTS; }, start: startStage, submit: submit, hint: hintFn, state: function () { return { found: Object.keys(found).length, total: T && T.W.length, over: over, hints: hints, bonus: Object.keys(bonusFound).length, words: T && T.W.map(function (w) { return w[0]; }), bonusW: T && T.B, prog: prog, L: letters.join("") }; }, wheelPos: function () { return wheelPos; }, letters: function () { return letters; } };
+})();
+</script>
+</body>
+</html>
