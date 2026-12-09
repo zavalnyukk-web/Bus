@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#164a9e">
+<title>Чат гравців</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#0f2f66; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  body { display:flex; flex-direction:column; height:100dvh; max-width:720px; margin:0 auto; background:#14336b; }
+  header { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#0b2350; font-weight:800; font-size:14px; }
+  header a, header button { color:#ffd23f; text-decoration:none; background:none; border:0; font:inherit; font-weight:800; cursor:pointer; }
+  #ttl { flex:1; text-align:center; font-size:15px; user-select:none; }
+  #rules { background:#1d4a96; font-size:12.5px; line-height:1.4; padding:6px 12px; }
+  #rules summary { cursor:pointer; font-weight:700; } #rules ul { margin:4px 0 2px 16px; padding:0; }
+  #adm { display:none; background:#5a1e86; padding:6px 10px; font-size:12.5px; }
+  #adm button { font:inherit; font-size:12px; font-weight:700; padding:4px 8px; border-radius:8px; border:0; background:#fff; color:#3a1260; cursor:pointer; margin:2px 2px 2px 0; }
+  #adm .lst { max-height:140px; overflow:auto; margin-top:4px; background:rgba(0,0,0,.25); border-radius:8px; padding:4px 8px; }
+  #adm .lst div { padding:3px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+  #msgs { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; -webkit-overflow-scrolling:touch; }
+  .m { display:flex; gap:8px; max-width:88%; align-self:flex-start; } .m.me { align-self:flex-end; flex-direction:row-reverse; }
+  .av { width:34px; height:34px; border-radius:50%; background:#2a5cb8; display:flex; align-items:center; justify-content:center; font-size:20px; flex:none; }
+  .bub { background:#2a5cb8; border-radius:14px 14px 14px 4px; padding:6px 10px; min-width:0; } .m.me .bub { background:#1f8f5a; border-radius:14px 14px 4px 14px; } .m.adm .bub { background:#7a35b8; }
+  .nm { font-size:11.5px; opacity:.85; font-weight:700; display:flex; gap:6px; align-items:center; } .nm small { font-weight:400; opacity:.7; }
+  .tx { font-size:15px; line-height:1.35; word-wrap:break-word; overflow-wrap:anywhere; white-space:pre-wrap; } .tx.hid { font-style:italic; opacity:.6; }
+  .act { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; } .act button { font:inherit; font-size:11px; border:0; background:rgba(255,255,255,.18); color:#fff; border-radius:8px; padding:2px 7px; cursor:pointer; }
+  .sys { align-self:center; font-size:12px; opacity:.75; text-align:center; background:rgba(0,0,0,.25); padding:4px 10px; border-radius:999px; }
+  #bar { display:flex; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:#0b2350; }
+  #inp { flex:1; font:inherit; font-size:16px; padding:10px 12px; border-radius:12px; border:0; outline:0; background:#fff; color:#111; }
+  #send { font:inherit; font-weight:800; border:0; border-radius:12px; padding:0 16px; background:#ffd23f; color:#2a2200; cursor:pointer; } #send:disabled, #inp:disabled { opacity:.5; }
+  #warn { display:none; background:#b3202a; padding:7px 12px; font-size:13px; font-weight:700; text-align:center; }
+  #warn.ok { background:#2a5cb8; }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:rgba(0,0,0,.85); padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; max-width:90vw; text-align:center; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">💬 Чат гравців</span><button id="me" type="button">👤</button></header>
+<details id="rules"><summary>📜 Правила чату</summary><ul><li>Поважай інших: без образ, глузувань і мату.</li><li>Не пиши номери телефонів, адреси та посилання.</li><li>Побачив погане повідомлення — натисни «⚑ Поскаржитись».</li><li>Порушення: попередження → мут на 10 хв → на добу → на тиждень. Повідомлення зберігаються 7 днів.</li></ul></details>
+<div id="adm"></div>
+<div id="warn"></div>
+<div id="msgs"></div>
+<div id="bar"><input id="inp" maxlength="160" placeholder="Напиши повідомлення…" autocomplete="off"><button id="send" type="button">➤</button></div>
+<div class="toast" id="toast"></div>
+<script>window.META_NOPILL = true;</script>
+<script src="config.js"></script>
+<script src="meta.js"></script>
+<script src="track.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var ADMIN_HASH = "d2db3ec9084c5c6981ebf481478732f8abdee274de01d6d68ea2b1caff8939f4";
+  var C = window.CONFIG, MAXLEN = 160, KEEP_MS = 7 * 864e5, REPORT_HIDE = 3;
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem("bus.chat." + k); localStorage.setItem("bus.chat." + k, v); } catch (e) {} return null; }
+  var uid = ls("uid"); if (!uid) { uid = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); ls("uid", uid); }
+  var admin = false; try { admin = sessionStorage.getItem("bus.chat.adm") === "1"; } catch (e) {}
+  var dbOk = C && C.dbUrl && String(C.dbUrl).indexOf("ВАШ") === -1 && C.key;
+  function base(p) { return C.dbUrl.replace(/\/$/, "") + "/bus/" + C.key + "/chat/" + p + ".json"; }
+  function api(m, p, body) { return fetch(base(p), { method: m, body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
+  function toast(t) { var e = $("toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(function () { e.style.opacity = 0; }, 2600); }
+  function nick() { return (window.META && META.nick) || ""; }
+  function avatar() { return (window.META && META.avatar) || "🙂"; }
+  function nkey(n) { return "n_" + String(n).toLowerCase().replace(/[^a-zа-яіїєґ0-9_]/g, "").slice(0, 24); }
+  function ukey() { return "u_" + uid; }
+
+  /* ---------- фільтр ---------- */
+  var LAT = { a: "а", b: "в", c: "с", e: "е", h: "н", i: "і", k: "к", m: "м", o: "о", p: "р", t: "т", x: "х", y: "у", "0": "о", "3": "з", "4": "ч", "6": "б", "ё": "е", "ъ": "", "ы": "и", "э": "е", "ґ": "г" };
+  function norm(s) { s = String(s).toLowerCase(); var o = ""; for (var i = 0; i < s.length; i++) { var ch = s[i]; o += (ch in LAT) ? LAT[ch] : ch; } return o; }
+  function tokens(s) {
+    var t = norm(s).replace(/[*]/g, "").split(/[^a-zа-яіїєґ]+/).filter(Boolean), out = [], run = "";
+    t.forEach(function (w) { if (w.length === 1) run += w; else { if (run) { out.push(run); run = ""; } out.push(w); } }); if (run) out.push(run);
+    return out.map(function (w) { return w.replace(/(.)\1{2,}/g, "$1$1").replace(/(.)\1+/g, "$1"); });
+  }
+  var BADRX = [/ху[йяєюї]/, /^хй/, /пі?зд/, /^пзд/, /^бл[яє](?:д|ть|ха?)?$/, /бляд/, /^блдь/, /[єеи]б(?:ан|ал|ну|уч|ись|ут)/, /[їє]б[аеиоуя]/, /^[зпнвд]а[єї]б/, /^сук[аиуоє]/, /^сучк/, /^сучар/, /муда[кч]/, /мудил/, /залуп/, /підор|пидор|підар|пидар|педик|пєдик/, /гандон|гондон/, /шлюх|шльонд/, /^хер(?:ня|ов|и|а|у|ом)?$/, /^говн/, /^жоп/, /^срак/, /^сра(?:ти|ть)$/, /^дебіл|^дебил|^ідіот|^идиот|^кретин|^придурок|^дурак|^тупиц|^уродз?$|^лох$|^лошар|^чмо$|^мразь|^мразот|^гнида|^падл|^вилупок/, /^fuck|^shit|^nigg|^bitch/, /^(?:ту)?пізд/ ];
+  function isBad(s) { var t = tokens(s); for (var i = 0; i < t.length; i++) for (var j = 0; j < BADRX.length; j++) if (BADRX[j].test(t[i])) return true; var joined = t.join(""); return /хуй|пізд|пизд|бляд|єбан|ебан|мудак|залуп/.test(joined) && t.length <= 6; }
+  function isContact(s) { return /(https?:|www\.|\.com|\.ua\b|\.net|t\.me|@\w)/i.test(s) || /(\d[\s\-().]*){9,}/.test(s); }
+
+  /* ---------- стан ---------- */
+  var msgs = [], mutes = {}, reps = {}, lastSend = 0, lastText = "", busy = false, first = true, stuck = true;
+  function myMute() { var a = mutes[ukey()], b = mutes[nkey(nick())], now = Date.now(), res = null; [a, b].forEach(function (m) { if (m && (m.u === 0 || m.u > now)) { if (!res || m.u === 0 || (res.u !== 0 && m.u > res.u)) res = m; } }); return res; }
+  function fmtLeft(u) { if (u === 0) return "назавжди"; var s = Math.max(1, Math.round((u - Date.now()) / 1000)); if (s < 3600) return Math.ceil(s / 60) + " хв"; if (s < 86400) return Math.ceil(s / 3600) + " год"; return Math.ceil(s / 86400) + " дн"; }
+  function hm(ts) { var d = new Date(ts); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function warn(t, ok) { var w = $("warn"); if (!t) { w.style.display = "none"; return; } w.textContent = t; w.className = ok ? "ok" : ""; w.style.display = "block"; }
+  function refreshInput() {
+    var m = myMute(), n = nick(), off = !dbOk || !n || (m && !admin);
+    $("inp").disabled = !!off; $("send").disabled = !!off;
+    if (!dbOk) warn("Чат працює лише при підключеному інтернеті й налаштованій базі.");
+    else if (!n) warn("Спершу вибери ім’я — натисни 👤 угорі.", true);
+    else if (m && !admin) warn("🔇 Ти в муті ще " + fmtLeft(m.u) + ". Читати чат можна, писати поки ні.");
+    else warn("");
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function repCount(id) { var r = reps[id]; return r ? Object.keys(r).length : 0; }
+  function render() {
+    var box = $("msgs"), nearEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.innerHTML = "";
+    var now = Date.now(); if (!msgs.length) { var s = document.createElement("div"); s.className = "sys"; s.textContent = "Поки тихо. Напиши першим 👋"; box.appendChild(s); }
+    msgs.forEach(function (m) {
+      var hide = repCount(m.id) >= REPORT_HIDE && !admin, mine = m.u === uid, d = document.createElement("div");
+      d.className = "m" + (mine ? " me" : "") + (m.adm ? " adm" : "");
+      var rc = repCount(m.id);
+      d.innerHTML = '<div class="av">' + esc(m.a || "🙂") + '</div><div class="bub"><div class="nm"><span>' + esc(m.n || "?") + (m.adm ? " 👮" : "") + "</span><small>" + hm(m.ts) + (admin && rc ? " · ⚑" + rc : "") + '</small></div><div class="tx' + (hide ? " hid" : "") + '"></div><div class="act"></div></div>';
+      d.querySelector(".tx").textContent = hide ? "Повідомлення приховано до перевірки модератором" : m.t;
+      var act = d.querySelector(".act");
+      if (!mine && !hide && !m.adm) { var rb = document.createElement("button"); rb.textContent = reps[m.id] && reps[m.id][uid] ? "⚑ Скаргу надіслано" : "⚑ Поскаржитись"; rb.disabled = !!(reps[m.id] && reps[m.id][uid]); rb.onclick = function () { api("PUT", "rep/" + m.id + "/" + uid, 1).then(function () { (reps[m.id] = reps[m.id] || {})[uid] = 1; render(); toast("Дякуємо! Модератор перевірить."); }).catch(function () { toast("Не вдалось надіслати"); }); }; act.appendChild(rb); }
+      if (admin && !mine) {
+        [["🗑", 0, "del"], ["🔇10хв", 10 * 6e4], ["🔇1д", 864e5], ["🔇7д", 7 * 864e5], ["🚫", -1]].forEach(function (a) { var b = document.createElement("button"); b.textContent = a[0]; b.onclick = function () { if (a[2] === "del") delMsg(m.id); else muteUser(m, a[1]); }; act.appendChild(b); });
+      }
+      box.appendChild(d);
+    });
+    if (nearEnd || stuck) { box.scrollTop = box.scrollHeight; stuck = false; }
+  }
+  function delMsg(id) { api("DELETE", "msgs/" + id).then(function () { msgs = msgs.filter(function (x) { return x.id !== id; }); render(); }).catch(function () { toast("Не вдалось видалити"); }); }
+  function muteUser(m, ms) {
+    var until = ms < 0 ? 0 : Date.now() + ms, rec = { u: until, n: m.n || "", ts: Date.now() }, jobs = [];
+    if (m.u) jobs.push(api("PUT", "mute/u_" + m.u, rec)); if (m.n) jobs.push(api("PUT", "mute/" + encodeURIComponent(nkey(m.n)), rec));
+    Promise.all(jobs).then(function () { mutes["u_" + m.u] = rec; mutes[nkey(m.n)] = rec; toast("Гравця «" + m.n + "» заглушено: " + fmtLeft(until)); poll(); }).catch(function () { toast("Не вдалось"); });
+  }
+
+  /* ---------- опитування ---------- */
+  function poll() {
+    if (!dbOk || busy || document.hidden) return; busy = true;
+    var jobs = [api("GET", "msgs"), api("GET", "mute"), api("GET", "rep")]; if (admin) jobs.push(api("GET", "blocked"));
+    Promise.all(jobs).then(function (r) {
+      var o = r[0] || {}, arr = Object.keys(o).map(function (k) { var v = o[k]; v.id = k; return v; }).filter(function (v) { return v && typeof v.t === "string"; }).sort(function (a, b) { return a.ts - b.ts; });
+      mutes = {}; var mm = r[1] || {}; Object.keys(mm).forEach(function (k) { mutes[decodeURIComponent(k)] = mm[k]; });
+      reps = r[2] || {}; var now = Date.now();
+      if (first) { first = false; cleanup(arr); }
+      msgs = arr.filter(function (m) { return now - m.ts < KEEP_MS; }).slice(-80);
+      render(); refreshInput(); if (admin) paintAdmin(r[3] || {});
+    }).catch(function () {}).then(function () { busy = false; });
+  }
+  function cleanup(arr) {
+    var now = Date.now(), old = arr.filter(function (m) { return now - m.ts >= KEEP_MS; }).slice(0, 30); old.forEach(function (m) { api("DELETE", "msgs/" + m.id).catch(function () {}); api("DELETE", "rep/" + m.id).catch(function () {}); });
+    var keep = arr.filter(function (m) { return now - m.ts < KEEP_MS; }); if (keep.length > 250) keep.slice(0, keep.length - 200).slice(0, 40).forEach(function (m) { api("DELETE", "msgs/" + m.id).catch(function () {}); });
+  }
+
+  /* ---------- надсилання ---------- */
+  function strikeAndPunish(text) {
+    var key = ukey();
+    return api("GET", "strikes/" + key).then(function (s) {
+      s = s || { c: 0, ts: 0 }; if (Date.now() - (s.ts || 0) > 14 * 864e5) s.c = 0; s.c++; s.ts = Date.now();
+      var ms = s.c === 1 ? 0 : s.c === 2 ? 10 * 6e4 : s.c === 3 ? 864e5 : 7 * 864e5, jobs = [api("PUT", "strikes/" + key, s), api("PUT", "blocked/b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { n: nick(), u: uid, t: String(text).slice(0, 160), ts: Date.now(), c: s.c })];
+      if (ms) { var rec = { u: Date.now() + ms, n: nick(), ts: Date.now(), auto: 1 }; mutes[key] = rec; mutes[nkey(nick())] = rec; jobs.push(api("PUT", "mute/" + key, rec)); jobs.push(api("PUT", "mute/" + encodeURIComponent(nkey(nick())), rec)); }
+      return Promise.all(jobs).then(function () { return { c: s.c, ms: ms }; });
+    }).catch(function () { return { c: 1, ms: 0 }; });
+  }
+  function send() {
+    var inp = $("inp"), t = inp.value.replace(/\s+/g, " ").trim(); if (!t || !nick() || !dbOk) return;
+    if (myMute() && !admin) { refreshInput(); return; }
+    var now = Date.now(); if (now - lastSend < 2000) { toast("Не так швидко 🙂"); return; } if (t === lastText) { toast("Таке повідомлення вже було"); return; }
+    if (!admin) {
+      if (isBad(t)) { inp.value = ""; strikeAndPunish(t).then(function (r) { refreshInput(); warn(r.ms ? "🚫 Заборонене слово. Мут: " + fmtLeft(Date.now() + r.ms) + "." : "⚠️ Це слово заборонене. Повідомлення не надіслано. Наступного разу буде мут."); setTimeout(refreshInput, 6000); }); return; }
+      if (isContact(t)) { toast("Не можна писати посилання й номери телефонів"); return; }
+    }
+    lastSend = now; lastText = t; inp.value = "";
+    var id = "m" + now.toString(36) + Math.random().toString(36).slice(2, 5), rec = { n: nick(), a: avatar(), t: t, ts: now, u: uid }; if (admin) rec.adm = 1;
+    msgs.push({ id: id, n: rec.n, a: rec.a, t: t, ts: now, u: uid, adm: rec.adm }); stuck = true; render();
+    api("PUT", "msgs/" + id, rec).then(poll).catch(function () { toast("Не вдалось надіслати"); });
+    try { if (window.trackPlay) window.trackPlay("chat"); } catch (e) {}
+  }
+  $("send").onclick = send; $("inp").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
+  $("me").onclick = function () { if (window.META) META.open("me"); };
+  setInterval(function () { refreshInput(); }, 4000);
+
+  /* ---------- модератор ---------- */
+  function sha(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+  var taps = 0, tapT = 0;
+  $("ttl").onclick = function () { var n = Date.now(); taps = n - tapT < 1500 ? taps + 1 : 1; tapT = n; if (taps >= 5) { taps = 0; if (admin) { admin = false; try { sessionStorage.removeItem("bus.chat.adm"); } catch (e) {} $("adm").style.display = "none"; render(); toast("Режим модератора вимкнено"); return; } var p = prompt("Пароль модератора:"); if (!p) return; if (!window.crypto || !crypto.subtle) { toast("Потрібне захищене з’єднання (https)"); return; } sha("kuny:" + p).then(function (h) { if (h === ADMIN_HASH) { admin = true; try { sessionStorage.setItem("bus.chat.adm", "1"); } catch (e) {} initAdmin(); poll(); toast("👮 Режим модератора"); } else toast("Невірний пароль"); }); } };
+  function initAdmin() { $("adm").style.display = "block"; $("adm").innerHTML = "<b>👮 Модератор</b> · <button id='clr' type='button'>🧹 Очистити чат</button><div id='alist'></div>"; $("clr").onclick = function () { if (confirm("Видалити ВСІ повідомлення?")) api("DELETE", "msgs").then(function () { msgs = []; render(); }); }; }
+  function paintAdmin(blocked) {
+    var h = "", bl = Object.keys(blocked).map(function (k) { var v = blocked[k]; v.k = k; return v; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 12), mk = Object.keys(mutes).filter(function (k) { return k.indexOf("n_") === 0 && (mutes[k].u === 0 || mutes[k].u > Date.now()); });
+    h += "<div class='lst'><b>Спроби мату (останні):</b>" + (bl.length ? "" : " немає") + bl.map(function (v) { return "<div>" + esc(v.n) + " (" + hm(v.ts) + ", №" + v.c + "): «" + esc(v.t) + "»</div>"; }).join("") + "</div>";
+    h += "<div class='lst'><b>У муті:</b>" + (mk.length ? "" : " нікого") + mk.map(function (k) { return "<div>" + esc(mutes[k].n || k) + " — " + fmtLeft(mutes[k].u) + " <button data-k='" + encodeURIComponent(k) + "' data-n='" + esc(mutes[k].n || "") + "'>Зняти</button></div>"; }).join("") + "</div>";
+    var al = $("alist"); if (!al) return; al.innerHTML = h;
+    Array.prototype.forEach.call(al.querySelectorAll("button[data-k]"), function (b) { b.onclick = function () { var k = decodeURIComponent(b.getAttribute("data-k")), jobs = [api("DELETE", "mute/" + encodeURIComponent(k))]; Object.keys(mutes).forEach(function (u) { if (u.indexOf("u_") === 0 && mutes[u].n === mutes[k].n) { jobs.push(api("DELETE", "mute/" + u)); jobs.push(api("DELETE", "strikes/" + u)); } }); Promise.all(jobs).then(function () { toast("Мут знято"); poll(); }); }; });
+  }
+  if (admin) initAdmin();
+  refreshInput(); poll(); setInterval(poll, 2500); document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  window.__c = { isBad: isBad, isContact: isContact, tokens: tokens };
+})();
+</script>
+</body>
+</html>
