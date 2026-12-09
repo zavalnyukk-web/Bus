@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1c4fa8">
-<title>Слова зі спорту</title>
+<title>Кросворд спорту</title>
 <style>
   :root { --y:#ffd23f; --b:#1e5fc7; --b2:#164a9e; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -36,6 +36,13 @@
   .sp { font:inherit; border:0; border-radius:14px; padding:10px 8px; background:rgba(255,255,255,.12); color:#fff; cursor:pointer; display:grid; gap:2px; justify-items:center; } .sp b { font-size:15px; } .sp small { opacity:.8; font-size:11.5px; } .sp .em { font-size:30px; } .sp:disabled { opacity:.4; cursor:default; } .sp.done { background:rgba(47,191,113,.3); }
   .btn { font:inherit; font-weight:800; font-size:16px; border:0; border-radius:12px; padding:11px 24px; cursor:pointer; background:var(--y); color:#2a2200; } .btn.ghost { background:rgba(255,255,255,.16); color:#fff; font-weight:700; }
   .stg { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; } .stg button { width:52px; height:52px; border-radius:14px; border:0; font:inherit; font-size:20px; font-weight:900; background:var(--y); color:#2a2200; cursor:pointer; } .stg button:disabled { background:rgba(255,255,255,.18); color:#9bb; }
+  #bgl { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; } #bgl i { position:absolute; font-style:normal; opacity:.16; animation:drift linear infinite; filter:saturate(1.2); }
+  @keyframes drift { from { transform:translateY(0) rotate(0deg); } to { transform:translateY(-120vh) rotate(40deg); } }
+  header, #play, #menu { position:relative; z-index:1; } #menu { position:absolute; }
+  .fx { position:fixed; z-index:30; pointer-events:none; font-size:26px; will-change:transform,opacity; }
+  .cell.found { animation:flip .55s both; } @keyframes flip { 0%{transform:rotateY(90deg) scale(.5);background:#ffd23f} 55%{transform:rotateY(0) scale(1.3);background:#ffd23f;box-shadow:0 0 18px #ffd23f} 100%{transform:none} }
+  #pill.ok { animation:okp .5s; } @keyframes okp { 0%{transform:scale(1)} 40%{transform:scale(1.35)} 100%{transform:scale(1)} }
+  #wheel.flash { animation:wf .5s; } @keyframes wf { 0%{box-shadow:0 0 0 0 rgba(255,210,63,.9)} 100%{box-shadow:0 0 0 40px rgba(255,210,63,0)} }
   .toast { position:fixed; left:50%; top:56px; transform:translateX(-50%); background:rgba(0,0,0,.78); padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; z-index:20; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
   @media (orientation:landscape) and (max-height:560px) {
     #play { grid-template-columns:1fr auto; grid-template-rows:1fr auto; grid-template-areas:"grid wheel" "grid pill"; } #wheel { width:min(64vh,300px); height:min(64vh,300px); } #wheelBox { padding:2px 8px 0 0; } #pillBox { min-height:38px; } #pill { font-size:20px; padding:4px 14px; }
@@ -44,7 +51,8 @@
 </style>
 </head>
 <body>
-<header><a href="./">← На сайт</a><span id="ttl">🔤 Слова зі спорту</span><div class="tools" id="tools" style="display:none"><span class="bn" id="bn">⭐ 0</span><button class="tb" id="hint" type="button">💡</button></div><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div id="bgl"></div>
+<header><a href="./">← На сайт</a><span id="ttl">🔤 Кросворд спорту</span><div class="tools" id="tools" style="display:none"><span class="bn" id="bn">⭐ 0</span><button class="tb" id="hint" type="button">💡</button></div><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
 <div id="play">
   <div id="gridBox"><div id="grid"></div></div>
   <div id="pillBox"><div id="pill"></div></div>
@@ -65,6 +73,34 @@
   var KEY = "words", started = false;
   function toast(m) { var t = $("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.opacity = 0; }, 1900); }
   function buzz(ms) { try { if (navigator.vibrate && localStorage.getItem("bus.game.vib") !== "0") navigator.vibrate(ms); } catch (e) {} }
+  var SC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+  function nf(k) { return 330 * Math.pow(2, SC[k % SC.length] / 12); }
+  var SND = {
+    pick: function (n) { SFXLIB.tone(nf(n), 0.11, "sine", 0.14); SFXLIB.tone(nf(n) * 2, 0.06, "triangle", 0.04); },
+    back: function (n) { SFXLIB.tone(nf(n), 0.05, "sine", 0.07); },
+    good: function () { [0, 4, 7, 12, 16].forEach(function (x, i) { SFXLIB.tone(523 * Math.pow(2, x / 12), 0.22, "triangle", 0.17, i * 0.06); }); SFXLIB.tone(2093, 0.3, "sine", 0.05, 0.3); },
+    bad: function () { SFXLIB.tone(220, 0.18, "sawtooth", 0.13, 0, 140); SFXLIB.tone(165, 0.3, "square", 0.1, 0.14, 90); try { SFXLIB.noise(0.15, 0.06, 400); } catch (e) {} },
+    dup: function () { SFXLIB.tone(400, 0.07, "square", 0.09); SFXLIB.tone(400, 0.07, "square", 0.09, 0.11); },
+    bonus: function () { [0, 3, 7, 10, 12, 15, 19].forEach(function (x, i) { SFXLIB.tone(660 * Math.pow(2, x / 12), 0.16, "sine", 0.13, i * 0.05); }); },
+    hint: function () { SFXLIB.tone(880, 0.25, "sine", 0.12); SFXLIB.tone(1320, 0.35, "sine", 0.08, 0.1); },
+    shuf: function () { for (var i = 0; i < 5; i++) SFXLIB.tone(300 + Math.random() * 400, 0.04, "triangle", 0.06, i * 0.04); },
+    whistle: function () { SFXLIB.tone(2200, 0.18, "sine", 0.1, 0, 2600); SFXLIB.tone(2600, 0.3, "sine", 0.1, 0.2, 2200); },
+    win: function () { var n = [523, 659, 784, 1047, 784, 1047, 1319]; n.forEach(function (f, i) { SFXLIB.tone(f, 0.25, "triangle", 0.18, i * 0.11); SFXLIB.tone(f / 2, 0.25, "sine", 0.09, i * 0.11); }); try { SFXLIB.noise(0.9, 0.07, 1800); } catch (e) {} },
+    cell: function (i) { SFXLIB.tone(700 + i * 90, 0.07, "triangle", 0.08, i * 0.05); }
+  };
+  var BG = [["#1d7be0", "#e8793a", ["🏃", "👟", "🥇", "⏱️", "🏅"]], ["#2f9e44", "#0f5e2a", ["⚽", "🥅", "👟", "🏟️"]], ["#e8790f", "#7a2e0a", ["🏀", "🏆", "👟", "⛹️"]], ["#2a8de0", "#f4c542", ["🏐", "🏖️", "🙌", "🏅"]], ["#00a6d6", "#03408a", ["🏊", "🌊", "🥽", "💧"]], ["#5aa832", "#c76a2a", ["🎾", "🏟️", "🥎", "🏆"]], ["#b3202a", "#2a0a10", ["🥊", "🏆", "🔔", "💪"]], ["#7b3fc4", "#e86fa8", ["🤸", "🎀", "🥇", "🏅"]], ["#8fd0ff", "#2b4d8c", ["🏒", "🥅", "❄️", "⛸️"]], ["#3d3d3d", "#8a6a3a", ["♟️", "♞", "♛", "🏆"]], ["#52b788", "#1b4332", ["🚴", "🚲", "⛰️", "🏁"]], ["#bfe3ff", "#3a6ea5", ["⛷️", "❄️", "🎿", "🏔️"]], ["#c0392b", "#4a1a14", ["🤼", "🥇", "💪", "🏅"]], ["#1f7a8c", "#bfdbf7", ["🏓", "🥇", "⚪", "🏅"]], ["#1e5fc7", "#58b043", ["🤾", "💪", "🏃", "🧘", "🏅"]]];
+  function setBg(i) {
+    var b = BG[i] || BG[0], L = $("bgl"); document.body.style.background = "linear-gradient(" + b[0] + "," + b[1] + ")"; L.innerHTML = "";
+    for (var k = 0; k < 16; k++) { var e = document.createElement("i"); e.textContent = b[2][k % b[2].length]; e.style.left = (k * 6.4 + Math.random() * 4) + "%"; e.style.top = (100 + Math.random() * 20) + "vh"; e.style.fontSize = (28 + Math.random() * 40) + "px"; var d = 14 + Math.random() * 16; e.style.animationDuration = d + "s"; e.style.animationDelay = (-Math.random() * d) + "s"; L.appendChild(e); }
+  }
+  function burst(x, y, em, n) {
+    for (var i = 0; i < n; i++) {
+      var e = document.createElement("div"); e.className = "fx"; e.textContent = em[i % em.length]; e.style.left = x + "px"; e.style.top = y + "px"; document.body.appendChild(e);
+      var a = Math.random() * 6.283, d = 60 + Math.random() * 140, dx = Math.cos(a) * d, dy = Math.sin(a) * d - 60;
+      if (e.animate) e.animate([{ transform: "translate(0,0) scale(.3) rotate(0)", opacity: 1 }, { transform: "translate(" + dx + "px," + dy + "px) scale(1.2) rotate(" + (Math.random() * 360) + "deg)", opacity: 1, offset: .6 }, { transform: "translate(" + dx * 1.1 + "px," + (dy + 120) + "px) scale(.6)", opacity: 0 }], { duration: 900 + Math.random() * 500, easing: "ease-out" });
+      setTimeout((function (el) { return function () { if (el.parentNode) el.parentNode.removeChild(el); }; })(e), 1500);
+    }
+  }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   var prog = []; try { prog = JSON.parse(localStorage.getItem("bus.words.prog") || "[]"); } catch (e) {}
   function done(i) { return +prog[i] || 0; }
@@ -79,7 +115,7 @@
     letters = T.L.split(""); shuffle(letters);
     $("menu").hidden = true; $("play").style.display = "grid"; $("tools").style.display = "flex"; $("ttl").textContent = SPORTS[s].e + " " + SPORTS[s].n + " " + (t + 1) + "/" + SPORTS[s].S.length;
     try { META.begin(KEY); } catch (e) {} if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
-    buildGrid(); buildWheel(); pts = 0; paintBn(); showPill("", "");
+    setBg(s); SND.whistle(); buildGrid(); buildWheel(); pts = 0; paintBn(); showPill("", "");
   }
   function paintBn() { $("bn").textContent = "⭐ " + Object.keys(bonusFound).length; }
   function buildGrid() {
@@ -106,29 +142,32 @@
   function showPill(txt, cls) { var p = $("pill"); p.textContent = txt; p.className = txt ? "show " + cls : ""; }
   function hit(x, y) { var rad = $("wheel").clientWidth < 260 ? 30 : 34; for (var i = 0; i < wheelPos.length; i++) { var dx = x - wheelPos[i][0], dy = y - wheelPos[i][1]; if (dx * dx + dy * dy < rad * rad) return i; } return -1; }
   function local(e) { var r = $("wheel").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  function addLetter(i) { if (sel.indexOf(i) >= 0) { if (sel.length > 1 && sel[sel.length - 2] === i) { sel.pop(); paintSel(); SFXLIB.tone(380 + sel.length * 60, 0.04, "sine", 0.06); } return; } sel.push(i); paintSel(); SFXLIB.tone(420 + sel.length * 70, 0.07, "sine", 0.1); buzz(6); }
+  function addLetter(i) { if (sel.indexOf(i) >= 0) { if (sel.length > 1 && sel[sel.length - 2] === i) { sel.pop(); paintSel(); SND.back(sel.length); } return; } sel.push(i); paintSel(); SND.pick(sel.length - 1); buzz(6); }
   var wh = $("wheel");
   wh.addEventListener("pointerdown", function (e) { if (over) return; e.preventDefault(); SFXLIB.ac(); if (e.target.id === "shuf") return; var p = local(e), i = hit(p[0], p[1]); if (i < 0) return; dragging = true; try { wh.setPointerCapture(e.pointerId); } catch (er) {} sel = []; addLetter(i); drawLine(p); });
   wh.addEventListener("pointermove", function (e) { if (!dragging) return; var p = local(e), i = hit(p[0], p[1]); if (i >= 0) addLetter(i); drawLine(p); });
   function up() { if (!dragging) return; dragging = false; var w = sel.map(function (i) { return letters[i]; }).join(""); sel = []; drawLine(null); letters.forEach(function (c, i) { var e = $("L" + i); if (e) e.className = "lt"; }); if (w.length >= 2) submit(w); else showPill("", ""); }
   wh.addEventListener("pointerup", up); wh.addEventListener("pointercancel", up);
-  $("shuf").addEventListener("click", function (e) { e.stopPropagation(); if (over) return; shuffle(letters); buildWheel(); SFXLIB.tone(300, 0.06, "triangle", 0.08); });
+  $("shuf").addEventListener("click", function (e) { e.stopPropagation(); if (over) return; shuffle(letters); buildWheel(); SND.shuf(); });
   /* ----- перевірка слів ----- */
   function submit(w) {
     var wi = -1; T.W.forEach(function (x, i) { if (x[0] === w) wi = i; });
     if (wi >= 0) {
-      if (found[wi]) { showPill(w, "bad"); toast("Це слово вже знайдено"); setTimeout(function () { showPill("", ""); }, 700); SFXLIB.tone(260, 0.1, "square", 0.08); return; }
-      reveal(wi); showPill(w, "ok"); setTimeout(function () { showPill("", ""); }, 600); SFXLIB.seq([660, 880], 0.07, "triangle", 0.14); buzz(15);
+      if (found[wi]) { showPill(w, "bad"); toast("Це слово вже знайдено"); setTimeout(function () { showPill("", ""); }, 700); SND.dup(); return; }
+      reveal(wi); showPill(w, "ok"); setTimeout(function () { showPill("", ""); }, 600); SND.good(); buzz(15); var wl = $("wheel"); wl.classList.remove("flash"); void wl.offsetWidth; wl.classList.add("flash");
       if (T.W.every(function (x, i) { return found[i]; })) setTimeout(finish, 650);
     } else if (T.B.indexOf(w) >= 0) {
-      if (bonusFound[w]) { showPill(w, "bad"); toast("Бонусне слово вже було"); setTimeout(function () { showPill("", ""); }, 700); return; }
-      bonusFound[w] = 1; paintBn(); showPill(w, "bonus"); toast("⭐ Бонусне слово зі спорту! +5 очок"); setTimeout(function () { showPill("", ""); }, 900); SFXLIB.seq([784, 988, 1175], 0.07, "triangle", 0.14); buzz([10, 30, 10]);
-    } else { showPill(w, "bad"); SFXLIB.tone(180, 0.2, "sawtooth", 0.1, 0, 120); buzz(30); setTimeout(function () { showPill("", ""); }, 600); }
+      if (bonusFound[w]) { showPill(w, "bad"); toast("Бонусне слово вже було"); SND.dup(); setTimeout(function () { showPill("", ""); }, 700); return; }
+      bonusFound[w] = 1; paintBn(); showPill(w, "bonus"); toast("⭐ Бонусне слово зі спорту! +5 очок"); setTimeout(function () { showPill("", ""); }, 900); SND.bonus(); buzz([10, 30, 10]); var pr = $("pill").getBoundingClientRect(); burst(pr.left + pr.width / 2, pr.top, ["⭐", "✨"], 10);
+    } else { showPill(w, "bad"); SND.bad(); buzz(30); setTimeout(function () { showPill("", ""); }, 600); }
   }
-  function reveal(wi) { found[wi] = 1; var w = T.W[wi]; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; cells[k].shown = true; paintCell(k, "found"); } }
+  function reveal(wi) {
+    found[wi] = 1; var w = T.W[wi], em = BG[si][2].concat(["✨", "⭐"]);
+    for (var i = 0; i < w[0].length; i++) { (function (i) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; cells[k].shown = true; setTimeout(function () { paintCell(k, "found"); SND.cell(i); var d = $("c" + k); if (d) { var b = d.getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2, em, 3); } }, i * 90); })(i); }
+  }
   function hintFn() {
     if (over) return; var cand = []; T.W.forEach(function (w, wi) { if (found[wi]) return; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; if (!cells[k].shown && !cells[k].hint) cand.push([k, wi]); } });
-    if (!cand.length) return; var p = cand[Math.floor(Math.random() * cand.length)]; cells[p[0]].hint = true; hints++; paintCell(p[0], "hint"); SFXLIB.tone(600, 0.1, "triangle", 0.1); toast("💡 Підказка (−10 очок). Використано: " + hints);
+    if (!cand.length) return; var p = cand[Math.floor(Math.random() * cand.length)]; cells[p[0]].hint = true; hints++; paintCell(p[0], "hint"); SND.hint(); toast("💡 Підказка (−10 очок). Використано: " + hints);
     T.W.forEach(function (w, wi) { if (found[wi]) return; var all = true; for (var i = 0; i < w[0].length; i++) { var r = w[1] + (w[3] ? i : 0), c = w[2] + (w[3] ? 0 : i), k = r + "_" + c; if (!cells[k].shown && !cells[k].hint) all = false; } if (all) { found[wi] = 1; for (var j = 0; j < w[0].length; j++) { var r2 = w[1] + (w[3] ? j : 0), c2 = w[2] + (w[3] ? 0 : j), k2 = r2 + "_" + c2; cells[k2].shown = true; paintCell(k2, "found"); } } });
     if (T.W.every(function (x, i) { return found[i]; })) setTimeout(finish, 650);
   }
@@ -138,7 +177,7 @@
     var p = Math.max(10, 30 + 10 * n + 5 * nb - 10 * hints) + (last ? 50 : 0), cn = Math.max(1, 2 + n + nb * 2 - hints + (last ? 10 : 0)); p = Math.round(p * m); cn = Math.round(cn * m);
     var r = null; try { r = META.end(KEY, { pts: p, coins: cn }); } catch (e) {}
     if (done(si) < ti + 1) { prog[si] = ti + 1; saveProg(); }
-    SFXLIB.seq([523, 659, 784, 1047], 0.12, "triangle", 0.18); buzz([20, 40, 20]);
+    SND.win(); buzz([20, 40, 20]); (function () { var em = BG[si][2].concat(["🎉", "⭐", "🏆"]); for (var q = 0; q < 6; q++) setTimeout(function () { burst(innerWidth * (0.15 + Math.random() * 0.7), innerHeight * (0.2 + Math.random() * 0.3), em, 12); }, q * 220); })();
     var words = T.W.map(function (x) { return x[0]; }).join(", ");
     setTimeout(function () {
       menuShow("<h1>" + (last ? "🏆 " + SPORTS[si].n + ": пройдено!" : "✅ Етап пройдено!") + "</h1><p>Слова: " + words + (nb ? "<br>⭐ Бонусних слів: " + nb : "") + (hints ? "<br>💡 Підказок: " + hints : "") + "</p>" + (last ? "<p>🎓 " + SPORTS[si].f + "</p>" : "") + "<div id='gain'></div><button class='btn' id='nx' type='button'>" + (last ? "До списку видів спорту" : "Наступний етап →") + "</button><button class='btn ghost' id='lst' type='button'>Список видів спорту</button>", function (b) {
@@ -149,9 +188,9 @@
     }, 500);
   }
   /* ----- меню ----- */
-  function menuShow(html, bind) { $("play").style.display = "none"; $("tools").style.display = "none"; $("ttl").textContent = "🔤 Слова зі спорту"; $("menu").hidden = false; $("mbox").innerHTML = html; if (bind) bind($("mbox")); }
+  function menuShow(html, bind) { $("play").style.display = "none"; $("tools").style.display = "none"; $("ttl").textContent = "🔤 Кросворд спорту"; $("menu").hidden = false; $("mbox").innerHTML = html; if (bind) bind($("mbox")); }
   function menuSports() {
-    var h = "<h1>🔤 Слова зі спорту</h1><p>З літер у колі склади слова про спорт і заповни кросворд. Проводь пальцем по літерах. Знайшов зайве спортивне слово — отримаєш бонус ⭐.</p><div id='dm'></div><div class='sports'>";
+    var h = "<h1>🔤 Кросворд спорту</h1><p>З літер у колі склади слова про спорт і заповни кросворд. Проводь пальцем по літерах. Знайшов зайве спортивне слово — отримаєш бонус ⭐.</p><div id='dm'></div><div class='sports'>";
     SPORTS.forEach(function (s, i) { var d = done(i), tot = s.S.length, un = unlocked(i); h += "<button class='sp" + (d >= tot ? " done" : "") + "' data-i='" + i + "' type='button'" + (un ? "" : " disabled") + "><span class='em'>" + (un ? s.e : "🔒") + "</span><b>" + s.n + "</b><small>" + (un ? (d >= tot ? "✅ пройдено" : "етап " + (d + 1) + " з " + tot) : "пройди попередній") + "</small></button>"; });
     menuShow(h + "</div>", function (b) { try { DIFF.mount(b.querySelector("#dm")); } catch (e) {} Array.prototype.forEach.call(b.querySelectorAll(".sp"), function (x) { x.onclick = function () { SFXLIB.ac(); menuStages(+x.getAttribute("data-i")); }; }); });
   }
