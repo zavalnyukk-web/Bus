@@ -66,6 +66,20 @@ body { background:var(--bg); color:var(--ink); font:15px/1.45 Inter, system-ui, 
 .pill { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--muted); }
 .pill i { width:9px; height:9px; border-radius:50%; background:var(--muted); display:inline-block; }
 .pill.on { color:var(--live); }
+.status .pill { font-size:15px; font-weight:700; }
+.pill.warn { color:#B4560A; } .pill.warn i { background:#E08A1E; }
+.pill.bad { color:#C62828; } .pill.bad i { background:#C62828; animation:ping 1s infinite; }
+.pill.done { color:var(--muted); } .pill.done i { background:var(--green); }
+:root[data-theme="dark"] .pill.warn { color:#F0A25A; } :root[data-theme="dark"] .pill.bad { color:#FF7A74; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.warn { color:#F0A25A; } :root:not([data-theme="light"]) .pill.bad { color:#FF7A74; } }
+.mylite { margin:10px 0 0; display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:rgba(31,164,99,.12); border:1px solid rgba(31,164,99,.35); }
+.mylite .ml-l { font-size:13px; font-weight:600; color:var(--muted); line-height:1.25; } .mylite .ml-n { font-size:30px; font-weight:800; color:var(--live); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.mylite.soon { background:rgba(245,184,0,.18); border-color:rgba(245,184,0,.6); } .mylite.soon .ml-n { color:#B4560A; }
+.air { position:sticky; top:0; z-index:3000; background:#C62828; color:#fff; padding:12px 16px; text-align:center; font-weight:700; line-height:1.35; animation:airp 1.4s infinite; }
+.air b { display:block; font-size:19px; } .air span { display:block; font-size:15px; } .air small { display:block; opacity:.85; font-weight:500; margin-top:2px; }
+@keyframes airp { 0%,100% { background:#C62828; } 50% { background:#8E1B1B; } }
+@media (prefers-reduced-motion: reduce) { .air { animation:none; } }
+.stale-bus { opacity:.45; }
 .pill.on i { background:var(--live); box-shadow:0 0 0 0 rgba(31,164,99,.5); animation:ping 1.8s infinite; }
 @keyframes ping { 70% { box-shadow:0 0 0 8px rgba(31,164,99,0); } 100% { box-shadow:0 0 0 0 rgba(31,164,99,0); } }
 @media (prefers-reduced-motion: reduce) { .pill.on i { animation:none; } }
@@ -246,11 +260,13 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   <img class="hero" src="bus-header.jpg" width="1200" height="253" alt="Кунівський ліцей. Шкільний автобус. Безпечно, надійно, з комфортом. Разом до знань!">
 </header>
 
+<div class="air" id="air" hidden role="alert"><b>🚨 Повітряна тривога!</b><span id="airtxt"></span><small id="airtime"></small></div>
 <div class="ticker" id="ticker" hidden role="marquee" aria-label="Побажання дня"><div class="tk-run" id="tkrun"></div></div>
 <div class="clockbar" role="timer" aria-label="Дата й час"><div class="cd"><b id="cdate">—</b><span id="cyear"></span></div><div class="ct" id="ctime">--:--:--</div></div>
 <main class="page">
   <div class="mapwrap">
     <div id="map" role="region" aria-label="Карта маршруту"></div>
+    <div id="spd" hidden style="position:absolute;left:10px;bottom:10px;z-index:1000;pointer-events:none;background:rgba(20,24,31,.88);color:#fff;border-radius:12px;padding:6px 12px;font-weight:700;font-size:15px;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
     <div class="badge" id="badge" hidden></div>
   </div>
   <div class="panel">
@@ -260,6 +276,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
       <p class="big" id="big">Завантажую маршрут</p>
       <p class="sub" id="sub"></p>
       <p class="delay" id="delay" hidden></p>
+      <div class="mylite" id="mylite" hidden></div>
     </section>
     <section class="card mycard">
       <h2>Моя зупинка</h2>
@@ -581,13 +598,18 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   function notifyOn() { return store("bus.notify") === "1" && window.Notification && Notification.permission === "granted"; }
 
   function renderMine(nm) {
-    var el = $("mine");
+    var el = $("mine"), ml = $("mylite");
     if (ring) { map.removeLayer(ring); ring = null; }
-    if (!st.mine) { el.textContent = "Оберіть зупинку, і сайт покаже, коли до неї приїде автобус."; return; }
+    if (!st.mine) { el.textContent = "Оберіть зупинку, і сайт покаже, коли до неї приїде автобус."; ml.hidden = true; return; }
     var s = STOPS[st.mine];
     ring = L.circleMarker(s.ll, { radius: 15, color: "#F5B800", weight: 3, fill: false }).addTo(map);
-    if (!nm) { el.innerHTML = "<b>" + s.n + "</b>: на сьогодні рейсів більше немає."; return; }
-    var left = nm.eff - nowMin(), txt = "<b>" + s.n + "</b>: автобус буде о <b>" + fmt(nm.eff) + "</b>";
+    if (!nm) { el.innerHTML = "<b>" + s.n + "</b>: на сьогодні рейсів більше немає."; ml.className = "mylite"; ml.hidden = false; ml.innerHTML = "<span class=\"ml-l\">Моя зупинка · " + s.n + "</span><span class=\"ml-n\" style=\"font-size:18px;color:var(--muted)\">рейсів немає</span>"; return; }
+    var left = nm.eff - nowMin();
+    ml.hidden = false;
+    var big = left < 1 ? "біля вас" : (nm.onRun ? "~" + Math.ceil(left) + " хв" : fmt(nm.eff));
+    ml.className = "mylite" + (left <= 5 ? " soon" : "");
+    ml.innerHTML = "<span class=\"ml-l\">Моя зупинка · " + s.n + "<br>" + (nm.onRun ? "автобус їде до вас" : "за розкладом") + "</span><span class=\"ml-n\">" + big + "</span>";
+    var txt = "<b>" + s.n + "</b>: автобус буде о <b>" + fmt(nm.eff) + "</b>";
     if (nm.onRun) {
       var m = remainM(st.est, nm.j);
       txt += ", їде до вас " + kmTxt(m) + " дорогою";
@@ -616,9 +638,15 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
     st.est = st.live ? estimate([st.live.lat, st.live.lng]) : null;
     drawList();
     var seq = SCHED[st.key], ni = viewNext(), live = !!st.live;
-    $("pill").className = "pill" + (live ? " on" : "");
-    $("pilltxt").textContent = live ? "Автобус у рейсі" : "Автобус не в рейсі";
     var di = delayInfo(st.est), dl = $("delay");
+    var pc = "pill", pt, ageMin = st.stale ? Math.max(1, Math.round((Date.now() - st.stale.ts) / 60000)) : 0;
+    if (st.alert) { pc += " bad"; pt = "🚨 Повітряна тривога"; }
+    else if (st.stale) { pc += " warn"; pt = "⚠️ Сигнал автобуса втрачено · останні дані " + ageMin + " хв тому"; }
+    else if (live && st.est && st.est.delay >= 5) { pc += " warn"; pt = "🟡 Автобус затримується на " + Math.round(st.est.delay) + " хв"; }
+    else if (live) { pc += " on"; pt = "🟢 Автобус їде за графіком"; }
+    else if (ni === -1) { pc += " done"; pt = "✅ Рейси на сьогодні завершено"; }
+    else pt = "⚪ Автобус ще не виїхав";
+    $("pill").className = pc; $("pilltxt").textContent = pt;
     if (di) { dl.hidden = false; dl.className = "delay " + di.cls; dl.textContent = di.txt; } else dl.hidden = true;
     var off = live && !st.est && routed[activeKey()];
     if (ni === -1 && live) { $("big").textContent = "Автобус ще в дорозі"; $("sub").textContent = "Це вже після запланованого розкладу."; }
@@ -634,6 +662,17 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
     $("mystop").value = st.mine || "";
     renderMine(nextMine());
     renderNotice();
+    renderAlert();
+  }
+  var airSeen = null;
+  function renderAlert() {
+    var a = st.alert, box = $("air");
+    if (a) {
+      $("airtxt").textContent = a.text || "Рух автобуса може бути призупинено. Діти перебувають в укритті. Слідкуйте за повідомленнями.";
+      var d = new Date(a.ts); $("airtime").textContent = "З " + fmt(d.getHours() * 60 + d.getMinutes());
+      box.hidden = false;
+      if (airSeen !== a.ts) { airSeen = a.ts; try { if (notifyOn()) notify("🚨 Повітряна тривога", $("airtxt").textContent); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {} }
+    } else { box.hidden = true; airSeen = null; }
   }
 
   function setMine(code) {
@@ -644,9 +683,24 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   }
 
   /* справжній GPS */
-  function setLive(d) {
-    st.live = d;
-    if (d) moveBus(snap([d.lat, d.lng])); else removeBus();
+  var lastFix = null;
+  function showSpeed(d) {
+    var el = $("spd"); if (!el) return;
+    if (!d) { el.hidden = true; lastFix = null; return; }
+    var v = null;
+    if (typeof d.speed === "number" && d.speed >= 0) v = d.speed * 3.6;
+    else if (lastFix && d.ts > lastFix.ts) v = (km([lastFix.lat, lastFix.lng], [d.lat, d.lng]) * 1000 / ((d.ts - lastFix.ts) / 1000)) * 3.6;
+    lastFix = { lat: d.lat, lng: d.lng, ts: d.ts };
+    if (v === null || !isFinite(v)) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = v < 3 ? "🚌 Автобус стоїть" : "🚌 " + Math.round(v) + " км/год";
+  }
+  function setLive(d, stale) {
+    st.live = d; st.stale = stale || null;
+    if (d) { moveBus(snap([d.lat, d.lng])); if (bus) bus.setOpacity(1); }
+    else if (stale) { moveBus(snap([stale.lat, stale.lng])); if (bus) bus.setOpacity(0.45); }
+    else removeBus();
+    showSpeed(d);
     refresh();
   }
   function renderLost(obj) {
@@ -672,13 +726,15 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
     if (!C || String(C.dbUrl).indexOf("ВАШ") !== -1) return;
     var base = C.dbUrl + "/bus/" + C.key;
     var get = function (n) { return fetch(base + "/" + n + ".json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
-    Promise.all([get("pos"), get("notice").catch(function () { return null; })])
+    Promise.all([get("pos"), get("notice").catch(function () { return null; }), get("alert").catch(function () { return null; })])
       .then(function (a) {
-        var p = a[0], n = a[1], pos = null, notice = null;
+        var p = a[0], n = a[1], al = a[2], pos = null, notice = null, stale = null;
         if (p && p.ts && Date.now() - p.ts < 90000) pos = p;
+        else if (p && p.ts && p.lat && Date.now() - p.ts < 30 * 60000) stale = p;
         if (n && n.text) notice = n;
         st.notice = notice;
-        setLive(pos);
+        st.alert = (al && al.ts && Date.now() - al.ts < 8 * 3600 * 1000) ? al : null;
+        setLive(pos, stale);
       })
       .catch(function () {});
   }
