@@ -37,10 +37,28 @@ self.addEventListener('notificationclick', function (e) {
   }));
 });
 
-/* Web Push: показуємо сповіщення, навіть коли сайт закритий */
+/* Web Push: показуємо сповіщення, навіть коли сайт закритий.
+   Сервер шле порожній push; текст (тривога або повідомлення) беремо з бази. */
+self.window = self; try { importScripts('config.js'); } catch (x) {}
+function showN(title, body, tag, urgent) {
+  return self.registration.showNotification(title, {
+    body: body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: tag || 'bus', renotify: true,
+    requireInteraction: !!urgent, vibrate: urgent ? [600, 200, 600, 200, 600] : [200, 100, 200], data: { url: './' }
+  });
+}
+function fromDb() {
+  var C = self.CONFIG;
+  if (!C || !C.dbUrl || String(C.dbUrl).indexOf('ВАШ') !== -1) return showN('Шкільний автобус', 'Нове повідомлення. Відкрийте сайт.', 'bus');
+  var b = C.dbUrl + '/bus/' + C.key, g = function (n) { return fetch(b + '/' + n + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }); };
+  return Promise.all([g('alert'), g('notice')]).then(function (a) {
+    var al = a[0], nt = a[1], now = Date.now();
+    if (al && al.ts && now - al.ts < 8 * 3600 * 1000) return showN('🚨 Повітряна тривога', al.text || 'Рух автобуса може бути призупинено. Слідкуйте за повідомленнями.', 'air', true);
+    if (nt && nt.text && nt.ts && now - nt.ts < 30 * 60 * 1000) return showN('Шкільний автобус', nt.text, 'notice', false);
+    return showN('Шкільний автобус', 'Сповіщення працюють ✅', 'bus', false);
+  });
+}
 self.addEventListener('push', function (e) {
-  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Шкільний автобус', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'bus', renotify: true, vibrate: [200, 100, 200], data: { url: d.url || './' }
-  }));
+  var d = null; try { d = e.data ? e.data.json() : null; } catch (x) { d = e.data ? { body: e.data.text() } : null; }
+  if (d && (d.title || d.body)) e.waitUntil(showN(d.title || 'Шкільний автобус', d.body || '', d.tag, !!d.urgent || d.tag === 'air'));
+  else e.waitUntil(fromDb());
 });
