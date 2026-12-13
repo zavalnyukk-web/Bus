@@ -67,7 +67,7 @@
   var head = new Image(); head.src = "art-head-thumb.png";
   var __hooks = {}; window.__g = __hooks;
 
-  var GV = 620, Z = 0.85;
+  var GV = 620, Z = 0.85, lives = 3, cp = 0, cpN = 0, pads = [], dustT = 0, shk = 0, slow = 1, spdL = [];
   var level = 1, water = 100, LEN, K, ST, A, feats, coins, B, st, t, ctl = { l: 0, r: 0, g: 0, b: 0, h: 0 }, camX, camY, parts, msgT, msgS, coinN, flips, over_t;
 
   /* ----- рельєф ----- */
@@ -122,13 +122,18 @@
   function reset() {
     build();
     B = { x: 40, y: gy(40), vx: 0, vy: 0, air: false, ang: 0, w: 0, b: 0, bv: 0, crank: 0, airTot: 0, ps: 0, vyp: 0 };
-    st = "play"; t = 0; coinN = 0; flips = 0; parts = []; msgT = 0; msgS = ""; over_t = 0;
+    st = "play"; t = 0; coinN = 0; flips = 0; parts = []; msgT = 0; msgS = ""; over_t = 0; lives = 3; cp = 0; cpN = 0; shk = 0; slow = 1; Z = 0.85;
+    pads = []; [0.2, 0.5, 0.78].forEach(function (f) { var px = Math.round(LEN * f); pads.push({ x: px, used: 0 }); });
     camX = B.x - W * 0.25 / Z; camY = B.y - H * 0.62 / Z;
+  }
+  function respawn() {
+    var x = cp || 40; B = { x: x, y: gy(x), vx: 60, vy: 0, air: false, ang: Math.atan2(gy(x + 14) - gy(x - 14), 28), w: 0, b: 0, bv: 0, crank: 0, airTot: 0, ps: slope(x), vyp: 0, inv: 1.6, th: 0.5 };
+    st = "play"; over_t = 0; slow = 1; water = Math.max(water, 55); camX = B.x - W * 0.25 / Z; camY = B.y - H * 0.62 / Z; say("Ще спроба! ❤ " + lives);
   }
   function say(s) { msgS = s; msgT = 1.4; }
   function burst(x, y, col, n) { for (var i = 0; i < n; i++) parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 120, l: 0.6 + Math.random() * 0.4, c: col }); }
   function crash(why) {
-    if (st !== "play") return;
+    if (st !== "play" || (B.inv > 0 && why !== "wall")) return;
     st = "crash"; over_t = 0; B.rx = B.x; B.ry = B.y - 28; B.rvx = B.vx * 0.8 + 40; B.rvy = -220; B.cs = why;
     SFXLIB.noise(0.35, 0.3); SFXLIB.tone(220, 0.4, "sawtooth", 0.2, 0, 60); burst(B.x, B.y - 10, "#ffd23f", 14);
   }
@@ -138,10 +143,11 @@
     var steer = (ctl.g ? 1 : 0) - (ctl.b ? 1 : 0);
     if (st === "play" || st === "win") {
       var gas = st === "win" ? 0 : (ctl.g && !ctl.b ? 1 : 0), tired = water <= 0; if (gas && !B.air && st === "play") { water = Math.max(0, water - 4.2 * dt); if (water <= 0 && !B.tw) { B.tw = 1; say("Закінчилась вода! 💧"); } } if (tired && gas) gas = 0.3; var brk = st === "win" ? 1 : ctl.b;
-      if (ctl.h) { ctl.h = 0; if (!B.air && st === "play" && B.vx > 5) { B.air = true; B.vy = -250; B.y -= 1; B.w = 0; B.airTot = 0; SFXLIB.tone(420, 0.1, "triangle", 0.12, 0, 700); } }
+      if (ctl.h) { ctl.h = 0; B.hb = 0.15; } B.coy = B.air ? Math.max(0, (B.coy || 0) - dt) : 0.1; B.hb = Math.max(0, (B.hb || 0) - dt); B.inv = Math.max(0, (B.inv || 0) - dt);
+      if (B.hb > 0 && st === "play" && (!B.air || (B.coy > 0 && B.vy > -100)) && B.vx > 5) { B.hb = 0; B.coy = 0; B.air = true; B.vy = -250; B.y -= 1; B.w = 0; B.airTot = 0; SFXLIB.tone(420, 0.1, "triangle", 0.12, 0, 700); burst(B.x, B.y, "#c8a070", 4); }
       if (!B.air) {
         var s = slope(B.x), sn = s / Math.sqrt(1 + s * s);
-        var ax = gas * 340 - brk * 260 * (B.vx > 0 ? 1 : 0) - 0.7 * B.vx + 500 * sn;
+        B.th = (B.th || 0) + (gas - (B.th || 0)) * Math.min(1, 5 * dt); var ax = B.th * 340 - brk * 260 * (B.vx > 0 ? 1 : 0) - 0.7 * B.vx + 500 * sn;
         if (B.vx > 200) ax -= (B.vx - 200) * 4;
         B.vx = Math.max(0, B.vx + ax * dt);
         var nx = B.x + B.vx * dt, ny = gy(nx);
@@ -162,7 +168,7 @@
         }
       } else {
         B.vy += GV * dt; B.x += B.vx * dt; B.y += B.vy * dt;
-        B.w += steer * 13 * dt; B.w *= 1 - 0.25 * dt; B.ang += B.w * dt; B.airTot += B.w * dt;
+        B.w += steer * 13 * dt; B.w *= 1 - (steer ? 0.25 : DIFF.pick(1.6, 0.7, 0.25)) * dt; B.ang += B.w * dt; B.airTot += B.w * dt;
         B.b *= 1 - 2 * dt; B.bv *= 1 - 2 * dt;
         var gyy = gy(B.x);
         if (B.y >= gyy) {
@@ -173,7 +179,7 @@
           else {
             B.air = false; B.y = gyy; B.vyp = 0; B.ang = ta2 + d * 0.9; B.b += d * 0.9; B.bv += d * 0.6 + (B.vy > 380 ? 0.4 : 0);
             B.vx *= 1 - 0.35 * Math.abs(d); B.ps = slope(B.x);
-            SFXLIB.noise(0.08, 0.14); burst(B.x, B.y, "#c8a070", 5);
+            SFXLIB.noise(0.08, 0.14); burst(B.x, B.y, "#c8a070", 5 + Math.round(B.vy / 80)); if (B.vy > 260) shk = Math.min(1, B.vy / 600); if (Math.abs(d) < 0.14 && B.airTot !== 0 && Math.abs(B.airTot) > 0.1 || (Math.abs(d) < 0.12 && B.vy > 300)) { coinN += 2; say("ІДЕАЛЬНО! +2 🪙"); SFXLIB.seq([784, 1047], 0.06, "triangle", 0.15); }
             if (fl > 0 && st === "play") { flips += fl; coinN += fl * 3; say(fl + "× СПЛЬОТ! +" + fl * 3 + " 🪙"); SFXLIB.seq([600, 800, 1000, 1300], 0.07, "triangle", 0.2); }
           }
         }
@@ -181,12 +187,17 @@
       if (st === "play" && Math.abs(B.b) > 1.05) crash("fall");
       /* монети */
       for (var i = 0; i < coins.length; i++) { var c = coins[i]; if (!c.got && Math.abs(c.x - B.x) < 20 && Math.abs(c.y - (B.y - 18)) < 24) { c.got = 1; if (c.w) { water = Math.min(100, water + 40); B.tw = 0; SFXLIB.seq([700, 900], 0.07, "triangle", 0.14); say("+ВОДА 💧"); burst(c.x, c.y, "#2fd0e8", 6); continue; } coinN++; SFXLIB.tone(1100 + (coinN % 5) * 80, 0.09, "square", 0.1); SFXLIB.tone(1650, 0.1, "square", 0.08, 0.06); burst(c.x, c.y, "#ffd23f", 4); } }
+      if (st === "play" || st === "win") {
+        pads.forEach(function (pd) { if (!pd.used && !B.air && Math.abs(B.x - pd.x) < 14) { pd.used = 1; B.vx = Math.min(300, B.vx + 100); say("ТУРБО! ⚡"); SFXLIB.tone(300, 0.4, "sawtooth", 0.12, 0, 1200); burst(B.x, B.y - 6, "#ffe66a", 10); shk = 0.3; } });
+        var cpx = Math.round(LEN / 3) * (cpN + 1); if (cpN < 2 && B.x >= cpx) { cpN++; cp = cpx; say("Контрольна точка 🚩"); SFXLIB.seq([660, 880, 1320], 0.07, "triangle", 0.16); }
+        dustT -= dt; if (!B.air && B.vx > 50 && dustT <= 0) { dustT = 0.05; parts.push({ x: B.x - 16 * Math.cos(B.ang), y: B.y - 2, vx: -B.vx * 0.3 + (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 30, l: 0.5, c: "#d8bb8e" }); }
+      }
       if (st === "play" && B.x >= LEN) { st = "win"; over_t = 0; SFXLIB.seq([523, 659, 784, 1046, 1318], 0.1, "triangle", 0.22); say("Вчасно! 🏫"); }
     }
     if (st === "crash") { B.rvy += GV * dt; B.rx += B.rvx * dt; B.ry += B.rvy * dt; B.rvx *= 1 - 0.8 * dt; var ggy = gy(B.rx); if (B.ry > ggy - 6) { B.ry = ggy - 6; B.rvy *= -0.3; B.rvx *= 0.6; } B.vx *= 1 - 3 * dt; B.x += B.vx * dt; if (!B.air) B.y = gy(B.x); }
   }
   function endCheck() {
-    if (st === "crash" && over_t > 1.3) finish(false);
+    if (st === "crash" && over_t > 0.55) { lives--; if (lives > 0) respawn(); else finish(false); }
     else if (st === "win" && over_t > 1.8) finish(true);
   }
   var finished = false;
@@ -245,6 +256,8 @@
         if (f.t === "ramp") { g.strokeStyle = cc[1]; g.lineWidth = 1; for (var k2 = 1; k2 < 6; k2++) { var px = xs + f.w * k2 / 6; g.beginPath(); g.moveTo(px, gy(px)); g.lineTo(px, gy(px) + 6); g.stroke(); } } }
     });
     /* монети */
+    pads.forEach(function (pd) { if (pd.x < x0 || pd.x > x1) return; g.save(); g.translate(pd.x, gy(pd.x)); g.rotate(Math.atan(slope(pd.x))); g.fillStyle = pd.used ? "#777" : "#ffd23f"; g.fillRect(-14, -3, 28, 4); g.fillStyle = "#222"; for (var q = -10; q < 12; q += 8) { g.beginPath(); g.moveTo(q, 0); g.lineTo(q + 4, -2); g.lineTo(q, -4); g.fill(); } g.restore(); });
+    for (var ci = 1; ci <= 2; ci++) { var fx0 = Math.round(LEN / 3) * ci; if (fx0 < x0 - 20 || fx0 > x1) continue; var gyy0 = gy(fx0); g.fillStyle = "#5b3a22"; g.fillRect(fx0 - 1, gyy0 - 44, 3, 44); g.fillStyle = cpN >= ci ? "#3ad04a" : "#e8e8e8"; g.beginPath(); g.moveTo(fx0 + 2, gyy0 - 44); g.lineTo(fx0 + 24, gyy0 - 37); g.lineTo(fx0 + 2, gyy0 - 30); g.fill(); }
     var spin = Math.abs(Math.sin(t * 5));
     coins.forEach(function (c) { if (c.got || c.x < x0 || c.x > x1) return; if (c.w) { g.save(); g.translate(c.x, c.y); g.rotate(-0.4 + 0.1 * Math.sin(t * 4)); g.fillStyle = "#2fd0e8"; g.strokeStyle = "#0d7c92"; g.lineWidth = 1.5; g.fillRect(-5, -9, 10, 18); g.strokeRect(-5, -9, 10, 18); g.fillStyle = "#fff"; g.fillRect(-3, -13, 6, 4); g.fillRect(-5, -2, 10, 5); g.restore(); return; } g.fillStyle = "#ffd23f"; g.strokeStyle = "#b8860b"; g.lineWidth = 1.5; g.beginPath(); g.ellipse(c.x, c.y, 3.5 + 5.5 * (0.3 + 0.7 * ((spin + c.x / 50) % 1)), 9, 0, 0, 7); g.fill(); g.stroke(); });
     parts.forEach(function (p) { g.globalAlpha = cl(p.l * 1.6, 0, 1); g.fillStyle = p.c; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }); g.globalAlpha = 1;
@@ -284,6 +297,7 @@
     var wv = cl(water / 100, 0, 1); g.fillStyle = "#2fd0e8"; g.save(); g.translate(14, 62); g.rotate(-0.6); g.fillRect(0, 0, 9, 20); g.fillStyle = "#fff"; g.fillRect(2, -3, 5, 4); g.restore();
     g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(34, 62, 130, 14); g.fillStyle = wv > 0.3 ? "#2adf3a" : (Math.floor(t * 6) % 2 ? "#ff4d3d" : "#ffb02e"); g.fillRect(36, 64, 126 * wv, 10);
     g.fillStyle = "#fff"; g.font = "700 9px system-ui"; g.fillText("ВОДА", 40, 72.5);
+    g.textAlign = "left"; g.font = "15px system-ui"; g.fillText("❤".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives)), 12, 98);
     g.textAlign = "center"; g.font = "900 38px system-ui"; g.globalAlpha = cl(2.6 - t, 0, 1) * 0.5; g.fillStyle = "#fff"; g.fillText("РІВЕНЬ " + level, W / 2, H * 0.3); g.globalAlpha = 1;
     if (msgT > 0) { g.globalAlpha = cl(msgT * 2, 0, 1); g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 4; g.font = "800 22px system-ui"; g.strokeText(msgS, W / 2, H * 0.22); g.fillText(msgS, W / 2, H * 0.22); g.globalAlpha = 1; }
     if (Math.abs(B.b) > 0.65 && st === "play") { g.fillStyle = "rgba(255,40,20," + (0.12 + 0.1 * Math.sin(t * 20)) + ")"; g.fillRect(0, 0, W, H); }
@@ -294,7 +308,8 @@
   }
   function draw() {
     gradBg();
-    g.save(); g.scale(Z, Z); g.translate(-camX, -camY); drawWorld(); g.restore();
+    g.save(); if (shk > 0) g.translate((Math.random() - 0.5) * 8 * shk, (Math.random() - 0.5) * 8 * shk); g.scale(Z, Z); g.translate(-camX, -camY); drawWorld(); g.restore();
+    if (B.vx > 170 && st === "play") { g.strokeStyle = "rgba(255,255,255," + Math.min(0.35, (B.vx - 170) / 250) + ")"; g.lineWidth = 1.5; for (var si = 0; si < 7; si++) { var sx = ((si * 137 - t * 900) % (W + 80) + W + 80) % (W + 80) - 40, sy = 20 + (si * 53) % (H * 0.6); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 40, sy); g.stroke(); } }
     hud();
   }
   function drawHero() { try { var hc = $("hero").getContext("2d"); hc.clearRect(0, 0, 260, 110); hc.setTransform(1.6, 0, 0, 1.6, 0, 0); var s = g; g = hc; var sb = B, sc = st; B = { x: 0, y: 0, ang: -0.1, b: 0, crank: 1, air: false }; st = "play"; hc.translate(50, 60); hc.scale(1.7, 1.7); drawBike(); B = sb; st = sc; g = s; hc.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
@@ -305,6 +320,7 @@
     requestAnimationFrame(frame);
     var dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
     if (!B) return;
+    slow = st === "crash" ? 0.4 : 1; dt *= slow; shk = Math.max(0, shk - dt * 2.5); if (st === "play" || st === "win") { var tz = 0.92 - 0.14 * Math.min(1, B.vx / 220); Z += (tz - Z) * Math.min(1, 1.5 * dt); }
     if (!$("ov").hidden && st !== "idle") { /* меню поверх: показуємо застиглу сцену */ }
     if (st === "play" || st === "win" || st === "crash") {
       t += dt; if (st !== "play") over_t += dt;
@@ -314,7 +330,7 @@
       endCheck();
     }
     var fx = B.x, fy = st === "crash" && B.ry ? Math.max(B.y, B.ry) : B.y;
-    camX += (fx - W * 0.25 / Z - camX) * Math.min(1, 6 * dt); camY += (fy - H * 0.62 / Z - camY) * Math.min(1, 3.5 * dt);
+    camX += (fx + B.vx * 0.25 - W * 0.25 / Z - camX) * Math.min(1, 6 * dt); camY += (fy - H * 0.62 / Z - camY) * Math.min(1, 3.5 * dt);
     draw();
   }
   function idleScene() { reset(); st = "idle"; B.vx = 0; camX = B.x - W * 0.25 / Z; camY = B.y - H * 0.62 / Z; }
