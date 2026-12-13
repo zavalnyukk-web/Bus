@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
-<title>Захисник неба: кабіна F-16</title>
+<title>Захисник неба: F-22 Raptor</title>
 <style>
   :root { --y:#ffd23f; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -30,11 +30,11 @@
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
 <div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bZero" type="button" title="Нуль">🎯</button><button id="bView" type="button" title="Вид: кабіна / ззаду (V)">👁️ Вид</button><button id="bInv" type="button">⇅</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
 <div id="ov"><div class="card">
-  <h1>✈️ Захисник неба: кабіна F-16</h1>
-  <p>Ти за штурвалом F-16 над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. Правий палець (або нахил телефона) — керування літаком, зліва — газ, 🔫 гармата, 🚀 ракета (треба захоплення цілі) і 🔥 теплові пастки проти ворожих ракет. Поверни телефон горизонтально.</p>
+  <h1>✈️ Захисник неба: F-22 Raptor</h1>
+  <p>Ти за штурвалом F-22 Raptor над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. <b>Лівий джойстик</b> — штурвал, праворуч: гармата, ракети (наведи рамку на ціль), пастки; <b>ФОРСАЖ</b> — швидкість; <b>МАНЕВРИ</b> — бочка, петля, пікірування.</p>
   <div class="row" id="dm"></div>
   <div class="lv" id="lv"></div>
-  <p style="font-size:11.5px;opacity:.65">ПК: V — вид (кабіна / ззаду), стрілки — штурвал, W/S — газ, Пробіл — гармата, Z — ракета, X — пастки.</p>
+  <p style="font-size:11.5px;opacity:.65">ПК: V — вид (ззаду / кабіна), Q/E — бочка, R — петля, Shift — форсаж, стрілки — штурвал, W/S — газ, Пробіл — гармата, Z — ракета, X — пастки.</p>
 </div></div>
 <div id="err"><div><h2>Не вдалося запустити 3D</h2><p>Браузер не підтримує WebGL. Спробуйте Chrome на Android.</p><p><a href="./" style="color:#ffd23f">← На сайт</a></p></div></div>
 <script src="sfx.js"></script>
@@ -71,7 +71,8 @@
     night: { top: [0.005, 0.01, 0.05], hor: [0.07, 0.1, 0.22], fog: [0.05, 0.07, 0.15], fogD: 0.00016, sun: V.norm([0.3, 0.7, 0.2]), sunC: [0.14, 0.18, 0.34], ambT: [0.3, 0.36, 0.6], ambB: [0.14, 0.16, 0.24], gnd: [0.05, 0.07, 0.12], night: 1 }
   };
   var hf = function (x, z) { return (Math.sin(x * 0.00055 + 1) * 90 + Math.cos(z * 0.0005) * 80 + Math.sin((x + z) * 0.0012) * 45 + Math.sin(x * 0.003) * Math.sin(z * 0.0027) * 22 + 60); };
-  var chase = false; try { chase = localStorage.getItem("bus.sky.view") === "1"; } catch (e) {}
+  var chase = true; try { chase = localStorage.getItem("bus.sky.view") !== "0"; } catch (e) {}
+  var thrBase = 0.55, man = { t: 0 };
   var gMode = false, WORLD = null, lvl = 0, st = "menu", t = 0, paused = false, started = false;
   var P = null, enemies = [], bullets = [], missiles = [], emis = [], flares = [], fx = [], smoke = [], cities = [], spawnQ = [], score = 0, kills = { sh: 0, cr: 0, jet: 0 }, msg = "", msgT = 0, shake = 0, flash = 0, warn = 0, lockT = 0, lockTarget = null, assistK = 0.3, tAll = 0, hitFlash = 0;
   var inp = { rx: 0, ry: 0, thr: 0.55, gun: false, msl: false, flr: false };
@@ -87,13 +88,19 @@
     dbl(B, [0, 0, 2.6], [0, 1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [0, -1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [-1.6, 0, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [1.6, 0, 3.4], [0, 0, 3.4], c2); M.cr = B.build();
     B = E.builder(); c = [0.42, 0.47, 0.52]; bodyZ(B, 7, -5, 0.9, 0.8, 8, c); cone(B, -5, -9, 0.8, 8, [0.3, 0.33, 0.36]); dbl(B, [0, 0, -1], [-6, 0, 6], [0, 0, 5], c2); dbl(B, [0, 0, -1], [6, 0, 6], [0, 0, 5], c2); dbl(B, [-0.6, 0.4, 5], [-1.6, 3.2, 7.2], [-0.6, 0.4, 7], c); dbl(B, [0.6, 0.4, 5], [1.6, 3.2, 7.2], [0.6, 0.4, 7], c); dbl(B, [0, 0, 4], [-3, 0, 7.4], [0, 0, 7], c2); dbl(B, [0, 0, 4], [3, 0, 7.4], [0, 0, 7], c2); B.box(0, 0.9, -2.2, 0.9, 0.7, 3, [0.15, 0.2, 0.3], 0); M.jet = B.build();
     B = E.builder(); bodyZ(B, 1.2, -1.2, 0.16, 0.16, 6, [0.85, 0.85, 0.88]); cone(B, -1.2, -2, 0.16, 6, [0.9, 0.5, 0.2]); dbl(B, [0, 0, 0.6], [-0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0, 0.8, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); M.msl = B.build();
-    B = E.builder(); var fc = [0.55, 0.58, 0.64], fd = [0.36, 0.39, 0.46];
-    bodyZ(B, 6, -4, 0.95, 0.85, 8, fc); cone(B, -4, -8.5, 0.85, 8, fd);
-    dbl(B, [0, 0, -0.5], [-5.2, 0.1, 4.6], [0, 0, 4.6], fd); dbl(B, [0, 0, -0.5], [5.2, 0.1, 4.6], [0, 0, 4.6], fd);
-    dbl(B, [0, 0, 4], [-2.8, 0, 6.6], [0, 0, 6.6], fd); dbl(B, [0, 0, 4], [2.8, 0, 6.6], [0, 0, 6.6], fd);
-    dbl(B, [0, 0.7, 2.8], [0, 3.6, 6.2], [0, 0.7, 6.2], fc);
-    dbl(B, [0, -0.3, 1], [0, -1.6, 3.6], [0, -0.3, 3.6], fd);
-    B.sphere(0, 0.85, -2.2, 0.8, [0.2, 0.45, 0.65], 5, 8, 1.8); B.box(0, 0, 6.2, 1.2, 1.2, 0.8, [0.2, 0.2, 0.22], 0);
+    B = E.builder(); var fc = [0.66, 0.68, 0.72], fd = [0.4, 0.42, 0.48], fk = [0.22, 0.23, 0.27];
+    B.box(0, 0, 0.5, 2.5, 1.0, 9.5, fc, 0); B.box(0, 0.5, 2.2, 1.6, 0.7, 5.5, fc, 0);
+    dbl(B, [-1.25, 0.5, -4.2], [1.25, 0.5, -4.2], [0, 0.1, -10], fc); dbl(B, [-1.25, -0.5, -4.2], [1.25, -0.5, -4.2], [0, -0.1, -10], fd); dbl(B, [-1.25, 0.5, -4.2], [-1.25, -0.5, -4.2], [0, 0, -10], fd); dbl(B, [1.25, 0.5, -4.2], [1.25, -0.5, -4.2], [0, 0, -10], fd);
+    dbl(B, [-1.2, 0.1, -5], [-3.2, 0.05, -1.8], [-1.2, 0.1, -1.2], fd); dbl(B, [1.2, 0.1, -5], [3.2, 0.05, -1.8], [1.2, 0.1, -1.2], fd);
+    dbl(B, [-1.2, 0, -1.5], [-7.2, 0.15, 3.4], [-7.2, 0.15, 4.8], fc); dbl(B, [-1.2, 0, -1.5], [-7.2, 0.15, 4.8], [-1.2, 0, 4.8], fc);
+    dbl(B, [1.2, 0, -1.5], [7.2, 0.15, 3.4], [7.2, 0.15, 4.8], fc); dbl(B, [1.2, 0, -1.5], [7.2, 0.15, 4.8], [1.2, 0, 4.8], fc);
+    dbl(B, [-1.2, 0, 4.4], [-4.4, 0.1, 6.6], [-4.4, 0.1, 7.8], fd); dbl(B, [-1.2, 0, 4.4], [-4.4, 0.1, 7.8], [-1.2, 0, 6.8], fd);
+    dbl(B, [1.2, 0, 4.4], [4.4, 0.1, 6.6], [4.4, 0.1, 7.8], fd); dbl(B, [1.2, 0, 4.4], [4.4, 0.1, 7.8], [1.2, 0, 6.8], fd);
+    dbl(B, [-1.0, 0.5, 2.4], [-3.4, 3.9, 6.1], [-1.4, 0.5, 6.4], fc); dbl(B, [-1.0, 0.5, 2.4], [-3.4, 3.9, 6.1], [-3.0, 3.9, 6.8], fd);
+    dbl(B, [1.0, 0.5, 2.4], [3.4, 3.9, 6.1], [1.4, 0.5, 6.4], fc); dbl(B, [1.0, 0.5, 2.4], [3.4, 3.9, 6.1], [3.0, 3.9, 6.8], fd);
+    B.box(-1.1, 0, 4.9, 1.2, 1.1, 2.6, fk, 0); B.box(1.1, 0, 4.9, 1.2, 1.1, 2.6, fk, 0);
+    B.box(-1.5, -0.1, -2.4, 0.9, 0.9, 2.2, fk, 0); B.box(1.5, -0.1, -2.4, 0.9, 0.9, 2.2, fk, 0);
+    B.sphere(0, 0.95, -3.4, 0.8, [0.25, 0.4, 0.55], 5, 8, 2.4);
     M.me = B.build();
   }
   /* ---------- світ ---------- */
@@ -119,7 +126,7 @@
     lvl = i; buildWorld(i); var Lv = LV[i];
     P = { p: [-300, 1300, 1600], q: Q.euler(0, 0, 0), spd: 190, hp: 100, msl: 8, flr: 30, gunHeat: 0, gunCD: 0, mslCD: 0, flrCD: 0, crashed: false };
     P.q = Q.look([0.1, 0, -1]); enemies = []; bullets = []; missiles = []; emis = []; flares = []; fx = []; smoke = []; score = 0; kills = { sh: 0, cr: 0, jet: 0 }; tAll = 0; lockT = 0; lockTarget = null; warn = 0; hitFlash = 0; shake = 0;
-    spawnQ = Lv.waves.map(function (w) { return { t: w[0] + 2, type: w[1], n: w[2], done: false }; }); inp.thr = 0.55; inp.rx = inp.ry = 0;
+    spawnQ = Lv.waves.map(function (w) { return { t: w[0] + 2, type: w[1], n: w[2], done: false }; }); inp.thr = 0.55; thrBase = 0.55; man.t = 0; inp.ab = false; inp.rx = inp.ry = 0;
     assistK = DIFF.pick(0.5, 0.3, 0.12); st = "play"; $("ov").hidden = true; msg = "Захисти " + (Lv.cities > 1 ? "міста" : "місто") + "! Шукай цілі на радарі"; msgT = 4; paused = false;
     try { META.begin("sky"); } catch (e) {} if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("sky"); } catch (e) {} } startEngine();
   }
@@ -138,9 +145,10 @@
     // спавн
     spawnQ.forEach(function (w) { if (!w.done && tAll >= w.t) { w.done = true; for (var i = 0; i < w.n; i++) spawnEnemy(w.type); say(({ sh: "Нова хвиля «Шахедів»!", cr: "Крилаті ракети!", jet: "Ворожі літаки!" })[w.type], 2.2); SFXLIB.seq([440, 550, 440], 0.12, "square", 0.08); } });
     // літак
-    var thr = inp.thr, tspd = 110 + thr * 260; P.spd += (tspd - P.spd) * Math.min(1, dt * 0.8);
+    var thr = inp.thr, tspd = 110 + thr * 260 + (inp.ab ? 45 : 0); P.spd += (tspd - P.spd) * Math.min(1, dt * 0.8);
     var up = Q.up(P.q), rt = Q.right(P.q), fw = Q.fwd(P.q);
-    var pr = inp.ry * (invP ? -1 : 1) * 1.15 * (0.55 + 0.45 * Math.min(1.4, P.spd / 200)), rr = inp.rx * 2.5;
+    var mP = man.t > 0 ? (man.k === "loop" ? 2.2 : man.k === "dive" ? 2 : 1) : 1, mR = man.t > 0 && (man.k === "ml" || man.k === "mr") ? 2.6 : 1;
+    var pr = inp.ry * (invP ? -1 : 1) * 1.15 * mP * (0.55 + 0.45 * Math.min(1.4, P.spd / 200)), rr = inp.rx * 2.5 * mR;
     if (Math.abs(inp.rx) < 0.05 && Math.abs(inp.ry) < 0.05) { rr = -rt[1] * 1.1 * 0 + (-Math.asin(cl(rt[1], -1, 1))) * -0.0; }
     // автовирівнювання крену при відпущених стіках
     var lvlAssist = Math.abs(inp.rx) < 0.05 ? cl(rt[1], -1, 1) * 1.1 * (1 - assistK * 0.2) : 0;
@@ -234,24 +242,33 @@
   function updEngine() { if (!eng) return; var ac = eng.ac, f = 55 + inp.thr * 55 + P.spd * 0.08; try { eng.o.frequency.setTargetAtTime(f, ac.currentTime, 0.1); eng.o2.frequency.setTargetAtTime(f * 2.01, ac.currentTime, 0.1); eng.f.frequency.setTargetAtTime(380 + inp.thr * 700, ac.currentTime, 0.1); eng.g.gain.setTargetAtTime(muted() || st !== "play" ? 0 : 0.045 + inp.thr * 0.035, ac.currentTime, 0.15); } catch (e) {} }
   /* ---------- керування ---------- */
   var touch = { stick: null, thr: null, btn: {} }, keys = {}, gyro = { on: false, zero: null }, BT = {};
-  function layout() { var w = innerWidth, hh = innerHeight, u = Math.min(w, hh); BT = { gun: { x: w * 0.12, y: hh * 0.6, r: u * 0.105, k: "gun", l: "ГАРМАТА" }, msl: { x: w * 0.25, y: hh * 0.5, r: u * 0.075, k: "msl", l: "РАКЕТА" }, flr: { x: w * 0.25, y: hh * 0.72, r: u * 0.075, k: "flr", l: "ПАСТКИ" } }; BT.thr = { x: w * 0.035, y0: hh * 0.2, y1: hh * 0.7, w: u * 0.09 }; }
+  function layout() {
+    var w = innerWidth, hh = innerHeight, u = Math.min(w, hh), d = u * 0.07, mx = w - u * 0.27, my = hh * 0.28;
+    BT = { gun: { x: w - u * 0.2, y: hh * 0.68, r: u * 0.14, k: "gun", l: "ГАРМАТА" }, msl: { x: w - u * 0.47, y: hh * 0.6, r: u * 0.085, k: "msl", l: "РАКЕТА" }, flr: { x: w - u * 0.48, y: hh * 0.85, r: u * 0.08, k: "flr", l: "ПАСТКИ" },
+      ab: { x: w * 0.38, y: hh * 0.8, r: u * 0.09, k: "ab", l: "ФОРСАЖ" },
+      mu: { x: mx, y: my - d * 1.7, r: d * 0.85, k: "mu" }, md: { x: mx, y: my + d * 1.7, r: d * 0.85, k: "md" }, ml: { x: mx - d * 1.7, y: my, r: d * 0.85, k: "ml" }, mr: { x: mx + d * 1.7, y: my, r: d * 0.85, k: "mr" } };
+    BT.stk = { x: Math.max(u * 0.3, w * 0.15), y: hh * 0.68, R: u * 0.2 };
+  }
   addEventListener("resize", layout); layout();
-  function btnAt(x, y) { for (var k in BT) { var b = BT[k]; if (k === "thr") { if (x < b.x + b.w && y > b.y0 && y < b.y1 && x < innerWidth * 0.08) return "thr"; continue; } if ((x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r * 1.4) return k; } return null; }
+  function btnAt(x, y) { for (var k in BT) { var b = BT[k]; if (k === "stk") continue; if ((x - b.x) * (x - b.x) + (y - b.y) * (y - b.y) < b.r * b.r * 1.4) return k; } return null; }
   function pd(e) { e.preventDefault(); SFXLIB.ac(); if (st !== "play") return; var x = e.clientX, y = e.clientY, b = btnAt(x, y); try { hud.setPointerCapture(e.pointerId); } catch (er) {}
-    if (b === "thr") { touch.thr = e.pointerId; setThr(y); } else if (b) { touch.btn[e.pointerId] = b; setBtn(b, true); } else if (x > innerWidth * 0.3 && !gyro.on && !touch.stick) touch.stick = { id: e.pointerId, ox: x, oy: y, x: x, y: y }; }
-  function setThr(y) { var b = BT.thr; inp.thr = cl(1 - (y - b.y0) / (b.y1 - b.y0), 0, 1); }
-  function setBtn(k, v) { if (k === "gun") inp.gun = v; else if (k === "msl") { if (v) inp.msl = true; } else if (k === "flr") inp.flr = v; }
-  function pm(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick.x = e.clientX; touch.stick.y = e.clientY; } if (touch.thr === e.pointerId) setThr(e.clientY); }
-  function pu(e) { if (touch.stick && touch.stick.id === e.pointerId) touch.stick = null; if (touch.thr === e.pointerId) touch.thr = null; var b = touch.btn[e.pointerId]; if (b) { setBtn(b, false); delete touch.btn[e.pointerId]; } }
+    if (b) { touch.btn[e.pointerId] = b; setBtn(b, true); } else if (x < innerWidth * 0.45 && y > innerHeight * 0.3 && !gyro.on && !touch.stick) touch.stick = { id: e.pointerId, ox: BT.stk.x, oy: BT.stk.y, x: x, y: y }; }
+  function setBtn(k, v) { if (k === "gun") inp.gun = v; else if (k === "msl") { if (v) inp.msl = true; } else if (k === "flr") inp.flr = v; else if (k === "ab") touchAb = v; else if (v && k.length === 2 && k[0] === "m") startMan(k); }
+  var touchAb = false;
+  function startMan(k) { if (man.t > 0 || st !== "play") return; if (k === "mu" || k === "r") { man.k = "loop"; man.t = 2.4; man.rx = 0; } else if (k === "md") { man.k = "dive"; man.t = 0.55; } else if (k === "ml" || k === "q") { man.k = "ml"; man.t = 0.95; man.rx = -1; } else { man.k = "mr"; man.t = 0.95; man.rx = 1; } buzz(25); SFXLIB.tone(300, 0.3, "sawtooth", 0.05, 0, 700); }
+  function pm(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick.x = e.clientX; touch.stick.y = e.clientY; } }
+  function pu(e) { if (touch.stick && touch.stick.id === e.pointerId) touch.stick = null; var b = touch.btn[e.pointerId]; if (b) { setBtn(b, false); delete touch.btn[e.pointerId]; } }
   hud.addEventListener("pointerdown", pd); hud.addEventListener("pointermove", pm); hud.addEventListener("pointerup", pu); hud.addEventListener("pointercancel", pu);
-  addEventListener("keydown", function (e) { var k = e.key.toLowerCase(); keys[k] = 1; if (k === " ") { e.preventDefault(); inp.gun = true; } if (k === "z") inp.msl = true; if (k === "v" || k === "c") toggleView(); if (k === "x") inp.flr = true; if (e.key.indexOf("Arrow") === 0) e.preventDefault(); if (k === "p") togglePause(); });
+  addEventListener("keydown", function (e) { var k = e.key.toLowerCase(); keys[k] = 1; if (k === " ") { e.preventDefault(); inp.gun = true; } if (k === "z") inp.msl = true; if (k === "v" || k === "c") toggleView(); if (k === "q" || k === "e" || k === "r") startMan(k === "e" ? "mr" : k); if (k === "x") inp.flr = true; if (e.key.indexOf("Arrow") === 0) e.preventDefault(); if (k === "p") togglePause(); });
   addEventListener("keyup", function (e) { var k = e.key.toLowerCase(); keys[k] = 0; if (k === " ") inp.gun = false; if (k === "x") inp.flr = false; });
   function readInputs(dt) {
     var rx = 0, ry = 0, R = Math.max(44, innerHeight * 0.12);
     if (touch.stick) { rx = cl((touch.stick.x - touch.stick.ox) / R, -1, 1); ry = cl(-(touch.stick.y - touch.stick.oy) / R, -1, 1); }
     if (gyro.on) { var tl = TILT.read(); if (tl.ok) { var dz = function (v, d) { return Math.abs(v) < d ? 0 : v - (v < 0 ? -d : d); }; ry = -curve(cl(dz(tl.p, 2.5) / 20, -1, 1)); rx = curve(cl(dz(tl.r, 3) / 24, -1, 1)); } }
-    if (keys.arrowleft) rx -= 1; if (keys.arrowright) rx += 1; if (keys.arrowup) ry += 1; if (keys.arrowdown) ry -= 1; if (keys.w) inp.thr = Math.min(1, inp.thr + dt * 0.6); if (keys.s) inp.thr = Math.max(0, inp.thr - dt * 0.6);
-    try { var gps = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gps.length; i++) { var gp = gps[i]; if (gp && gp.axes && gp.axes.length >= 4) { var dz = function (v) { return Math.abs(v) < 0.07 ? 0 : v; }; rx += dz(gp.axes[2]); ry += -dz(gp.axes[3]); inp.thr = cl(inp.thr - dz(gp.axes[1]) * dt * 0.8, 0, 1); if (gp.buttons[0] && gp.buttons[0].pressed) inp.gun = true; else if (!touch.btn.gun && !keys[" "]) inp.gun = inp.gun && false; if (gp.buttons[1] && gp.buttons[1].pressed) inp.msl = true; if (gp.buttons[2] && gp.buttons[2].pressed) inp.flr = true; break; } } } catch (e) {}
+    if (keys.arrowleft) rx -= 1; if (keys.arrowright) rx += 1; if (keys.arrowup) ry += 1; if (keys.arrowdown) ry -= 1; if (keys.w) thrBase = Math.min(1, thrBase + dt * 0.6); if (keys.s) thrBase = Math.max(0, thrBase - dt * 0.6);
+    try { var gps = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gps.length; i++) { var gp = gps[i]; if (gp && gp.axes && gp.axes.length >= 4) { var dz = function (v) { return Math.abs(v) < 0.07 ? 0 : v; }; rx += dz(gp.axes[2]); ry += -dz(gp.axes[3]); thrBase = cl(thrBase - dz(gp.axes[1]) * dt * 0.8, 0, 1); if (gp.buttons[0] && gp.buttons[0].pressed) inp.gun = true; else if (!touch.btn.gun && !keys[" "]) inp.gun = inp.gun && false; if (gp.buttons[1] && gp.buttons[1].pressed) inp.msl = true; if (gp.buttons[2] && gp.buttons[2].pressed) inp.flr = true; break; } } } catch (e) {}
+    if (man.t > 0) { man.t -= dt; if (man.k === "loop") ry = 1; else if (man.k === "dive") ry = -1; else rx = man.rx; }
+    inp.ab = touchAb || !!keys.shift; inp.thr = inp.ab ? 1 : thrBase;
     inp.rx = cl(rx, -1, 1); inp.ry = cl(ry, -1, 1);
   }
   function buzz(ms) { try { if (navigator.vibrate && localStorage.getItem("bus.game.vib") !== "0") navigator.vibrate(ms); } catch (e) {} }
@@ -269,11 +286,11 @@
   /* ---------- рендер 3D ---------- */
   function render() {
     if (!WORLD) { E.begin([0, 5, 0], Q.id(), 1.3, 0.1, 100); return; }
-    var q = P.q, cp = chase ? V.add(P.p, V.add(V.mul(Q.up(q), 6), V.mul(Q.fwd(q), -26))) : V.add(P.p, V.add(V.mul(Q.up(q), 1.4), V.mul(Q.fwd(q), 4)));
+    var q = P.q, cp = chase ? V.add(P.p, V.add(V.mul(Q.up(q), 7), V.mul(Q.fwd(q), -30))) : V.add(P.p, V.add(V.mul(Q.up(q), 1.4), V.mul(Q.fwd(q), 4)));
     if (shake > 0) cp = V.add(cp, [rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3]);
     E.begin(cp, q, 1.2, 1, 22000); var env = WORLD.env, nt = env.night;
     E.drawStatic(WORLD.terr, [1, 1, 1]); E.drawStatic(WORLD.city, [1, 1, 1], { em: nt > 0.2 ? 0.25 : 0 });
-    if (chase && !(P.crashed || P.hp <= 0)) { E.draw(M.me, G3.mTRS(P.p, q, [1.5, 1.5, 1.5]), [1, 1, 1], { em: nt > 0.5 ? 0.12 : 0 }); var ab = 6 + 4 * inp.thr; E.draw(E.shapes.sphere, G3.mTRS(V.add(P.p, V.mul(Q.fwd(q), -12.5)), Q.id(), [1.6, 1.6, 2 + 5 * inp.thr]), [1, 0.55, 0.2], { em: 1.6, alpha: 0.55 + 0.35 * inp.thr }); }
+    if (chase && !(P.crashed || P.hp <= 0)) { E.draw(M.me, G3.mTRS(P.p, q, [1.15, 1.15, 1.15]), [1, 1, 1], { em: nt > 0.5 ? 0.12 : 0 }); var fl = 3 + 8 * inp.thr + (inp.ab ? 6 : 0); [-1.1, 1.1].forEach(function (ox) { E.draw(E.shapes.sphere, G3.mTRS(V.add(P.p, V.add(V.mul(Q.fwd(q), -9.4 * 1.15 - fl * 0.5), V.mul(Q.right(q), ox * 1.15))), q, [0.9, 0.9, fl]), inp.ab ? [1, 0.6, 0.25] : [0.45, 0.65, 1], { em: 1.8, alpha: 0.75 }); }); }
     enemies.forEach(function (e) { var mesh = M[e.type], sc = e.type === "jet" ? 1.6 : e.type === "sh" ? 1.8 : 1.5; E.draw(mesh, G3.mTRS(e.p, e.q, [sc, sc, sc]), e.hitT > 0 ? [1, 0.6, 0.5] : [1, 1, 1], { em: nt > 0.5 ? 0.18 : 0 }); var fwd = Q.fwd(e.q), back = V.add(e.p, V.mul(fwd, e.type === "jet" ? 16 : 8)); E.draw(E.shapes.sphere, G3.mTRS(back, Q.id(), [10, 10, 10]), [1, 0.5, 0.15], { em: 1.2, alpha: 0.85 }); });
     missiles.forEach(function (m) { E.draw(M.msl, G3.mTRS(m.p, Q.look(m.dir), [2, 2, 2]), [1, 1, 1], { em: 0.2 }); E.draw(E.shapes.sphere, G3.mTRS(V.sub(m.p, V.mul(m.dir, 5)), Q.id(), [6, 6, 6]), m.enemy ? [1, 0.2, 0.1] : [1, 0.8, 0.3], { em: 1.4, alpha: 0.9 }); });
     flares.forEach(function (f) { E.draw(E.shapes.sphere, G3.mTRS(f.p, Q.id(), [9, 9, 9]), [1, 0.85, 0.5], { em: 2, alpha: 1 - f.t / 4 * 0.6 }); });
@@ -288,8 +305,8 @@
     var w = hud.width = innerWidth, hh = hud.height = innerHeight; h.clearRect(0, 0, w, hh); if (st === "menu" || !P) return;
     var u = Math.min(w, hh) / 100, fw = Q.fwd(P.q), cx = w / 2, cy = hh * 0.42; var cam = P.q;
     // кабіна: каркас ліхтаря
-    if (chase) { h.save(); h.beginPath(); h.rect(0, hh * 0.735, w, hh); h.clip(); drawCockpit(w, hh, u); h.restore(); } else drawCockpit(w, hh, u);
-    h.save(); h.beginPath(); h.rect(0, 0, w, hh * 0.78); h.clip();
+    if (chase) drawChaseHUD(w, hh, u); else drawCockpit(w, hh, u);
+    h.save(); h.beginPath(); h.rect(0, 0, w, chase ? hh : hh * 0.78); h.clip();
     h.font = "bold " + u * 2.4 + "px ui-monospace,Menlo,monospace"; h.fillStyle = GREEN; h.strokeStyle = GREEN; h.shadowColor = GREEN; h.shadowBlur = 6; h.lineWidth = 2;
     // горизонт і тангаж
     var rtv = Q.right(cam), roll = Math.atan2(rtv[1], Math.sqrt(rtv[0] * rtv[0] + rtv[2] * rtv[2])), pitchA = Math.asin(cl(fw[1], -1, 1)), ppd = hh / (1.2 * 57.3) * 1.1;
@@ -339,18 +356,50 @@
     var tot = cities.reduce(function (a, c) { return a + Math.max(0, c.hp); }, 0) / cities.length; bar(w * 0.22, by + fs * 1.2, bw, tot / 100, "#6ec1ff", "МІСТА " + Math.round(tot) + "%"); h.fillStyle = "#cfe"; h.fillText("ЗБИТО " + (kills.sh + kills.cr + kills.jet) + "   ★ " + score, w * 0.22, by + fs * 3.7); h.fillText("ГАЗ " + Math.round(inp.thr * 100) + "%", w * 0.22, by + fs * 5.3);
     h.textBaseline = "alphabetic";
   }
+  function ring(x, y, r, on, col) { h.globalAlpha = 1; h.fillStyle = on ? "rgba(255,255,255,.28)" : "rgba(10,14,24,.38)"; h.beginPath(); h.arc(x, y, r, 0, 7); h.fill(); h.strokeStyle = col || "rgba(255,255,255,.85)"; h.lineWidth = 2.2; h.beginPath(); h.arc(x, y, r, 0, 7); h.stroke(); }
+  function badge(x, y, r, n) { h.fillStyle = "#f2b81c"; h.beginPath(); h.arc(x, y, r, 0, 7); h.fill(); h.strokeStyle = "#222"; h.lineWidth = 1.5; h.stroke(); h.fillStyle = "#111"; h.font = "bold " + r * 1.25 + "px system-ui"; h.textAlign = "center"; h.textBaseline = "middle"; h.fillText(n, x, y + 1); h.textBaseline = "alphabetic"; }
+  function lab(t, x, y, sz) { h.fillStyle = "rgba(255,255,255,.9)"; h.font = "bold " + sz + "px system-ui"; h.textAlign = "center"; h.shadowColor = "#000"; h.shadowBlur = 4; h.fillText(t, x, y); h.shadowBlur = 0; }
+  function tri(x, y, s, a) { h.save(); h.translate(x, y); h.rotate(a); h.fillStyle = "rgba(255,255,255,.8)"; h.beginPath(); h.moveTo(0, -s); h.lineTo(s * 0.9, s * 0.6); h.lineTo(-s * 0.9, s * 0.6); h.closePath(); h.fill(); h.restore(); }
   function drawControls(w, hh, u) {
-    var S = touch.stick, R = Math.max(44, hh * 0.12);
-    if (!gyro.on) { var ox = S ? S.ox : w * 0.8, oy = S ? S.oy : hh * 0.62, kx = S ? cl(S.x - S.ox, -R, R) : 0, ky = S ? cl(S.y - S.oy, -R, R) : 0; h.globalAlpha = S ? 0.55 : 0.2; h.strokeStyle = "#fff"; h.lineWidth = 3; h.beginPath(); h.arc(ox, oy, R, 0, 7); h.stroke(); h.fillStyle = "#fff"; h.beginPath(); h.arc(ox + kx, oy + ky, R * 0.38, 0, 7); h.fill(); h.globalAlpha = 1; }
-    else { h.fillStyle = "rgba(255,255,255,.45)"; h.font = "12px system-ui"; h.textAlign = "center"; h.fillText("нахиляй телефон", w * 0.8, hh * 0.62); }
-    // кнопки
-    ["gun", "msl", "flr"].forEach(function (k) { var b = BT[k], on = (k === "gun" && inp.gun) || (k === "flr" && inp.flr); h.globalAlpha = on ? 0.75 : 0.4; h.fillStyle = k === "gun" ? "#ff9f1c" : k === "msl" ? "#ff4d4d" : "#ffd23f"; h.beginPath(); h.arc(b.x, b.y, b.r, 0, 7); h.fill(); h.globalAlpha = 0.95; h.fillStyle = "#101010"; h.font = "bold " + b.r * 0.42 + "px system-ui"; h.textAlign = "center"; h.fillText(b.l, b.x, b.y + b.r * 0.15); h.font = b.r * 0.7 + "px serif"; h.fillText(k === "gun" ? "🔫" : k === "msl" ? "🚀" : "🔥", b.x, b.y - b.r * 0.2); h.globalAlpha = 1; });
-    // повзунок газу
-    var t = BT.thr; h.globalAlpha = 0.5; h.fillStyle = "#222"; h.fillRect(t.x, t.y0, t.w * 0.45, t.y1 - t.y0); h.fillStyle = "#6ec1ff"; var ty = t.y1 - inp.thr * (t.y1 - t.y0); h.fillRect(t.x, ty, t.w * 0.45, t.y1 - ty); h.fillStyle = "#fff"; h.fillRect(t.x - 4, ty - 5, t.w * 0.45 + 8, 10); h.globalAlpha = 0.8; h.font = "11px system-ui"; h.textAlign = "left"; h.fillText("ГАЗ", t.x, t.y0 - 8); h.globalAlpha = 1;
+    u *= 100; var S = touch.stick, K = BT.stk, R = K.R;
+    if (!gyro.on) {
+      ring(K.x, K.y, R, false); tri(K.x, K.y - R * 0.72, R * 0.14, 0); tri(K.x, K.y + R * 0.72, R * 0.14, Math.PI); tri(K.x - R * 0.72, K.y, R * 0.14, -Math.PI / 2); tri(K.x + R * 0.72, K.y, R * 0.14, Math.PI / 2);
+      var kx = S ? cl(S.x - S.ox, -R, R) : 0, ky = S ? cl(S.y - S.oy, -R, R) : 0; var kl = Math.hypot(kx, ky); if (kl > R * 0.7) { kx *= R * 0.7 / kl; ky *= R * 0.7 / kl; }
+      h.strokeStyle = "rgba(255,255,255,.95)"; h.lineWidth = 3; h.fillStyle = S ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.15)"; h.beginPath(); h.arc(K.x + kx, K.y + ky, R * 0.3, 0, 7); h.fill(); h.stroke();
+    } else { h.fillStyle = "rgba(255,255,255,.6)"; h.font = "12px system-ui"; h.textAlign = "center"; h.fillText("нахиляй телефон", K.x, K.y); }
+    var b = BT.gun; ring(b.x, b.y, b.r, inp.gun, "#ffb347"); h.fillStyle = "#fff"; for (var gi = -1; gi <= 1; gi++) { h.save(); h.translate(b.x + gi * b.r * 0.3, b.y); h.rotate(0.35); h.fillRect(-b.r * 0.07, -b.r * 0.5, b.r * 0.14, b.r * 1.0); h.fillRect(-b.r * 0.12, -b.r * 0.62, b.r * 0.24, b.r * 0.14); h.restore(); } lab("ГАРМАТА", b.x, b.y - b.r - 5, u * 0.03);
+    b = BT.msl; ring(b.x, b.y, b.r, false, lockT > 0.9 ? "#ff4d4d" : null); h.font = b.r * 1.0 + "px serif"; h.textBaseline = "middle"; h.fillStyle = "#fff"; h.fillText("🚀", b.x, b.y + 2); h.textBaseline = "alphabetic"; lab("ПОВІТРЯ", b.x, b.y - b.r - 5, u * 0.028); badge(b.x + b.r * 0.8, b.y + b.r * 0.8, u * 0.03, P.msl);
+    b = BT.flr; ring(b.x, b.y, b.r, inp.flr); h.font = b.r * 1.0 + "px serif"; h.textBaseline = "middle"; h.fillStyle = "#fff"; h.fillText("🔥", b.x, b.y + 2); h.textBaseline = "alphabetic"; lab("ПАСТКИ", b.x, b.y - b.r - 5, u * 0.028); badge(b.x + b.r * 0.8, b.y + b.r * 0.8, u * 0.03, P.flr);
+    b = BT.ab; ring(b.x, b.y, b.r, inp.ab, inp.ab ? "#ffb347" : null); h.font = b.r * 1.0 + "px serif"; h.textBaseline = "middle"; h.fillStyle = "#fff"; h.fillText("⚡", b.x, b.y + 2); h.textBaseline = "alphabetic"; lab("ФОРСАЖ", b.x, b.y - b.r - 5, u * 0.028);
+    /* маневри */
+    var m = BT.mu, mc = { x: BT.mu.x, y: (BT.mu.y + BT.md.y) / 2 }, dd = BT.ml.x - mc.x; var rd = Math.abs(dd) * 1.75;
+    h.fillStyle = "rgba(10,14,24,.38)"; h.strokeStyle = "rgba(255,255,255,.85)"; h.lineWidth = 2.2; h.beginPath(); h.moveTo(mc.x, mc.y - rd); h.lineTo(mc.x + rd, mc.y); h.lineTo(mc.x, mc.y + rd); h.lineTo(mc.x - rd, mc.y); h.closePath(); h.fill(); h.stroke();
+    h.fillStyle = "rgba(255,255,255,.92)"; h.font = "bold " + BT.mu.r * 1.3 + "px system-ui"; h.textAlign = "center"; h.textBaseline = "middle";
+    h.fillText("⤒", BT.mu.x, BT.mu.y); h.fillText("⤓", BT.md.x, BT.md.y); h.fillText("↺", BT.ml.x, BT.ml.y); h.fillText("↻", BT.mr.x, BT.mr.y); h.font = "bold " + BT.mu.r * 0.9 + "px serif"; h.fillText("✈", mc.x, mc.y); h.textBaseline = "alphabetic";
+    lab("МАНЕВРИ", mc.x, mc.y - rd - 5, u * 0.028);
+    if (man.t > 0) { h.globalAlpha = 0.5; h.fillStyle = "#fff"; h.font = "bold " + u * 0.05 + "px system-ui"; h.textAlign = "center"; h.fillText(man.k === "loop" ? "ПЕТЛЯ" : man.k === "dive" ? "ПІКЕ" : "БОЧКА", w / 2, hh * 0.64); h.globalAlpha = 1; }
+  }
+  function drawRadar(rx, ry, rr) {
+    h.fillStyle = "rgba(4,18,10,.62)"; h.beginPath(); h.arc(rx, ry, rr, 0, 7); h.fill(); h.strokeStyle = "#2fbf6a"; h.lineWidth = 1.5; h.beginPath(); h.arc(rx, ry, rr, 0, 7); h.stroke(); h.beginPath(); h.arc(rx, ry, rr * 0.5, 0, 7); h.stroke();
+    var sw = (tAll * 2) % 6.2832; h.strokeStyle = "rgba(125,255,168,.5)"; h.beginPath(); h.moveTo(rx, ry); h.lineTo(rx + Math.cos(sw) * rr, ry + Math.sin(sw) * rr); h.stroke();
+    var fwd = Q.fwd(P.q), hd = Math.atan2(fwd[0], -fwd[2]), RANGE = 8000;
+    function dot(p, col, sz, sq) { var dx = p[0] - P.p[0], dz = p[2] - P.p[2], d = Math.hypot(dx, dz), ang = Math.atan2(dx, -dz) - hd, k = Math.min(d / RANGE, 1) * rr * 0.94, x = rx + Math.sin(ang) * k, y = ry - Math.cos(ang) * k; h.fillStyle = col; if (sq) h.fillRect(x - sz, y - sz, sz * 2, sz * 2); else { h.beginPath(); h.arc(x, y, sz, 0, 7); h.fill(); } }
+    cities.forEach(function (c) { dot([c.x, 0, c.z], "#6ec1ff", 3, true); }); enemies.forEach(function (e) { if (e.alive) dot(e.p, e === lockTarget ? "#ffe03a" : e.type === "jet" ? "#ff8a3a" : "#ff4d4d", e.type === "jet" ? 3.5 : 2.5); });
+    h.fillStyle = "#fff"; h.beginPath(); h.moveTo(rx, ry - 5); h.lineTo(rx + 4, ry + 4); h.lineTo(rx - 4, ry + 4); h.closePath(); h.fill();
+  }
+  function drawChaseHUD(w, hh, u) {
+    u *= 100;
+    var rr = u * 0.13; drawRadar(rr + 12, hh * 0.1 + rr + 24, rr);
+    var bx = 12, by = hh * 0.1 + rr * 2 + 34, bw = rr * 2, fs = Math.max(9, u * 0.03), tot = cities.reduce(function (a, c) { return a + Math.max(0, c.hp); }, 0) / cities.length;
+    function bar(y, v, col, t) { h.fillStyle = "rgba(0,0,0,.55)"; h.fillRect(bx, y, bw, fs + 4); h.fillStyle = col; h.fillRect(bx + 1, y + 1, (bw - 2) * cl(v, 0, 1), fs + 2); h.fillStyle = "#fff"; h.font = "bold " + fs + "px system-ui"; h.textAlign = "left"; h.fillText(t, bx + 4, y + fs); }
+    bar(by, tot / 100, "#3a8fd0", "МІСТА " + Math.round(tot) + "%"); bar(by + fs + 7, P.gunHeat, P.gunHeat > 0.8 ? "#ff4d4d" : "#d08a2a", "ПЕРЕГРІВ");
+    h.shadowColor = "#000"; h.shadowBlur = 4; h.fillStyle = "#fff"; h.font = "bold " + u * 0.032 + "px system-ui"; var ty = hh - 8;
+    h.textAlign = "left"; h.fillText("▲ " + Math.round(P.alt || P.p[1]) + " м", BT.stk.x - u * 0.12, ty); h.textAlign = "center"; h.fillText("⏱ " + Math.round(P.spd * 1.944) + " kt", BT.ab.x, ty);
+    h.textAlign = "center"; h.fillText("🛡 " + Math.max(0, Math.round(P.hp)) + "%   F-22 Raptor", w * 0.58, ty); h.shadowBlur = 0;
   }
   /* ---------- меню ---------- */
   function menu(h1, txt, r) {
-    st = "menu"; var o = $("ov"); o.hidden = false; var card = o.querySelector(".card"); card.querySelector("h1").textContent = h1 || "✈️ Захисник неба: кабіна F-16";
+    st = "menu"; var o = $("ov"); o.hidden = false; var card = o.querySelector(".card"); card.querySelector("h1").textContent = h1 || "✈️ Захисник неба: F-22 Raptor";
     card.querySelector("p").textContent = txt || "Ти за штурвалом F-16 над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. Правий палець (або нахил телефона) — керування літаком, зліва — газ, 🔫 гармата, 🚀 ракета (треба захоплення цілі) і 🔥 теплові пастки проти ворожих ракет. Поверни телефон горизонтально.";
     try { META.clear(o); if (r) META.gain(r, o); } catch (e) {}
     var lv = $("lv"); lv.innerHTML = ""; LV.forEach(function (L, i) { var b = document.createElement("button"); b.type = "button"; b.disabled = i >= unl; b.innerHTML = (i + 1) + ". " + L.n + "<small>" + (i >= unl ? "🔒 спершу пройди попередню місію" : L.d + (best[i] ? " · рекорд " + best[i] : "")) + "</small>"; b.onclick = function () { SFXLIB.ac(); startLevel(i); }; lv.appendChild(b); });
