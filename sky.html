@@ -28,13 +28,13 @@
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bZero" type="button" title="Нуль">🎯</button><button id="bInv" type="button">⇅</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
+<div class="top"><a href="./">← На сайт</a><button id="bPause" type="button">⏸</button><button id="bGyro" type="button">📱 Гіро</button><button id="bZero" type="button" title="Нуль">🎯</button><button id="bView" type="button" title="Вид: кабіна / ззаду (V)">👁️ Вид</button><button id="bInv" type="button">⇅</button><button id="bFs" type="button">⛶</button><button id="snd" type="button" aria-label="Звук"></button></div>
 <div id="ov"><div class="card">
   <h1>✈️ Захисник неба: кабіна F-16</h1>
   <p>Ти за штурвалом F-16 над рідною землею. Збивай «Шахеди», крилаті ракети й ворожі літаки, поки вони не дістались міст. Правий палець (або нахил телефона) — керування літаком, зліва — газ, 🔫 гармата, 🚀 ракета (треба захоплення цілі) і 🔥 теплові пастки проти ворожих ракет. Поверни телефон горизонтально.</p>
   <div class="row" id="dm"></div>
   <div class="lv" id="lv"></div>
-  <p style="font-size:11.5px;opacity:.65">ПК: стрілки — штурвал, W/S — газ, Пробіл — гармата, Z — ракета, X — пастки.</p>
+  <p style="font-size:11.5px;opacity:.65">ПК: V — вид (кабіна / ззаду), стрілки — штурвал, W/S — газ, Пробіл — гармата, Z — ракета, X — пастки.</p>
 </div></div>
 <div id="err"><div><h2>Не вдалося запустити 3D</h2><p>Браузер не підтримує WebGL. Спробуйте Chrome на Android.</p><p><a href="./" style="color:#ffd23f">← На сайт</a></p></div></div>
 <script src="sfx.js"></script>
@@ -71,6 +71,7 @@
     night: { top: [0.005, 0.01, 0.05], hor: [0.07, 0.1, 0.22], fog: [0.05, 0.07, 0.15], fogD: 0.00016, sun: V.norm([0.3, 0.7, 0.2]), sunC: [0.14, 0.18, 0.34], ambT: [0.3, 0.36, 0.6], ambB: [0.14, 0.16, 0.24], gnd: [0.05, 0.07, 0.12], night: 1 }
   };
   var hf = function (x, z) { return (Math.sin(x * 0.00055 + 1) * 90 + Math.cos(z * 0.0005) * 80 + Math.sin((x + z) * 0.0012) * 45 + Math.sin(x * 0.003) * Math.sin(z * 0.0027) * 22 + 60); };
+  var chase = false; try { chase = localStorage.getItem("bus.sky.view") === "1"; } catch (e) {}
   var gMode = false, WORLD = null, lvl = 0, st = "menu", t = 0, paused = false, started = false;
   var P = null, enemies = [], bullets = [], missiles = [], emis = [], flares = [], fx = [], smoke = [], cities = [], spawnQ = [], score = 0, kills = { sh: 0, cr: 0, jet: 0 }, msg = "", msgT = 0, shake = 0, flash = 0, warn = 0, lockT = 0, lockTarget = null, assistK = 0.3, tAll = 0, hitFlash = 0;
   var inp = { rx: 0, ry: 0, thr: 0.55, gun: false, msl: false, flr: false };
@@ -86,6 +87,14 @@
     dbl(B, [0, 0, 2.6], [0, 1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [0, -1.6, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [-1.6, 0, 3.4], [0, 0, 3.4], c2); dbl(B, [0, 0, 2.6], [1.6, 0, 3.4], [0, 0, 3.4], c2); M.cr = B.build();
     B = E.builder(); c = [0.42, 0.47, 0.52]; bodyZ(B, 7, -5, 0.9, 0.8, 8, c); cone(B, -5, -9, 0.8, 8, [0.3, 0.33, 0.36]); dbl(B, [0, 0, -1], [-6, 0, 6], [0, 0, 5], c2); dbl(B, [0, 0, -1], [6, 0, 6], [0, 0, 5], c2); dbl(B, [-0.6, 0.4, 5], [-1.6, 3.2, 7.2], [-0.6, 0.4, 7], c); dbl(B, [0.6, 0.4, 5], [1.6, 3.2, 7.2], [0.6, 0.4, 7], c); dbl(B, [0, 0, 4], [-3, 0, 7.4], [0, 0, 7], c2); dbl(B, [0, 0, 4], [3, 0, 7.4], [0, 0, 7], c2); B.box(0, 0.9, -2.2, 0.9, 0.7, 3, [0.15, 0.2, 0.3], 0); M.jet = B.build();
     B = E.builder(); bodyZ(B, 1.2, -1.2, 0.16, 0.16, 6, [0.85, 0.85, 0.88]); cone(B, -1.2, -2, 0.16, 6, [0.9, 0.5, 0.2]); dbl(B, [0, 0, 0.6], [-0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0.8, 0, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); dbl(B, [0, 0, 0.6], [0, 0.8, 1.3], [0, 0, 1.3], [0.5, 0.5, 0.55]); M.msl = B.build();
+    B = E.builder(); var fc = [0.55, 0.58, 0.64], fd = [0.36, 0.39, 0.46];
+    bodyZ(B, 6, -4, 0.95, 0.85, 8, fc); cone(B, -4, -8.5, 0.85, 8, fd);
+    dbl(B, [0, 0, -0.5], [-5.2, 0.1, 4.6], [0, 0, 4.6], fd); dbl(B, [0, 0, -0.5], [5.2, 0.1, 4.6], [0, 0, 4.6], fd);
+    dbl(B, [0, 0, 4], [-2.8, 0, 6.6], [0, 0, 6.6], fd); dbl(B, [0, 0, 4], [2.8, 0, 6.6], [0, 0, 6.6], fd);
+    dbl(B, [0, 0.7, 2.8], [0, 3.6, 6.2], [0, 0.7, 6.2], fc);
+    dbl(B, [0, -0.3, 1], [0, -1.6, 3.6], [0, -0.3, 3.6], fd);
+    B.sphere(0, 0.85, -2.2, 0.8, [0.2, 0.45, 0.65], 5, 8, 1.8); B.box(0, 0, 6.2, 1.2, 1.2, 0.8, [0.2, 0.2, 0.22], 0);
+    M.me = B.build();
   }
   /* ---------- світ ---------- */
   function buildWorld(i) {
@@ -235,7 +244,7 @@
   function pm(e) { if (touch.stick && touch.stick.id === e.pointerId) { touch.stick.x = e.clientX; touch.stick.y = e.clientY; } if (touch.thr === e.pointerId) setThr(e.clientY); }
   function pu(e) { if (touch.stick && touch.stick.id === e.pointerId) touch.stick = null; if (touch.thr === e.pointerId) touch.thr = null; var b = touch.btn[e.pointerId]; if (b) { setBtn(b, false); delete touch.btn[e.pointerId]; } }
   hud.addEventListener("pointerdown", pd); hud.addEventListener("pointermove", pm); hud.addEventListener("pointerup", pu); hud.addEventListener("pointercancel", pu);
-  addEventListener("keydown", function (e) { var k = e.key.toLowerCase(); keys[k] = 1; if (k === " ") { e.preventDefault(); inp.gun = true; } if (k === "z") inp.msl = true; if (k === "x") inp.flr = true; if (e.key.indexOf("Arrow") === 0) e.preventDefault(); if (k === "p") togglePause(); });
+  addEventListener("keydown", function (e) { var k = e.key.toLowerCase(); keys[k] = 1; if (k === " ") { e.preventDefault(); inp.gun = true; } if (k === "z") inp.msl = true; if (k === "v" || k === "c") toggleView(); if (k === "x") inp.flr = true; if (e.key.indexOf("Arrow") === 0) e.preventDefault(); if (k === "p") togglePause(); });
   addEventListener("keyup", function (e) { var k = e.key.toLowerCase(); keys[k] = 0; if (k === " ") inp.gun = false; if (k === "x") inp.flr = false; });
   function readInputs(dt) {
     var rx = 0, ry = 0, R = Math.max(44, innerHeight * 0.12);
@@ -250,6 +259,9 @@
   $("bGyro").onclick = function () { var self = this; if (gyro.on) { gyro.on = false; TILT.disable(); this.classList.remove("on"); this.textContent = "📱 Гіро"; return; }
     TILT.enable().then(function () { gyro.on = true; self.classList.add("on"); self.textContent = "📱 Гіро ON"; say("Тримай телефон зручно: це «нуль». 🎯 — перевстановити", 3.5); buzz(30); }, function () { say("Немає доступу до датчиків руху", 3); }); };
   $("bZero").onclick = function () { TILT.zero(); say("Нуль встановлено", 1.2); buzz(20); };
+  function paintView() { $("bView").classList.toggle("on", chase); }
+  function toggleView() { chase = !chase; try { localStorage.setItem("bus.sky.view", chase ? "1" : "0"); } catch (e) {} paintView(); say(chase ? "Вид ззаду: бачиш свій F-16" : "Вид із кабіни", 1.6); }
+  $("bView").onclick = toggleView; paintView();
   function paintInv() { $("bInv").classList.toggle("on", invP); $("bInv").title = "Інвертувати нахил вгору/вниз"; }
   $("bInv").onclick = function () { invP = !invP; try { localStorage.setItem("bus.sky.inv", invP ? "1" : "0"); } catch (e) {} paintInv(); say(invP ? "Інверсія: палець вгору — ніс вниз" : "Палець вгору — ніс вгору", 2); }; paintInv();
   $("bFs").onclick = function () { try { var d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen()); setTimeout(function () { try { screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }, 300); } catch (e) {} };
@@ -257,10 +269,11 @@
   /* ---------- рендер 3D ---------- */
   function render() {
     if (!WORLD) { E.begin([0, 5, 0], Q.id(), 1.3, 0.1, 100); return; }
-    var q = P.q, cp = V.add(P.p, V.add(V.mul(Q.up(q), 1.4), V.mul(Q.fwd(q), 4)));
+    var q = P.q, cp = chase ? V.add(P.p, V.add(V.mul(Q.up(q), 6), V.mul(Q.fwd(q), -26))) : V.add(P.p, V.add(V.mul(Q.up(q), 1.4), V.mul(Q.fwd(q), 4)));
     if (shake > 0) cp = V.add(cp, [rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3, rnd(-1, 1) * shake * 3]);
     E.begin(cp, q, 1.2, 1, 22000); var env = WORLD.env, nt = env.night;
     E.drawStatic(WORLD.terr, [1, 1, 1]); E.drawStatic(WORLD.city, [1, 1, 1], { em: nt > 0.2 ? 0.25 : 0 });
+    if (chase && !(P.crashed || P.hp <= 0)) { E.draw(M.me, G3.mTRS(P.p, q, [1.5, 1.5, 1.5]), [1, 1, 1], { em: nt > 0.5 ? 0.12 : 0 }); var ab = 6 + 4 * inp.thr; E.draw(E.shapes.sphere, G3.mTRS(V.add(P.p, V.mul(Q.fwd(q), -12.5)), Q.id(), [1.6, 1.6, 2 + 5 * inp.thr]), [1, 0.55, 0.2], { em: 1.6, alpha: 0.55 + 0.35 * inp.thr }); }
     enemies.forEach(function (e) { var mesh = M[e.type], sc = e.type === "jet" ? 1.6 : e.type === "sh" ? 1.8 : 1.5; E.draw(mesh, G3.mTRS(e.p, e.q, [sc, sc, sc]), e.hitT > 0 ? [1, 0.6, 0.5] : [1, 1, 1], { em: nt > 0.5 ? 0.18 : 0 }); var fwd = Q.fwd(e.q), back = V.add(e.p, V.mul(fwd, e.type === "jet" ? 16 : 8)); E.draw(E.shapes.sphere, G3.mTRS(back, Q.id(), [10, 10, 10]), [1, 0.5, 0.15], { em: 1.2, alpha: 0.85 }); });
     missiles.forEach(function (m) { E.draw(M.msl, G3.mTRS(m.p, Q.look(m.dir), [2, 2, 2]), [1, 1, 1], { em: 0.2 }); E.draw(E.shapes.sphere, G3.mTRS(V.sub(m.p, V.mul(m.dir, 5)), Q.id(), [6, 6, 6]), m.enemy ? [1, 0.2, 0.1] : [1, 0.8, 0.3], { em: 1.4, alpha: 0.9 }); });
     flares.forEach(function (f) { E.draw(E.shapes.sphere, G3.mTRS(f.p, Q.id(), [9, 9, 9]), [1, 0.85, 0.5], { em: 2, alpha: 1 - f.t / 4 * 0.6 }); });
@@ -275,7 +288,7 @@
     var w = hud.width = innerWidth, hh = hud.height = innerHeight; h.clearRect(0, 0, w, hh); if (st === "menu" || !P) return;
     var u = Math.min(w, hh) / 100, fw = Q.fwd(P.q), cx = w / 2, cy = hh * 0.42; var cam = P.q;
     // кабіна: каркас ліхтаря
-    drawCockpit(w, hh, u);
+    if (chase) { h.save(); h.beginPath(); h.rect(0, hh * 0.735, w, hh); h.clip(); drawCockpit(w, hh, u); h.restore(); } else drawCockpit(w, hh, u);
     h.save(); h.beginPath(); h.rect(0, 0, w, hh * 0.78); h.clip();
     h.font = "bold " + u * 2.4 + "px ui-monospace,Menlo,monospace"; h.fillStyle = GREEN; h.strokeStyle = GREEN; h.shadowColor = GREEN; h.shadowBlur = 6; h.lineWidth = 2;
     // горизонт і тангаж

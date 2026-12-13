@@ -21,25 +21,26 @@
   .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
   .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
   .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
-  .pad { position:absolute; left:0; right:0; bottom:0; z-index:4; display:flex; justify-content:center; gap:10px; padding:0 8px 10px; pointer-events:none; }
-  .pad button { pointer-events:auto; touch-action:none; font:inherit; font-weight:800; font-size:22px; width:84px; height:64px; border-radius:18px; border:2px solid rgba(255,255,255,.6); background:rgba(10,12,26,.6); color:#fff; cursor:pointer; line-height:1; }
-  .pad button small { display:block; font-size:10px; font-weight:700; margin-top:3px; opacity:.9; }
-  .pad button.big { background:rgba(255,210,63,.8); color:#2a2200; }
-  .pad button.on { transform:scale(.93); background:rgba(255,255,255,.4); }
-  .pad button.big.on { background:#ffd23f; }
-  #auto { font:inherit; font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; }
+  .pad { position:absolute; left:0; right:0; bottom:0; z-index:4; display:flex; justify-content:space-between; align-items:flex-end; padding:0 8px 10px; pointer-events:none; }
+  .pad div { display:flex; gap:8px; align-items:flex-end; }
+  .pad button { pointer-events:auto; touch-action:none; font:inherit; font-weight:800; font-size:12px; letter-spacing:.5px; color:#fff; cursor:pointer; line-height:1.1; border:2px solid rgba(255,255,255,.55); background:rgba(10,12,26,.55); }
+  .pad button span { display:block; font-size:24px; margin-bottom:2px; }
+  #bB, #bG { width:92px; height:84px; border-radius:16px; }
+  #bG { width:104px; background:rgba(255,210,63,.78); color:#2a2200; border-color:#fff; }
+  #bH { width:70px; height:70px; border-radius:50%; }
+  .pad button.on { transform:scale(.94); background:rgba(255,255,255,.4); }
+  #bG.on { background:#ffd23f; }
 </style>
 </head>
 <body>
 <header><a href="./">← На сайт</a><span id="ttl">🚴 Велосипед на роботу</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
 <div class="wrap" id="wrap">
   <canvas id="c" width="720" height="960" aria-label="Велосипед на роботу"></canvas>
-  <div class="pad" id="pad"><button id="bB" type="button">🛑<small>гальмо</small></button><button id="bG" class="big" type="button" style="display:none">🚴<small>ГАЗ</small></button></div>
+  <div class="pad" id="pad"><div><button id="bB" type="button"><span>🛑</span>ГАЛЬМО</button><button id="bH" type="button"><span>⤴</span>СТРИБОК</button></div><div><button id="bG" type="button"><span>🚴</span>ПЕДАЛЬ</button></div></div>
   <div class="ov" id="ov">
     <canvas id="hero" width="260" height="110" style="position:static;inset:auto;width:130px;height:55px;background:none;border-radius:0"></canvas>
     <h1>Велосипед на роботу</h1>
-    <p>Артурович запізнюється до ліцею! <b>Торкайся лівої половини екрана</b> — нахил назад ⟲, <b>правої</b> — вперед ⟳. Так тримай баланс і не дай «стрілці» піти в червоне. У повітрі ті ж дотики крутять велосипед: приземляйся на колеса, сальто дають бонус. Кнопка 🛑 — гальмо.<br><small>Клавіатура: ← → — нахил, ↓ — гальмо, ↑ / пробіл — газ.</small></p>
-    <button id="auto" type="button"></button>
+    <p>Артурович запізнюється до ліцею! Тримай <b>ПЕДАЛЬ</b> праворуч — їдеш, <b>ГАЛЬМО</b> ліворуч, <b>СТРИБОК</b> — перестрибнути колоду чи камінь. У повітрі педаль нахиляє велосипед вперед, гальмо — назад: приземляйся на колеса, а сальто дають бонус. Збирай монети!<br><small>Клавіатура: → педаль, ← гальмо, ↑ / пробіл — стрибок.</small></p>
     <div id="dm"></div>
     <button class="go" id="go" type="button">Поїхали</button>
   </div>
@@ -61,15 +62,11 @@
   function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
   function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
   DIFF.mount($("dm"));
-  var AUTO = true; try { AUTO = localStorage.getItem("bus.bike.auto") !== "0"; } catch (e) {}
-  function paintA() { $("auto").textContent = AUTO ? "⚙️ Газ: автоматично" : "⚙️ Газ: кнопкою"; $("bG").style.display = AUTO ? "none" : ""; }
-  $("auto").addEventListener("click", function () { AUTO = !AUTO; try { localStorage.setItem("bus.bike.auto", AUTO ? "1" : "0"); } catch (e) {} paintA(); });
-  paintA();
   var head = new Image(); head.src = "art-head-thumb.png";
   var __hooks = {}; window.__g = __hooks;
 
   var GV = 620, Z = 0.85;
-  var LEN, K, A, feats, coins, B, st, t, ctl = { l: 0, r: 0, g: 0, b: 0 }, camX, camY, parts, msgT, msgS, coinN, flips, over_t;
+  var LEN, K, ST, A, feats, coins, B, st, t, ctl = { l: 0, r: 0, g: 0, b: 0, h: 0 }, camX, camY, parts, msgT, msgS, coinN, flips, over_t;
 
   /* ----- рельєф ----- */
   function featH(f, x) {
@@ -94,7 +91,7 @@
   function slope(x) { return (gy(x + 2) - gy(x - 2)) / 4; }
 
   function build() {
-    LEN = DIFF.pick(2300, 3100, 4000); K = DIFF.pick(1.7, 2.5, 3.5); A = DIFF.pick(7, 13, 20);
+    LEN = DIFF.pick(2300, 3100, 4000); K = DIFF.pick(1.7, 2.5, 3.5); ST = DIFF.pick(16, 11, 8); A = DIFF.pick(7, 13, 20);
     feats = []; coins = [];
     var x = 420, n = 0, hard = DIFF.pick(0, 1, 2);
     while (x < LEN - 380) {
@@ -135,9 +132,10 @@
 
   /* ----- крок ----- */
   function sub(dt) {
-    var steer = (ctl.r ? 1 : 0) - (ctl.l ? 1 : 0);
+    var steer = (ctl.g ? 1 : 0) - (ctl.b ? 1 : 0);
     if (st === "play" || st === "win") {
-      var gas = st === "win" ? 0 : ((ctl.g || AUTO) && !ctl.b ? 1 : 0), brk = st === "win" ? 1 : ctl.b;
+      var gas = st === "win" ? 0 : (ctl.g && !ctl.b ? 1 : 0), brk = st === "win" ? 1 : ctl.b;
+      if (ctl.h) { ctl.h = 0; if (!B.air && st === "play" && B.vx > 5) { B.air = true; B.vy = -250; B.y -= 1; B.w = 0; B.airTot = 0; SFXLIB.tone(420, 0.1, "triangle", 0.12, 0, 700); } }
       if (!B.air) {
         var s = slope(B.x), sn = s / Math.sqrt(1 + s * s);
         var ax = gas * 340 - brk * 260 * (B.vx > 0 ? 1 : 0) - 0.7 * B.vx + 500 * sn;
@@ -152,8 +150,8 @@
           B.ang += (ta - B.ang) * Math.min(1, 14 * dt);
           /* баланс */
           var curv = (s - (B.ps || 0)) / dt; B.ps = s;
-          var kk = K * Math.min(1, B.vx / 45);
-          B.bv += (kk * B.b + cl(curv, -3, 3) * 0.55 * Math.min(1, B.vx / 90) + steer * -9) * dt;
+          
+          B.bv += (-ST * B.b + cl(curv, -3, 3) * 0.55 * Math.min(1, B.vx / 90)) * dt;
           B.bv *= 1 - 1.3 * dt; B.b += B.bv * dt;
           if (gas) B.bv -= 0.5 * dt;
           if (Math.abs(ta) > 1.3 && B.vx > 40) crash("wall");
@@ -292,7 +290,7 @@
     gradBg();
     g.save(); g.scale(Z, Z); g.translate(-camX, -camY); drawWorld(); g.restore();
     hud();
-    if (st === "play" && t < 12) { g.globalAlpha = cl((12 - t) / 3, 0, 1) * 0.55; g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "800 34px system-ui"; g.fillText("⟲", 60, 310); g.fillText("⟳", W - 60, 310); g.font = "700 11px system-ui"; g.fillText("торкнись: назад", 60, 330); g.fillText("торкнись: вперед", W - 60, 330); g.globalAlpha = 1; }
+    if (st === "play" && t < 10) { g.globalAlpha = cl((10 - t) / 3, 0, 1) * 0.8; g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 11px system-ui"; g.fillText("у повітрі: педаль — вперед, гальмо — назад", W / 2, 318); g.globalAlpha = 1; }
   }
   function drawHero() { try { var hc = $("hero").getContext("2d"); hc.clearRect(0, 0, 260, 110); hc.setTransform(1.6, 0, 0, 1.6, 0, 0); var s = g; g = hc; var sb = B, sc = st; B = { x: 0, y: 0, ang: -0.1, b: 0, crank: 1, air: false }; st = "play"; hc.translate(50, 60); hc.scale(1.7, 1.7); drawBike(); B = sb; st = sc; g = s; hc.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
 
@@ -332,18 +330,14 @@
     el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
   hold("bG", "g"); hold("bB", "b");
-  var zp = {};
-  function zsync() { var l = 0, r = 0; for (var k in zp) { if (zp[k] < 0) l = 1; else r = 1; } ctl.l = l; ctl.r = r; }
-  cv.addEventListener("pointerdown", function (e) { if (!$("ov").hidden) return; e.preventDefault(); var rc = cv.getBoundingClientRect(); zp[e.pointerId] = e.clientX < rc.left + rc.width / 2 ? -1 : 1; try { cv.setPointerCapture(e.pointerId); } catch (x) {} zsync(); });
-  function zup(e) { delete zp[e.pointerId]; zsync(); }
-  cv.addEventListener("pointerup", zup); cv.addEventListener("pointercancel", zup); cv.addEventListener("lostpointercapture", zup);
-  var KM = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", ArrowUp: "g", w: "g", W: "g", " ": "g", ArrowDown: "b", s: "b", S: "b" };
-  window.addEventListener("keydown", function (e) { var k = KM[e.key]; if (k) { ctl[k] = 1; e.preventDefault(); } });
-  window.addEventListener("keyup", function (e) { var k = KM[e.key]; if (k) ctl[k] = 0; });
+  (function () { var el = $("bH"); el.addEventListener("pointerdown", function (e) { e.preventDefault(); ctl.h = 1; el.classList.add("on"); }); function off() { el.classList.remove("on"); } el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("pointerleave", off); })();
+  var KM = { ArrowRight: "g", d: "g", D: "g", ArrowLeft: "b", a: "b", A: "b", ArrowDown: "b", s: "b", S: "b", ArrowUp: "h", w: "h", W: "h", " ": "h" };
+  window.addEventListener("keydown", function (e) { var k = KM[e.key]; if (k) { if (k !== "h" || !e.repeat) ctl[k] = 1; e.preventDefault(); } });
+  window.addEventListener("keyup", function (e) { var k = KM[e.key]; if (k && k !== "h") ctl[k] = 0; });
   window.addEventListener("blur", function () { ctl.l = ctl.r = ctl.g = ctl.b = 0; });
 
   /* тестові гачки */
-  __hooks.ctl = ctl; __hooks.state = function () { return { st: st, x: B.x, y: B.y, b: B.b, vx: B.vx, air: B.air, coins: coinN, flips: flips, LEN: LEN, ang: B.ang }; };
+  __hooks.ctl = ctl; __hooks.state = function () { return { st: st, x: B.x, y: B.y, b: B.b, vx: B.vx, air: B.air, coins: coinN, flips: flips, LEN: LEN, ang: B.ang, cs: B.cs, vy: B.vy }; };
   __hooks.warp = function (x) { B.x = x; B.y = gy(x); B.vyp = 0; B.air = false; };
   __hooks.stepN = function (n, dt) { for (var i = 0; i < n; i++) { if (st === "play" || st === "win" || st === "crash") { t += dt; if (st !== "play") over_t += dt; sub(dt / 2); sub(dt / 2); endCheck(); } } };
 
