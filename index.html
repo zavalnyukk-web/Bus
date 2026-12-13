@@ -335,6 +335,8 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
         <a class="gtile" href="sky.html"><span class="gi">✈️</span><span class="gt">Захисник неба F-16</span></a>
         <a class="gtile" href="escape.html"><span class="gi">🔐</span><span class="gt">Втеча з класу</span></a>
         <a class="gtile" href="runner.html"><span class="gi">🏃</span><span class="gt">Куниця-раннер</span></a>
+        <a class="gtile" href="bike.html"><span class="gi">🚴</span><span class="gt">Велосипед на роботу</span></a>
+        <a class="gtile" href="snake.html"><span class="gi">🐍</span><span class="gt">Змійка</span></a>
         <a class="gtile" href="rhythm.html"><span class="gi">🔔</span><span class="gt">Шкільний дзвінок</span></a>
         <a class="gtile" href="tanks.html"><span class="gi">🛡️</span><span class="gt">Танки в класі</span></a>
         <a class="gtile" href="duel.html"><span class="gi">⚔️</span><span class="gt">Дуель вікторини</span></a>
@@ -805,7 +807,13 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   }
   function pushSubscribe() {
     return navigator.serviceWorker.ready.then(function (reg) {
-      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(PUSH.vapid) }); });
+      return reg.pushManager.getSubscription().then(function (s) {
+        var want = b64uToU8(PUSH.vapid), have = s && s.options && s.options.applicationServerKey ? new Uint8Array(s.options.applicationServerKey) : null, same = !have || (have.length === want.length && have.every(function (v, i) { return v === want[i]; }));
+        var sub = function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want }); };
+        if (!s) return sub();
+        if (same) return s;
+        return s.unsubscribe().then(sub);
+      });
     });
   }
   function pushSync() { return pushSubscribe().then(pushSave).catch(function () {}); }

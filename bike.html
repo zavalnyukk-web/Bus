@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c0f1c">
+<title>Велосипед на роботу</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
+  canvas#c { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.94)); }
+  .ov[hidden] { display:none; }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  .pad { position:absolute; left:0; right:0; bottom:0; z-index:4; display:flex; justify-content:space-between; padding:0 8px 8px; pointer-events:none; }
+  .pad div { display:flex; gap:8px; }
+  .pad button { pointer-events:auto; touch-action:none; font:inherit; font-weight:800; font-size:20px; width:62px; height:62px; border-radius:50%; border:2px solid rgba(255,255,255,.55); background:rgba(10,12,26,.55); color:#fff; cursor:pointer; line-height:1; }
+  .pad button small { display:block; font-size:9.5px; font-weight:700; margin-top:2px; opacity:.85; }
+  .pad button.big { width:74px; height:74px; background:rgba(255,210,63,.78); color:#2a2200; border-color:#fff; }
+  .pad button.on { transform:scale(.92); background:rgba(255,255,255,.35); }
+  .pad button.big.on { background:#ffd23f; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">🚴 Велосипед на роботу</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap" id="wrap">
+  <canvas id="c" width="720" height="960" aria-label="Велосипед на роботу"></canvas>
+  <div class="pad" id="pad">
+    <div><button id="bL" type="button">⟲<small>назад</small></button><button id="bR" type="button">⟳<small>вперед</small></button></div>
+    <div><button id="bB" type="button">🛑<small>гальмо</small></button><button id="bG" class="big" type="button">🚴<small>ГАЗ</small></button></div>
+  </div>
+  <div class="ov" id="ov">
+    <canvas id="hero" width="260" height="110" style="position:static;inset:auto;width:130px;height:55px;background:none;border-radius:0"></canvas>
+    <h1>Велосипед на роботу</h1>
+    <p>Артурович запізнюється до ліцею! Тримай <b>ГАЗ</b>, а кнопками ⟲ ⟳ утримуй баланс — не дай стрибати «стрілці» в червоне. У повітрі ⟲ ⟳ крутять велосипед: приземляйся на колеса, а сальто дають бонус. Збирай монети!<br><small>Клавіатура: ↑ / пробіл — газ, ↓ — гальмо, ← → — нахил.</small></p>
+    <div id="dm"></div>
+    <button class="go" id="go" type="button">Поїхали</button>
+  </div>
+</div>
+<script src="qol.js"></script>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "bike", started = false, run = null;
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  var head = new Image(); head.src = "art-head-thumb.png";
+  var __hooks = {}; window.__g = __hooks;
+
+  var GV = 620, Z = 0.85;
+  var LEN, K, A, feats, coins, B, st, t, ctl = { l: 0, r: 0, g: 0, b: 0 }, camX, camY, parts, msgT, msgS, coinN, flips, over_t;
+
+  /* ----- рельєф ----- */
+  function featH(f, x) {
+    var u = (x - f.x) / f.w; if (u < 0 || u > 1) return 0;
+    switch (f.t) {
+      case "log": return f.h * Math.sin(Math.PI * u);
+      case "rock": return f.h * Math.sin(Math.PI * u);
+      case "ditch": return -f.h * Math.sin(Math.PI * u);
+      case "ramp": return f.h * u;
+      case "hill": return f.h * (1 - Math.cos(2 * Math.PI * u)) / 2;
+      case "wash": return f.h * (0.5 - 0.5 * Math.cos(u * 2 * Math.PI * 5)) * Math.sin(Math.PI * u);
+    }
+    return 0;
+  }
+  function terr(x) {
+    var amp = A * cl(x / 300, 0, 1) * cl((LEN - x) / 250, 0, 1);
+    var h = amp * (Math.sin(x / 110) + 0.6 * Math.sin(x / 47 + 2));
+    for (var i = 0; i < feats.length; i++) { var f = feats[i]; if (x >= f.x && x <= f.x + f.w) h += featH(f, x); }
+    return h;
+  }
+  function gy(x) { return -terr(x); }
+  function slope(x) { return (gy(x + 2) - gy(x - 2)) / 4; }
+
+  function build() {
+    LEN = DIFF.pick(2300, 3100, 4000); K = DIFF.pick(1.7, 2.5, 3.5); A = DIFF.pick(7, 13, 20);
+    feats = []; coins = [];
+    var x = 420, n = 0, hard = DIFF.pick(0, 1, 2);
+    while (x < LEN - 380) {
+      var r = Math.random(), f, early = x < 900;
+      if (r < 0.3) f = { t: "log", w: 34, h: 10 + Math.random() * 6 };
+      else if (r < 0.45) f = { t: "rock", w: 28, h: 11 + Math.random() * 5 + hard * 2 };
+      else if (r < 0.6 && !early) f = { t: "ditch", w: 64 + Math.random() * 20, h: 18 + Math.random() * 8 };
+      else if (r < 0.78 && !early) f = { t: "ramp", w: 70 + Math.random() * 20, h: 28 + Math.random() * 16 + hard * 6 };
+      else if (r < 0.9) f = { t: "wash", w: 130, h: 7 + hard * 2 };
+      else f = { t: "hill", w: 220, h: 24 + Math.random() * 14 };
+      f.x = x; feats.push(f);
+      if (f.t === "ramp") { for (var i = 0; i < 6; i++) { var cx = x + f.w + 25 + i * 24; coins.push({ x: cx, y: gy(cx) - 36 - 34 * Math.sin(Math.PI * i / 5), got: 0 }); } }
+      x += f.w + 170 + Math.random() * (200 - hard * 40);
+    }
+    /* монети на землі групами */
+    for (var cx2 = 260; cx2 < LEN - 150; cx2 += 150 + Math.random() * 120) {
+      var cnt = 4 + Math.floor(Math.random() * 4);
+      for (var j = 0; j < cnt; j++) { var px = cx2 + j * 22; coins.push({ x: px, y: 0, got: 0, ground: 1 }); }
+    }
+    coins.forEach(function (c) { if (c.ground) c.y = gy(c.x) - 22; });
+    /* прибрати монети всередині/під перешкодами не треба — y береться з рельєфу */
+  }
+
+  /* ----- стан ----- */
+  function reset() {
+    build();
+    B = { x: 40, y: gy(40), vx: 0, vy: 0, air: false, ang: 0, w: 0, b: 0, bv: 0, crank: 0, airTot: 0, ps: 0, vyp: 0 };
+    st = "play"; t = 0; coinN = 0; flips = 0; parts = []; msgT = 0; msgS = ""; over_t = 0;
+    camX = B.x - 100 / Z; camY = B.y - 290 / Z;
+  }
+  function say(s) { msgS = s; msgT = 1.4; }
+  function burst(x, y, col, n) { for (var i = 0; i < n; i++) parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 120, l: 0.6 + Math.random() * 0.4, c: col }); }
+  function crash(why) {
+    if (st !== "play") return;
+    st = "crash"; over_t = 0; B.rx = B.x; B.ry = B.y - 28; B.rvx = B.vx * 0.8 + 40; B.rvy = -220; B.cs = why;
+    SFXLIB.noise(0.35, 0.3); SFXLIB.tone(220, 0.4, "sawtooth", 0.2, 0, 60); burst(B.x, B.y - 10, "#ffd23f", 14);
+  }
+
+  /* ----- крок ----- */
+  function sub(dt) {
+    var steer = (ctl.r ? 1 : 0) - (ctl.l ? 1 : 0);
+    if (st === "play" || st === "win") {
+      var gas = st === "win" ? 0 : ctl.g, brk = st === "win" ? 1 : ctl.b;
+      if (!B.air) {
+        var s = slope(B.x), sn = s / Math.sqrt(1 + s * s);
+        var ax = gas * 340 - brk * 260 * (B.vx > 0 ? 1 : 0) - 0.7 * B.vx + 500 * sn;
+        if (B.vx > 200) ax -= (B.vx - 200) * 4;
+        B.vx = Math.max(0, B.vx + ax * dt);
+        var nx = B.x + B.vx * dt, ny = gy(nx);
+        var yb = B.y + B.vyp * dt + 0.5 * GV * dt * dt;
+        if (B.vx > 25 && ny > yb + 0.8) { B.air = true; B.vy = B.vyp; B.y = yb; B.x = nx; B.w = 0; B.airTot = 0; B.vy += GV * dt; B.ang0 = B.ang; }
+        else {
+          B.vyp = cl((ny - B.y) / dt, -700, 700); B.x = nx; B.y = ny;
+          var ta = Math.atan2(gy(B.x + 14) - gy(B.x - 14), 28);
+          B.ang += (ta - B.ang) * Math.min(1, 14 * dt);
+          /* баланс */
+          var curv = (s - (B.ps || 0)) / dt; B.ps = s;
+          var kk = K * Math.min(1, B.vx / 45);
+          B.bv += (kk * B.b + cl(curv, -3, 3) * 0.55 * Math.min(1, B.vx / 90) + steer * -9) * dt;
+          B.bv *= 1 - 1.3 * dt; B.b += B.bv * dt;
+          if (gas) B.bv -= 0.5 * dt;
+          if (Math.abs(ta) > 1.3 && B.vx > 40) crash("wall");
+          B.crank += B.vx * dt * 0.09;
+        }
+      } else {
+        B.vy += GV * dt; B.x += B.vx * dt; B.y += B.vy * dt;
+        B.w += steer * 13 * dt; B.w *= 1 - 0.25 * dt; B.ang += B.w * dt; B.airTot += B.w * dt;
+        B.b *= 1 - 2 * dt; B.bv *= 1 - 2 * dt;
+        var gyy = gy(B.x);
+        if (B.y >= gyy) {
+          var ta2 = Math.atan2(gy(B.x + 14) - gy(B.x - 14), 28);
+          var d = B.ang - ta2; d = Math.atan2(Math.sin(d), Math.cos(d));
+          var fl = Math.floor(Math.abs(B.airTot) / 5.6);
+          if (Math.abs(d) > 0.9 || B.vy > 760) { B.y = gyy; crash("land"); }
+          else {
+            B.air = false; B.y = gyy; B.vyp = 0; B.ang = ta2 + d * 0.9; B.b += d * 0.9; B.bv += d * 0.6 + (B.vy > 380 ? 0.4 : 0);
+            B.vx *= 1 - 0.35 * Math.abs(d); B.ps = slope(B.x);
+            SFXLIB.noise(0.08, 0.14); burst(B.x, B.y, "#c8a070", 5);
+            if (fl > 0 && st === "play") { flips += fl; coinN += fl * 3; say(fl + "× СПЛЬОТ! +" + fl * 3 + " 🪙"); SFXLIB.seq([600, 800, 1000, 1300], 0.07, "triangle", 0.2); }
+          }
+        }
+      }
+      if (st === "play" && Math.abs(B.b) > 1.05) crash("fall");
+      /* монети */
+      for (var i = 0; i < coins.length; i++) { var c = coins[i]; if (!c.got && Math.abs(c.x - B.x) < 20 && Math.abs(c.y - (B.y - 18)) < 24) { c.got = 1; coinN++; SFXLIB.tone(1100 + (coinN % 5) * 80, 0.09, "square", 0.1); SFXLIB.tone(1650, 0.1, "square", 0.08, 0.06); burst(c.x, c.y, "#ffd23f", 4); } }
+      if (st === "play" && B.x >= LEN) { st = "win"; over_t = 0; SFXLIB.seq([523, 659, 784, 1046, 1318], 0.1, "triangle", 0.22); say("Вчасно! 🏫"); }
+    }
+    if (st === "crash") { B.rvy += GV * dt; B.rx += B.rvx * dt; B.ry += B.rvy * dt; B.rvx *= 1 - 0.8 * dt; var ggy = gy(B.rx); if (B.ry > ggy - 6) { B.ry = ggy - 6; B.rvy *= -0.3; B.rvx *= 0.6; } B.vx *= 1 - 3 * dt; B.x += B.vx * dt; if (!B.air) B.y = gy(B.x); }
+  }
+  function endCheck() {
+    if (st === "crash" && over_t > 1.3) finish(false);
+    else if (st === "win" && over_t > 1.8) finish(true);
+  }
+  var finished = false;
+  function finish(win) {
+    if (finished) return; finished = true;
+    var m = Math.round(Math.min(B.x, LEN) / 10), pts = m + coinN * 5 + flips * 20 + (win ? 100 : 0), cn = coinN + (win ? 15 : 0);
+    var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: cn }); } catch (e) {}
+    var h = win ? "Ти на роботі! 🏫" : (B.cs === "fall" ? "Втратив баланс 😵" : B.cs === "land" ? "Невдале приземлення 💥" : "Врізався! 💥");
+    var txt = "Проїхав " + m + " м з " + Math.round(LEN / 10) + ". Монет: " + coinN + (flips ? ", сальто: " + flips : "") + ". Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old);
+    $("ov").querySelector("h1").textContent = h; $("ov").querySelector("p").textContent = txt; $("go").textContent = win ? "Ще раз" : "Спробувати знову";
+    $("ov").hidden = false; $("pad").style.display = "none";
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+
+  /* ----- малювання ----- */
+  function gradBg() {
+    var p = cl(B.x / LEN, 0, 1), k = g.createLinearGradient(0, 0, 0, H);
+    k.addColorStop(0, p < 0.5 ? "#7fc4ff" : "#8bb6ff"); k.addColorStop(1, p < 0.5 ? "#e8f6ff" : "#ffe1b0");
+    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(300, 70, 24, 0, 7); g.fill();
+    function layer(col, par, base, amp, wl) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += 10) { var wx = x + camX * Z * par; g.lineTo(x, base - camY * Z * par * 0.15 + amp * Math.sin(wx / wl) + amp * 0.5 * Math.sin(wx / (wl * 0.43))); } g.lineTo(W, H); g.fill(); }
+    layer("#a9cfa0", 0.15, 290, 26, 70); layer("#7fb677", 0.35, 330, 20, 55);
+    g.fillStyle = "rgba(255,255,255,.85)";
+    for (var i = 0; i < 4; i++) { var cx = ((i * 130 - camX * 0.1 * Z) % 520 + 520) % 520 - 80, cy = 50 + (i * 37) % 80; g.beginPath(); g.arc(cx, cy, 12, 0, 7); g.arc(cx + 14, cy - 5, 15, 0, 7); g.arc(cx + 30, cy, 11, 0, 7); g.fill(); }
+  }
+  function house(x, y, school) {
+    var w = school ? 120 : 60, h = school ? 64 : 38;
+    g.fillStyle = school ? "#e9d3a3" : "#d98a5a"; g.fillRect(x, y - h, w, h);
+    g.fillStyle = school ? "#9c3b2e" : "#7a2f22"; g.beginPath(); g.moveTo(x - 6, y - h); g.lineTo(x + w / 2, y - h - (school ? 22 : 24)); g.lineTo(x + w + 6, y - h); g.fill();
+    g.fillStyle = "#6fa9d9"; for (var i = 0; i < (school ? 5 : 2); i++) g.fillRect(x + 10 + i * (school ? 22 : 24), y - h + 10, 12, 14);
+    g.fillStyle = "#5b3a22"; g.fillRect(x + w / 2 - 7, y - 22, 14, 22);
+    if (school) { g.fillStyle = "#fff"; g.fillRect(x + 30, y - h - 6, 60, 12); g.fillStyle = "#26356e"; g.font = "700 9px system-ui"; g.textAlign = "center"; g.fillText("КУНІВСЬКИЙ ЛІЦЕЙ", x + 60, y - h + 3); g.fillStyle = "#5b3a22"; g.fillRect(x + w + 14, y - 70, 3, 70); g.fillStyle = "#2f7de1"; g.fillRect(x + w + 17, y - 70, 18, 7); g.fillStyle = "#ffd23f"; g.fillRect(x + w + 17, y - 63, 18, 7); }
+  }
+  var COL = { log: ["#8a5a2b", "#5e3b1b"], rock: ["#8e939c", "#5a5f69"], ditch: ["#3a2d22", "#7ab8e8"], ramp: ["#c58a45", "#8a5a2b"], hill: null, wash: ["#9c6a3a", "#6a4524"] };
+  function drawWorld() {
+    var x0 = camX - 10, x1 = camX + W / Z + 10, i, x;
+    house(-30, gy(-30) + 0, false); house(LEN + 20, gy(LEN + 20), true);
+    /* земля */
+    g.beginPath(); g.moveTo(x0, camY + H / Z + 40);
+    for (x = x0; x <= x1; x += 5) g.lineTo(x, gy(x));
+    g.lineTo(x1, camY + H / Z + 40); g.closePath();
+    var gr = g.createLinearGradient(0, camY, 0, camY + H / Z); gr.addColorStop(0, "#8b6a45"); gr.addColorStop(1, "#4a3523"); g.fillStyle = gr; g.fill();
+    g.lineWidth = 5; g.strokeStyle = "#58a347"; g.lineJoin = "round"; g.beginPath(); for (x = x0; x <= x1; x += 5) { if (x === x0) g.moveTo(x, gy(x) - 1); else g.lineTo(x, gy(x) - 1); } g.stroke();
+    /* перешкоди */
+    feats.forEach(function (f) {
+      if (f.x > x1 || f.x + f.w < x0 || !COL[f.t]) return;
+      var cc = COL[f.t];
+      g.beginPath(); var xs = f.x, xe = f.x + f.w, base = 0;
+      g.moveTo(xs, gy(xs) + (f.t === "ditch" ? 0 : 3));
+      for (x = xs; x <= xe; x += 3) g.lineTo(x, gy(x));
+      g.lineTo(xe, gy(xe) + 3); g.closePath();
+      if (f.t === "ditch") { g.save(); g.clip(); g.fillStyle = cc[1]; g.fillRect(xs, -2, f.w, f.h); g.restore(); g.strokeStyle = cc[0]; g.lineWidth = 3; g.beginPath(); for (x = xs; x <= xe; x += 3) { if (x === xs) g.moveTo(x, gy(x)); else g.lineTo(x, gy(x)); } g.stroke(); }
+      else { g.fillStyle = cc[0]; g.fill(); g.strokeStyle = cc[1]; g.lineWidth = 2.5; g.stroke();
+        if (f.t === "log") { g.strokeStyle = cc[1]; g.lineWidth = 1.5; g.beginPath(); g.arc(xs + f.w * 0.5, gy(xs + f.w * 0.5) + f.h * 0.5, f.h * 0.3, 0, 7); g.stroke(); }
+        if (f.t === "ramp") { g.strokeStyle = cc[1]; g.lineWidth = 1; for (var k2 = 1; k2 < 6; k2++) { var px = xs + f.w * k2 / 6; g.beginPath(); g.moveTo(px, gy(px)); g.lineTo(px, gy(px) + 6); g.stroke(); } } }
+    });
+    /* монети */
+    var spin = Math.abs(Math.sin(t * 5));
+    coins.forEach(function (c) { if (c.got || c.x < x0 || c.x > x1) return; g.fillStyle = "#ffd23f"; g.strokeStyle = "#b8860b"; g.lineWidth = 1.5; g.beginPath(); g.ellipse(c.x, c.y, 3.5 + 5.5 * (0.3 + 0.7 * ((spin + c.x / 50) % 1)), 9, 0, 0, 7); g.fill(); g.stroke(); });
+    parts.forEach(function (p) { g.globalAlpha = cl(p.l * 1.6, 0, 1); g.fillStyle = p.c; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }); g.globalAlpha = 1;
+    drawBike();
+  }
+  function wheel(x, y, r, rot) { g.strokeStyle = "#16161d"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.lineWidth = 1; g.strokeStyle = "#999"; for (var i = 0; i < 4; i++) { var a = rot + i * Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x - Math.cos(a) * r, y - Math.sin(a) * r); g.stroke(); } }
+  function drawBike() {
+    var crashed = st === "crash";
+    g.save(); g.translate(B.x, B.y); g.rotate(crashed ? Math.min(B.ang + 0.3, 1.3) : B.ang);
+    var rot = B.crank, R = 9, cy = -R;
+    wheel(-16, cy, R, rot); wheel(16, cy, R, rot);
+    g.strokeStyle = "#d33b2c"; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-16, cy); g.lineTo(-3, cy - 15); g.lineTo(12, cy - 15); g.lineTo(16, cy); g.moveTo(-3, cy - 15); g.lineTo(0, cy); g.lineTo(-16, cy); g.moveTo(12, cy - 15); g.lineTo(10, cy - 21); g.lineTo(15, cy - 21); g.stroke();
+    g.lineWidth = 2; g.strokeStyle = "#222"; g.beginPath(); g.moveTo(-5, cy - 17); g.lineTo(-1, cy - 17); g.stroke();
+    if (!crashed) {
+      var hx = -3, hy = cy - 20, b = B.b;
+      var pa = B.crank * 1.2, fx = Math.cos(pa) * 5, fy = Math.sin(pa) * 5;
+      g.strokeStyle = "#2a3a6a"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(hx, hy); g.lineTo(2 + fx, cy + fy - 1); g.stroke();
+      g.save(); g.translate(hx, hy); g.rotate(b);
+      g.strokeStyle = "#e8a020"; g.lineWidth = 5.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(4, -16); g.stroke();
+      g.strokeStyle = "#e8a020"; g.lineWidth = 3; g.beginPath(); g.moveTo(3, -14); g.lineTo(16, cy - 21 - hy + 2 + 0); g.stroke();
+      if (head.complete && head.naturalWidth) g.drawImage(head, -2, -41, 21, 23); else { g.fillStyle = "#f0c8a0"; g.beginPath(); g.arc(7, -29, 9, 0, 7); g.fill(); }
+      g.restore();
+    }
+    g.restore();
+    if (crashed) { g.save(); g.translate(B.rx, B.ry); g.rotate(over_t * 9); if (head.complete && head.naturalWidth) g.drawImage(head, -10, -11, 21, 23); g.restore(); }
+  }
+  function hud() {
+    g.textAlign = "left"; g.fillStyle = "rgba(10,12,26,.6)"; g.fillRect(8, 8, 92, 40);
+    g.fillStyle = "#fff"; g.font = "700 12px system-ui"; g.fillText(Math.round(Math.min(B.x, LEN) / 10) + " м", 14, 24);
+    g.fillStyle = "#ffd23f"; g.fillText("🪙 " + coinN, 14, 40);
+    /* прогрес */
+    var pw = 150, px = 105, py = 14; g.fillStyle = "rgba(10,12,26,.6)"; g.fillRect(px - 6, 8, pw + 40, 20);
+    g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(px + 12, py + 2, pw - 24, 4); g.fillStyle = "#ffd23f"; g.fillRect(px + 12, py + 2, (pw - 24) * cl(B.x / LEN, 0, 1), 4);
+    g.font = "12px system-ui"; g.fillStyle = "#fff"; g.fillText("🏠", px - 2, py + 8); g.fillText("🏫", px + pw - 10, py + 8);
+    /* баланс */
+    var bx = 105, by = 36, bw = 150, v = cl(B.b / 1.05, -1, 1), danger = Math.abs(v) > 0.6;
+    g.fillStyle = "rgba(10,12,26,.6)"; g.fillRect(bx - 6, by - 6, bw + 40, 22);
+    var bg = g.createLinearGradient(bx, 0, bx + bw, 0); bg.addColorStop(0, "#d33"); bg.addColorStop(0.3, "#4c4"); bg.addColorStop(0.7, "#4c4"); bg.addColorStop(1, "#d33");
+    g.fillStyle = bg; g.fillRect(bx + 10, by, bw - 20, 8);
+    g.fillStyle = danger && Math.floor(t * 8) % 2 ? "#fff" : "#ffd23f"; g.beginPath(); g.arc(bx + bw / 2 + v * (bw / 2 - 10), by + 4, 6, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = "9px system-ui"; g.fillText("БАЛАНС", bx + bw + 2, by + 8);
+    if (msgT > 0) { g.textAlign = "center"; g.globalAlpha = cl(msgT * 2, 0, 1); g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 4; g.font = "800 22px system-ui"; g.strokeText(msgS, W / 2, 130); g.fillText(msgS, W / 2, 130); g.globalAlpha = 1; }
+  }
+  function draw() {
+    gradBg();
+    g.save(); g.scale(Z, Z); g.translate(-camX, -camY); drawWorld(); g.restore();
+    hud();
+  }
+  function drawHero() { try { var hc = $("hero").getContext("2d"); hc.clearRect(0, 0, 260, 110); hc.setTransform(1.6, 0, 0, 1.6, 0, 0); var s = g; g = hc; var sb = B, sc = st; B = { x: 0, y: 0, ang: -0.1, b: 0, crank: 1, air: false }; st = "play"; hc.translate(50, 60); hc.scale(1.7, 1.7); drawBike(); B = sb; st = sc; g = s; hc.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
+
+  /* ----- цикл ----- */
+  var last = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
+    if (!B) return;
+    if (!$("ov").hidden && st !== "idle") { /* меню поверх: показуємо застиглу сцену */ }
+    if (st === "play" || st === "win" || st === "crash") {
+      t += dt; if (st !== "play") over_t += dt;
+      sub(dt / 2); sub(dt / 2);
+      parts.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.l -= dt; }); parts = parts.filter(function (p) { return p.l > 0; });
+      if (msgT > 0) msgT -= dt;
+      endCheck();
+    }
+    var fx = B.x, fy = st === "crash" && B.ry ? Math.max(B.y, B.ry) : B.y;
+    camX += (fx - 100 / Z - camX) * Math.min(1, 6 * dt); camY += (fy - 290 / Z - camY) * Math.min(1, 3.5 * dt);
+    draw();
+  }
+  function idleScene() { reset(); st = "idle"; B.vx = 0; camX = B.x - 100 / Z; camY = B.y - 290 / Z; }
+
+  function start() {
+    SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; $("pad").style.display = "flex";
+    run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
+    finished = false; reset();
+  }
+  $("go").addEventListener("click", start);
+
+  /* ----- керування ----- */
+  function hold(id, k) {
+    var el = $(id);
+    function on(e) { e.preventDefault(); ctl[k] = 1; el.classList.add("on"); try { el.setPointerCapture(e.pointerId); } catch (x) {} }
+    function off(e) { ctl[k] = 0; el.classList.remove("on"); }
+    el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("lostpointercapture", off);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  hold("bL", "l"); hold("bR", "r"); hold("bG", "g"); hold("bB", "b");
+  var KM = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", ArrowUp: "g", w: "g", W: "g", " ": "g", ArrowDown: "b", s: "b", S: "b" };
+  window.addEventListener("keydown", function (e) { var k = KM[e.key]; if (k) { ctl[k] = 1; e.preventDefault(); } });
+  window.addEventListener("keyup", function (e) { var k = KM[e.key]; if (k) ctl[k] = 0; });
+  window.addEventListener("blur", function () { ctl.l = ctl.r = ctl.g = ctl.b = 0; });
+
+  /* тестові гачки */
+  __hooks.ctl = ctl; __hooks.state = function () { return { st: st, x: B.x, y: B.y, b: B.b, vx: B.vx, air: B.air, coins: coinN, flips: flips, LEN: LEN, ang: B.ang }; };
+  __hooks.warp = function (x) { B.x = x; B.y = gy(x); B.vyp = 0; B.air = false; };
+  __hooks.stepN = function (n, dt) { for (var i = 0; i < n; i++) { if (st === "play" || st === "win" || st === "crash") { t += dt; if (st !== "play") over_t += dt; sub(dt / 2); sub(dt / 2); endCheck(); } } };
+
+  idleScene(); drawHero(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

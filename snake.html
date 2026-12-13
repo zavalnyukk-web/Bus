@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c0f1c">
+<title>Змійка</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
+  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
+  canvas#c { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.94)); }
+  .ov[hidden] { display:none; }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  .pad { position:absolute; left:50%; bottom:5px; transform:translateX(-50%); z-index:4; display:grid; grid-template-columns:repeat(3,50px); grid-template-rows:repeat(2,34px); gap:5px; opacity:.85; }
+  .pad button { touch-action:none; font:inherit; font-size:20px; border-radius:12px; border:2px solid rgba(255,255,255,.5); background:rgba(10,12,26,.55); color:#fff; cursor:pointer; }
+  .pad button:active { background:rgba(255,255,255,.3); }
+  #u { grid-column:2; grid-row:1; } #l { grid-column:1; grid-row:2; } #d { grid-column:2; grid-row:2; } #r { grid-column:3; grid-row:2; }
+  #walls { font:inherit; font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">🐍 Змійка</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div class="wrap" id="wrap">
+  <canvas id="c" width="720" height="960" aria-label="Змійка"></canvas>
+  <div class="pad" id="pad"><button id="u" type="button" aria-label="Вгору">▲</button><button id="l" type="button" aria-label="Вліво">◀</button><button id="d" type="button" aria-label="Вниз">▼</button><button id="r" type="button" aria-label="Вправо">▶</button></div>
+  <div class="ov" id="ov">
+    <div style="font-size:46px">🐍</div>
+    <h1>Змійка</h1>
+    <p>Класика! Керуй свайпом по полю, кнопками чи стрілками. Їж яблука й не врізайся в стіни та в себе. Кожні 5 яблук — швидше, а золоте яблуко дає бонус.</p>
+    <button id="walls" type="button"></button>
+    <div id="dm"></div>
+    <button class="go" id="go" type="button">Грати</button>
+  </div>
+</div>
+<script src="qol.js"></script>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "snake", started = false, run = null;
+  var N = 15, M = 16, CS = 22, OX = (W - N * CS) / 2, OY = 36;
+  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  var wrapMode = false; try { wrapMode = localStorage.getItem("bus.snake.wrap") === "1"; } catch (e) {}
+  function paintW() { $("walls").textContent = wrapMode ? "🌀 Стіни: крізь край" : "🧱 Стіни: смертельні"; }
+  $("walls").addEventListener("click", function () { wrapMode = !wrapMode; try { localStorage.setItem("bus.snake.wrap", wrapMode ? "1" : "0"); } catch (e) {} paintW(); });
+  paintW();
+  var __hooks = {}; window.__g = __hooks;
+
+  var S, dir, ndir, q, food, gold, score, eaten, coinN, tick, acc, playing, dead, over_t, parts, step0, shake;
+  function reset() {
+    S = [{ x: 5, y: 8 }, { x: 4, y: 8 }, { x: 3, y: 8 }]; dir = { x: 1, y: 0 }; q = [];
+    score = 0; eaten = 0; coinN = 0; acc = 0; dead = false; over_t = 0; parts = []; gold = null; shake = 0;
+    step0 = DIFF.pick(0.2, 0.15, 0.115); playing = true; placeFood();
+  }
+  function stepTime() { return Math.max(0.06, step0 - Math.floor(eaten / 5) * 0.008); }
+  function free(x, y) { for (var i = 0; i < S.length; i++) if (S[i].x === x && S[i].y === y) return false; return !(food && food.x === x && food.y === y) && !(gold && gold.x === x && gold.y === y); }
+  function randFree() { for (var k = 0; k < 400; k++) { var x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * M); if (free(x, y)) return { x: x, y: y }; } return null; }
+  function placeFood() { food = null; food = randFree(); }
+  function turn(dx, dy) {
+    if (!playing || dead) return;
+    var ref = q.length ? q[q.length - 1] : dir;
+    if (ref.x === -dx && ref.y === -dy) return; if (ref.x === dx && ref.y === dy) return;
+    if (q.length < 3) q.push({ x: dx, y: dy });
+  }
+  function advance() {
+    if (q.length) dir = q.shift();
+    var h = S[0], nx = h.x + dir.x, ny = h.y + dir.y;
+    if (wrapMode) { nx = (nx + N) % N; ny = (ny + M) % M; }
+    else if (nx < 0 || ny < 0 || nx >= N || ny >= M) return die();
+    var grow = food && nx === food.x && ny === food.y, gg = gold && nx === gold.x && ny === gold.y;
+    var tail = S.length - (grow || gg ? 0 : 1);
+    for (var i = 0; i < tail; i++) if (S[i].x === nx && S[i].y === ny) return die();
+    S.unshift({ x: nx, y: ny }); if (!grow && !gg) S.pop();
+    if (grow) { eaten++; score += 10; coinN += 1; SFXLIB.tone(660, 0.07, "square", 0.14); SFXLIB.tone(990, 0.09, "square", 0.12, 0.06); burst(nx, ny, "#ff5a4d"); placeFood();
+      if (eaten % 5 === 0) SFXLIB.seq([523, 659, 784], 0.06, "triangle", 0.16);
+      if (!gold && eaten % 4 === 0) { gold = randFree(); if (gold) gold.t = 7; } }
+    if (gg) { score += 40; coinN += 5; gold = null; SFXLIB.seq([784, 988, 1175, 1568], 0.06, "triangle", 0.2); burst(nx, ny, "#ffd23f"); }
+  }
+  function burst(cx, cy, col) { for (var i = 0; i < 9; i++) parts.push({ x: OX + (cx + 0.5) * CS, y: OY + (cy + 0.5) * CS, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, l: 0.5, c: col }); }
+  function die() {
+    if (dead) return; dead = true; over_t = 0; shake = 0.35; SFXLIB.noise(0.3, 0.28); SFXLIB.tone(260, 0.4, "sawtooth", 0.2, 0, 70);
+  }
+  var finished = false;
+  function finish() {
+    if (finished) return; finished = true; playing = false;
+    var pts = score, old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coinN }); } catch (e) {}
+    $("ov").querySelector("h1").textContent = S.length >= N * M ? "Ідеально! 🏆" : "Гру закінчено 💥";
+    $("ov").querySelector("p").textContent = "Яблук: " + eaten + ", довжина: " + S.length + ". Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old);
+    $("go").textContent = "Ще раз"; $("ov").hidden = false; $("pad").style.display = "none";
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+
+  /* ----- малювання ----- */
+  function draw(t) {
+    g.save(); if (shake > 0) g.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+    g.fillStyle = "#0d1524"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff"; g.font = "700 13px system-ui"; g.textAlign = "left"; g.fillText("Рахунок " + (S ? score : 0), 14, 24);
+    g.textAlign = "right"; g.fillStyle = "#ffd23f"; g.fillText("🪙 " + coinN + "   🏆 " + Math.max(bestGet(), S ? score : 0), W - 54, 24);
+    for (var y = 0; y < M; y++) for (var x = 0; x < N; x++) { g.fillStyle = (x + y) % 2 ? "#14213a" : "#112038"; g.fillRect(OX + x * CS, OY + y * CS, CS, CS); }
+    g.strokeStyle = wrapMode ? "#4a6fa5" : "#d9534f"; g.lineWidth = 2; g.setLineDash(wrapMode ? [5, 4] : []); g.strokeRect(OX - 1, OY - 1, N * CS + 2, M * CS + 2); g.setLineDash([]);
+    if (!S) { g.restore(); return; }
+    if (food) { var fx = OX + food.x * CS + CS / 2, fy = OY + food.y * CS + CS / 2 + 1, pu = 1 + 0.06 * Math.sin(t * 6);
+      g.fillStyle = "#e5362b"; g.beginPath(); g.arc(fx, fy, 8.5 * pu, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(fx - 3, fy - 3, 2.4, 0, 7); g.fill();
+      g.strokeStyle = "#5b3a1b"; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy - 7); g.lineTo(fx + 1, fy - 11); g.stroke(); g.fillStyle = "#4dbb4d"; g.beginPath(); g.ellipse(fx + 4, fy - 9, 4, 2, -0.5, 0, 7); g.fill(); }
+    if (gold) { var gx = OX + gold.x * CS + CS / 2, gy2 = OY + gold.y * CS + CS / 2; g.globalAlpha = gold.t < 2 && Math.floor(t * 6) % 2 ? 0.35 : 1; g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(gx, gy2, 9.5 + Math.sin(t * 8), 0, 7); g.fill(); g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(gx - 3, gy2 - 3, 3, 0, 7); g.fill(); g.globalAlpha = 1; }
+    var n = S.length;
+    for (var i = n - 1; i >= 0; i--) {
+      var s = S[i], c = i === 0 ? "#8dff6a" : (i % 2 ? "#3fbf4c" : "#35ad43");
+      g.fillStyle = dead && Math.floor(over_t * 8) % 2 ? "#ff6a5a" : c;
+      var px = OX + s.x * CS + 1.5, py = OY + s.y * CS + 1.5, w = CS - 3; g.beginPath();
+      if (g.roundRect) g.roundRect(px, py, w, w, i === 0 ? 8 : 6); else g.rect(px, py, w, w); g.fill();
+    }
+    var h = S[0], ex = OX + h.x * CS + CS / 2, ey = OY + h.y * CS + CS / 2, px2 = -dir.y * 4.5, py2 = dir.x * 4.5;
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(ex + dir.x * 3 + px2, ey + dir.y * 3 + py2, 3.2, 0, 7); g.arc(ex + dir.x * 3 - px2, ey + dir.y * 3 - py2, 3.2, 0, 7); g.fill();
+    g.fillStyle = "#111"; g.beginPath(); g.arc(ex + dir.x * 4 + px2, ey + dir.y * 4 + py2, 1.5, 0, 7); g.arc(ex + dir.x * 4 - px2, ey + dir.y * 4 - py2, 1.5, 0, 7); g.fill();
+    parts.forEach(function (p) { g.globalAlpha = Math.max(0, p.l * 2); g.fillStyle = p.c; g.fillRect(p.x - 2, p.y - 2, 4, 4); }); g.globalAlpha = 1;
+    g.restore();
+  }
+  var last = 0, tt = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; tt += dt;
+    if (playing) {
+      if (shake > 0) shake -= dt;
+      if (dead) { over_t += dt; if (over_t > 1) finish(); }
+      else { acc += dt; var st = stepTime(); while (acc >= st && !dead) { acc -= st; advance(); }
+        if (gold) { gold.t -= dt; if (gold.t <= 0) gold = null; } }
+      parts.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; }); parts = parts.filter(function (p) { return p.l > 0; });
+    }
+    draw(tt);
+  }
+  function start() {
+    SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; $("pad").style.display = "grid";
+    run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
+    finished = false; reset();
+  }
+  $("go").addEventListener("click", start);
+
+  /* ----- керування ----- */
+  var KM = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] };
+  window.addEventListener("keydown", function (e) { var k = KM[e.key]; if (k) { turn(k[0], k[1]); e.preventDefault(); } });
+  [["u", 0, -1], ["d", 0, 1], ["l", -1, 0], ["r", 1, 0]].forEach(function (a) { $(a[0]).addEventListener("pointerdown", function (e) { e.preventDefault(); turn(a[1], a[2]); }); });
+  var tx = 0, ty = 0, tOn = false;
+  cv.addEventListener("pointerdown", function (e) { tx = e.clientX; ty = e.clientY; tOn = true; });
+  cv.addEventListener("pointermove", function (e) {
+    if (!tOn) return; var dx = e.clientX - tx, dy = e.clientY - ty;
+    if (Math.abs(dx) > 18 || Math.abs(dy) > 18) { if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1); tx = e.clientX; ty = e.clientY; }
+  });
+  cv.addEventListener("pointerup", function () { tOn = false; }); cv.addEventListener("pointercancel", function () { tOn = false; });
+
+  __hooks.state = function () { return { S: S, dir: dir, food: food, score: score, eaten: eaten, dead: dead, coins: coinN }; };
+  __hooks.advance = advance; __hooks.turn = turn; __hooks.setFood = function (x, y) { food = { x: x, y: y }; };
+  reset(); playing = false; requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
