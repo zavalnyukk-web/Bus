@@ -21,27 +21,25 @@
   .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
   .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
   .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
-  .pad { position:absolute; left:0; right:0; bottom:0; z-index:4; display:flex; justify-content:space-between; padding:0 8px 8px; pointer-events:none; }
-  .pad div { display:flex; gap:8px; }
-  .pad button { pointer-events:auto; touch-action:none; font:inherit; font-weight:800; font-size:20px; width:62px; height:62px; border-radius:50%; border:2px solid rgba(255,255,255,.55); background:rgba(10,12,26,.55); color:#fff; cursor:pointer; line-height:1; }
-  .pad button small { display:block; font-size:9.5px; font-weight:700; margin-top:2px; opacity:.85; }
-  .pad button.big { width:74px; height:74px; background:rgba(255,210,63,.78); color:#2a2200; border-color:#fff; }
-  .pad button.on { transform:scale(.92); background:rgba(255,255,255,.35); }
+  .pad { position:absolute; left:0; right:0; bottom:0; z-index:4; display:flex; justify-content:center; gap:10px; padding:0 8px 10px; pointer-events:none; }
+  .pad button { pointer-events:auto; touch-action:none; font:inherit; font-weight:800; font-size:22px; width:84px; height:64px; border-radius:18px; border:2px solid rgba(255,255,255,.6); background:rgba(10,12,26,.6); color:#fff; cursor:pointer; line-height:1; }
+  .pad button small { display:block; font-size:10px; font-weight:700; margin-top:3px; opacity:.9; }
+  .pad button.big { background:rgba(255,210,63,.8); color:#2a2200; }
+  .pad button.on { transform:scale(.93); background:rgba(255,255,255,.4); }
   .pad button.big.on { background:#ffd23f; }
+  #auto { font:inherit; font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; }
 </style>
 </head>
 <body>
 <header><a href="./">← На сайт</a><span id="ttl">🚴 Велосипед на роботу</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
 <div class="wrap" id="wrap">
   <canvas id="c" width="720" height="960" aria-label="Велосипед на роботу"></canvas>
-  <div class="pad" id="pad">
-    <div><button id="bL" type="button">⟲<small>назад</small></button><button id="bR" type="button">⟳<small>вперед</small></button></div>
-    <div><button id="bB" type="button">🛑<small>гальмо</small></button><button id="bG" class="big" type="button">🚴<small>ГАЗ</small></button></div>
-  </div>
+  <div class="pad" id="pad"><button id="bB" type="button">🛑<small>гальмо</small></button><button id="bG" class="big" type="button" style="display:none">🚴<small>ГАЗ</small></button></div>
   <div class="ov" id="ov">
     <canvas id="hero" width="260" height="110" style="position:static;inset:auto;width:130px;height:55px;background:none;border-radius:0"></canvas>
     <h1>Велосипед на роботу</h1>
-    <p>Артурович запізнюється до ліцею! Тримай <b>ГАЗ</b>, а кнопками ⟲ ⟳ утримуй баланс — не дай стрибати «стрілці» в червоне. У повітрі ⟲ ⟳ крутять велосипед: приземляйся на колеса, а сальто дають бонус. Збирай монети!<br><small>Клавіатура: ↑ / пробіл — газ, ↓ — гальмо, ← → — нахил.</small></p>
+    <p>Артурович запізнюється до ліцею! <b>Торкайся лівої половини екрана</b> — нахил назад ⟲, <b>правої</b> — вперед ⟳. Так тримай баланс і не дай «стрілці» піти в червоне. У повітрі ті ж дотики крутять велосипед: приземляйся на колеса, сальто дають бонус. Кнопка 🛑 — гальмо.<br><small>Клавіатура: ← → — нахил, ↓ — гальмо, ↑ / пробіл — газ.</small></p>
+    <button id="auto" type="button"></button>
     <div id="dm"></div>
     <button class="go" id="go" type="button">Поїхали</button>
   </div>
@@ -63,6 +61,10 @@
   function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
   function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
   DIFF.mount($("dm"));
+  var AUTO = true; try { AUTO = localStorage.getItem("bus.bike.auto") !== "0"; } catch (e) {}
+  function paintA() { $("auto").textContent = AUTO ? "⚙️ Газ: автоматично" : "⚙️ Газ: кнопкою"; $("bG").style.display = AUTO ? "none" : ""; }
+  $("auto").addEventListener("click", function () { AUTO = !AUTO; try { localStorage.setItem("bus.bike.auto", AUTO ? "1" : "0"); } catch (e) {} paintA(); });
+  paintA();
   var head = new Image(); head.src = "art-head-thumb.png";
   var __hooks = {}; window.__g = __hooks;
 
@@ -135,7 +137,7 @@
   function sub(dt) {
     var steer = (ctl.r ? 1 : 0) - (ctl.l ? 1 : 0);
     if (st === "play" || st === "win") {
-      var gas = st === "win" ? 0 : ctl.g, brk = st === "win" ? 1 : ctl.b;
+      var gas = st === "win" ? 0 : ((ctl.g || AUTO) && !ctl.b ? 1 : 0), brk = st === "win" ? 1 : ctl.b;
       if (!B.air) {
         var s = slope(B.x), sn = s / Math.sqrt(1 + s * s);
         var ax = gas * 340 - brk * 260 * (B.vx > 0 ? 1 : 0) - 0.7 * B.vx + 500 * sn;
@@ -290,6 +292,7 @@
     gradBg();
     g.save(); g.scale(Z, Z); g.translate(-camX, -camY); drawWorld(); g.restore();
     hud();
+    if (st === "play" && t < 12) { g.globalAlpha = cl((12 - t) / 3, 0, 1) * 0.55; g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "800 34px system-ui"; g.fillText("⟲", 60, 310); g.fillText("⟳", W - 60, 310); g.font = "700 11px system-ui"; g.fillText("торкнись: назад", 60, 330); g.fillText("торкнись: вперед", W - 60, 330); g.globalAlpha = 1; }
   }
   function drawHero() { try { var hc = $("hero").getContext("2d"); hc.clearRect(0, 0, 260, 110); hc.setTransform(1.6, 0, 0, 1.6, 0, 0); var s = g; g = hc; var sb = B, sc = st; B = { x: 0, y: 0, ang: -0.1, b: 0, crank: 1, air: false }; st = "play"; hc.translate(50, 60); hc.scale(1.7, 1.7); drawBike(); B = sb; st = sc; g = s; hc.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
 
@@ -328,7 +331,12 @@
     el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("lostpointercapture", off);
     el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
-  hold("bL", "l"); hold("bR", "r"); hold("bG", "g"); hold("bB", "b");
+  hold("bG", "g"); hold("bB", "b");
+  var zp = {};
+  function zsync() { var l = 0, r = 0; for (var k in zp) { if (zp[k] < 0) l = 1; else r = 1; } ctl.l = l; ctl.r = r; }
+  cv.addEventListener("pointerdown", function (e) { if (!$("ov").hidden) return; e.preventDefault(); var rc = cv.getBoundingClientRect(); zp[e.pointerId] = e.clientX < rc.left + rc.width / 2 ? -1 : 1; try { cv.setPointerCapture(e.pointerId); } catch (x) {} zsync(); });
+  function zup(e) { delete zp[e.pointerId]; zsync(); }
+  cv.addEventListener("pointerup", zup); cv.addEventListener("pointercancel", zup); cv.addEventListener("lostpointercapture", zup);
   var KM = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", ArrowUp: "g", w: "g", W: "g", " ": "g", ArrowDown: "b", s: "b", S: "b" };
   window.addEventListener("keydown", function (e) { var k = KM[e.key]; if (k) { ctl[k] = 1; e.preventDefault(); } });
   window.addEventListener("keyup", function (e) { var k = KM[e.key]; if (k) ctl[k] = 0; });
