@@ -16,23 +16,48 @@
   .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
   @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
   canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
-  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; }
+  .ov { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:8px; text-align:center; padding:12px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; touch-action:pan-y; }
+  .ov > * { flex:none; } .ov > :first-child { margin-top:auto; } .ov > :last-child { margin-bottom:auto; }
   .ov[hidden] { display:none; }
-  .ov img.hero { width:auto; height:88px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
-  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:310px; }
-  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .ov img.hero { width:auto; height:70px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .ov.res img.hero { display:none; }
+  .ov h1 { margin:0; font-size:21px; color:var(--y); } .ov p { margin:0; font-size:13px; line-height:1.4; max-width:340px; }
+  .ov p.desc { font-size:12px; opacity:.75; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:11px 26px; font-size:16px; background:var(--y); color:#2a2200; }
+  .go:disabled { opacity:.45; cursor:default; }
   .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #dm { display:flex; flex-direction:column; gap:7px; align-items:center; width:100%; }
+  .chips { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; }
+  .chips button { font:700 12px system-ui; padding:7px 9px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; }
+  .chips button.on { background:#ff9f1c; color:#2a1700; border-color:transparent; }
+  #tsel { font:700 12.5px system-ui; padding:7px 8px; border-radius:9px; border:1.5px solid rgba(255,255,255,.4); background:#10162e; color:#fff; max-width:100%; }
+  .rev { width:100%; max-width:360px; max-height:112px; overflow:auto; text-align:left; font-size:12px; line-height:1.35; background:rgba(255,255,255,.06); border-radius:10px; padding:7px 9px; touch-action:pan-y; }
+  .rev[hidden] { display:none; }
+  .rev b { display:block; margin-bottom:3px; color:var(--y); }
+  .rev div { padding:4px 0; border-top:1px solid rgba(255,255,255,.12); }
+  .rev em { color:#6fe3a0; font-style:normal; font-weight:700; display:block; } .rev i { color:#ff8a8f; font-style:normal; opacity:.9; }
 
   #cv { display:none; }
   #duel { position:absolute; inset:0; display:none; flex-direction:column; border-radius:14px; background:#121a38; overflow:hidden; }
-  #duel .zone { flex:1; display:flex; flex-direction:column; gap:6px; padding:8px; justify-content:center; }
+  #duel .zone { flex:1; display:flex; flex-direction:column; gap:5px; padding:7px; justify-content:center; min-height:0; }
   #duel .z2 { transform:rotate(180deg); background:rgba(224,72,79,.12); }
   #duel .z1 { background:rgba(47,155,255,.12); }
-  #duel .mid { padding:8px 12px; text-align:center; background:#0b1026; min-height:112px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
-  #duel .mid b { font-size:15px; line-height:1.3; } #duel .mid small { opacity:.75; font-size:12px; }
-  #duel .ans { font:inherit; font-weight:700; font-size:13.5px; line-height:1.25; padding:9px 8px; border-radius:11px; border:2px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; cursor:pointer; min-height:44px; }
-  #duel .ans.ok { background:#2fbf71; border-color:#2fbf71; color:#04210f; } #duel .ans.bad { background:#e0484f; border-color:#e0484f; } #duel .ans:disabled { opacity:.55; }
-  #duel .sc { display:flex; justify-content:space-between; font-weight:800; font-size:14px; } #duel .z2 .lab, #duel .z1 .lab { font-size:12px; font-weight:800; opacity:.85; text-align:center; }
+  #duel .mid { flex:none; padding:8px 40px 7px 12px; text-align:center; background:#0b1026; min-height:104px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+  #duel .mid b { font-size:15px; line-height:1.3; } #duel .mid small { opacity:.8; font-size:12px; min-height:15px; }
+  #duel .agrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #duel .agrid.col1 { grid-template-columns:1fr; gap:5px; }
+  #duel .ans { font:inherit; font-weight:700; font-size:13.5px; line-height:1.2; padding:8px 6px; border-radius:11px; border:2px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; cursor:pointer; min-height:42px; }
+  #duel .ans.ok { background:#2fbf71; border-color:#2fbf71; color:#04210f; } #duel .ans.bad { background:#e0484f; border-color:#e0484f; } #duel .ans:disabled { opacity:.55; } #duel .ans.off { opacity:.18; }
+  #duel .sc { display:flex; justify-content:space-between; gap:6px; font-weight:800; font-size:13.5px; } #duel .z2 .lab, #duel .z1 .lab { font-size:12px; font-weight:800; opacity:.85; text-align:center; }
+  .tbar { height:6px; border-radius:3px; background:rgba(255,255,255,.15); overflow:hidden; } .tbar i { display:block; height:100%; width:100%; background:#2f9bff; transition:width .12s linear; } .tbar i.low { background:#e0484f; }
+  .trow { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; }
+  .hint { font:700 12px system-ui; padding:5px 12px; border-radius:999px; border:1.5px solid #ff9f1c; background:transparent; color:#ff9f1c; cursor:pointer; } .hint:disabled { opacity:.35; }
+  @media (orientation:landscape) and (max-height:520px) {
+    .wrap { width:min(100%, 860px); height:calc(100vh - 56px); aspect-ratio:auto; }
+    @supports (height:100dvh) { .wrap { height:calc(100dvh - 56px); } }
+    .ov img.hero { display:none; }   .ov p { max-width:560px; }
+    #duel { flex-direction:row; } #duel .z2 { transform:none; } #duel .mid { flex:0 0 38%; min-height:0; } #duel .ans { min-height:36px; font-size:12.5px; padding:5px; }
+  }
 </style>
 </head>
 <body>
@@ -44,11 +69,14 @@
   <div class="ov" id="ov">
     <img class="hero" src="art-head-thumb.png" alt="Артурович">
     <h1>Дуель вікторини</h1>
-    <p>Двоє гравців на одному телефоні: питання одне, відповіді в кожного свої. Хто відповів першим і вірно — +2 бали, помилка — −1. Або сам: 60 секунд, чим більше вірних відповідей — тим краще. Питання — з нашої вікторини.</p>
+    <p id="intro">Обери режим і тему та перевір, скільки ти знаєш!</p>
+    <div id="rev" class="rev" hidden></div>
     <div id="dm"></div>
+    <p class="desc" id="desc"></p>
     <button class="go" id="go" type="button">Грати</button>
   </div>
 </div>
+<script src="qol.js"></script>
 <script src="sfx.js"></script>
 <script src="diff.js"></script>
 <script src="config.js"></script>
@@ -61,61 +89,375 @@
   g.scale(2, 2);
   SFXLIB.bind($("snd"));
   var KEY = "duel", started = false, onStart = null, run = null;
-  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
   function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
-  DIFF.mount($("dm"));
-  /* показ меню */
-  function menu(h, txt) { if (h) $("ov").querySelector("h1").textContent = h; if (txt) $("ov").querySelector("p").textContent = txt; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; }
-  $("go").addEventListener("click", function () { SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY); if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart(); });
+  var DKEY = "bus.duel.daily";
+  var RAW = [
+    /* Україна й географія */
+    ["geo",0,"Яке місто є столицею України?","Київ","Львів","Харків","Одеса"],
+    ["geo",0,"Яка річка є найдовшою в Україні?","Дніпро","Дністер","Південний Буг","Сіверський Донець"],
+    ["geo",1,"Як називається найвища вершина Українських Карпат і всієї України?","Говерла","Піп Іван","Петрос","Бребенескул"],
+    ["geo",0,"Яке з цих морів омиває береги України?","Чорне","Балтійське","Біле","Каспійське"],
+    ["geo",0,"Якого кольору верхня смуга на державному прапорі України?","Синя","Жовта","Червона","Біла"],
+    ["geo",0,"Яка грошова одиниця є національною в Україні?","Гривня","Злотий","Євро","Крона"],
+    ["geo",0,"Яке місто в Україні називають «містом Лева»?","Львів","Київ","Чернівці","Ужгород"],
+    ["geo",0,"На берегах якої річки розташований Київ?","Дніпро","Десна","Дністер","Південний Буг"],
+    ["geo",0,"Яка гірська система розташована на заході України?","Карпати","Альпи","Кавказ","Урал"],
+    ["geo",1,"У яке море впадає Дніпро?","У Чорне","В Азовське","У Балтійське","У Каспійське"],
+    ["geo",1,"Яке місто України було другим за кількістю населення після Києва?","Харків","Одеса","Львів","Полтава"],
+    ["geo",1,"На якій річці розташований острів Хортиця?","На Дніпрі","На Дністрі","На Південному Бузі","На Десні"],
+    ["geo",1,"У якому місті розташовані знамениті Потьомкінські сходи?","В Одесі","У Києві","У Львові","У Харкові"],
+    ["geo",1,"Яка з цих країн НЕ межує з Україною?","Чехія","Польща","Румунія","Словаччина"],
+    ["geo",2,"Скільки країн мають сухопутний кордон з Україною?","7","5","6","8"],
+    ["geo",2,"Яке озеро вважається найглибшим в Україні?","Світязь","Синевир","Ялпуг","Бребенескул"],
+    ["geo",2,"Яка річка протікає через місто Чернівці?","Прут","Тиса","Латориця","Сян"],
+    ["geo",2,"Яка річка протікає через місто Ужгород?","Уж","Прут","Південний Буг","Сіверський Донець"],
+    ["geo",2,"Яка з цих річок є найдовшою в Європі?","Волга","Дунай","Рейн","Дніпро"],
+    ["geo",0,"Який океан є найбільшим у світі?","Тихий","Атлантичний","Індійський","Північний Льодовитий"],
+    ["geo",0,"Яка гора вважається найвищою у світі над рівнем моря?","Еверест","Говерла","Монблан","Кіліманджаро"],
+    ["geo",0,"Яке місто є столицею Польщі?","Варшава","Краків","Гданськ","Вроцлав"],
+    ["geo",0,"Яке місто є столицею Німеччини?","Берлін","Мюнхен","Гамбург","Франкфурт"],
+    ["geo",0,"Яке місто є столицею Франції?","Париж","Ліон","Марсель","Ніцца"],
+    ["geo",1,"Яке місто є столицею Італії?","Рим","Мілан","Венеція","Неаполь"],
+    ["geo",1,"Який материк найбільший за площею?","Азія","Африка","Північна Америка","Австралія"],
+    ["geo",0,"Яка рослина вважається одним із символів України?","Калина","Кактус","Пальма","Лотос"],
+    ["geo",1,"Скільки областей в Україні (не рахуючи Автономної Республіки Крим)?","24","20","25","27"],
+    /* Історія України */
+    ["hist",0,"У якому році Україна проголосила незалежність?","1991","1986","1996","2004"],
+    ["hist",0,"Хто є автором збірки «Кобзар»?","Тарас Шевченко","Іван Франко","Леся Українка","Григорій Сковорода"],
+    ["hist",0,"Який князь хрестив Київську Русь у 988 році?","Володимир Великий","Ярослав Мудрий","Олег","Святослав"],
+    ["hist",0,"Хто очолив національно-визвольну війну, що почалася 1648 року?","Богдан Хмельницький","Іван Мазепа","Петро Сагайдачний","Пилип Орлик"],
+    ["hist",0,"Як називалася козацька твердиня за дніпровськими порогами?","Запорозька Січ","Хортицька Лавра","Кодацька Брама","Дніпровський Кремль"],
+    ["hist",0,"Хто був першим Президентом незалежної України?","Леонід Кравчук","Леонід Кучма","Віктор Ющенко","Віктор Янукович"],
+    ["hist",0,"Яке місто було столицею Київської Русі?","Київ","Львів","Чернігів","Переяслав"],
+    ["hist",1,"Кого літописна легенда називає засновником Києва?","Кия","Рюрика","Олега","Аскольда"],
+    ["hist",1,"Який київський князь отримав прізвисько Мудрий?","Ярослав","Володимир","Святослав","Ігор"],
+    ["hist",1,"У якому році ухвалено чинну Конституцію України?","1996","1991","2004","2014"],
+    ["hist",1,"У якому році сталася аварія на Чорнобильській АЕС?","1986","1976","1991","1996"],
+    ["hist",1,"У якому році розпочалася Помаранчева революція?","2004","1991","2010","2014"],
+    ["hist",1,"Який володар заснував Львів і назвав його на честь сина Лева?","Данило Галицький","Ярослав Мудрий","Володимир Мономах","Святослав"],
+    ["hist",1,"Хто є автором обробки мелодії «Щедрик», відомої у світі як «Carol of the Bells»?","Микола Леонтович","Микола Лисенко","Станіслав Людкевич","Левко Ревуцький"],
+    ["hist",1,"Ким був Григорій Сковорода?","Філософом і мандрівним поетом","Гетьманом України","Київським князем","Космонавтом"],
+    ["hist",2,"Хто написав слова державного гімну України «Ще не вмерла України»?","Павло Чубинський","Тарас Шевченко","Іван Франко","Леся Українка"],
+    ["hist",2,"Хто створив музику до державного гімну України?","Михайло Вербицький","Микола Лисенко","Микола Леонтович","Олександр Кошиць"],
+    ["hist",2,"Який відомий собор у Києві збудовано за князя Ярослава Мудрого?","Софійський собор","Володимирський собор","Андріївська церква","Михайлівський Золотоверхий собор"],
+    ["hist",2,"Що відбулося в Україні у 1932–1933 роках?","Голодомор","Помаранчева революція","Чорнобильська катастрофа","Перша світова війна"],
+    ["hist",2,"Хто створив Конституцію 1710 року, яку вважають однією з перших у Європі?","Пилип Орлик","Іван Мазепа","Богдан Хмельницький","Петро Дорошенко"],
+    ["hist",2,"Який конструктор, що народився в Житомирі, очолив створення перших космічних ракет?","Сергій Корольов","Ігор Сікорський","Володимир Вернадський","Юрій Кондратюк"],
+    ["hist",2,"Хто з українців створив чотиримоторний літак «Ілля Муромець»?","Ігор Сікорський","Сергій Корольов","Олег Антонов","Костянтин Калінін"],
+    /* Наука й природа */
+    ["sci",0,"Яка планета найближча до Сонця?","Меркурій","Венера","Земля","Марс"],
+    ["sci",1,"Скільки планет налічує Сонячна система?","8","7","9","10"],
+    ["sci",0,"Яка планета Сонячної системи найбільша?","Юпітер","Сатурн","Земля","Нептун"],
+    ["sci",0,"Яку планету називають Червоною?","Марс","Венеру","Юпітер","Меркурій"],
+    ["sci",0,"Що є центром Сонячної системи?","Сонце","Місяць","Земля","Юпітер"],
+    ["sci",0,"Яка тварина є найбільшою на Землі?","Синій кит","Африканський слон","Жирафа","Біла акула"],
+    ["sci",0,"Яку тварину називають «кораблем пустелі»?","Верблюда","Коня","Слона","Лева"],
+    ["sci",0,"Яка тварина найвища серед ссавців?","Жирафа","Слон","Верблюд","Ведмідь"],
+    ["sci",0,"Скільки кольорів у веселці?","7","5","6","9"],
+    ["sci",0,"Хто першим із людей полетів у космос?","Юрій Гагарін","Ніл Армстронг","Герман Титов","Сергій Корольов"],
+    ["sci",1,"Яка тварина є найшвидшою на суходолі?","Гепард","Лев","Кінь","Вовк"],
+    ["sci",1,"Скільки ніг має комаха?","6","4","8","10"],
+    ["sci",1,"Скільки ніг у павука?","8","6","4","10"],
+    ["sci",1,"Яка з цих тварин є ссавцем?","Дельфін","Акула","Тунець","Краб"],
+    ["sci",1,"Як називається процес утворення поживних речовин рослинами на світлі?","Фотосинтез","Транспірація","Бродіння","Травлення"],
+    ["sci",0,"Який газ потрібен людині для дихання?","Кисень","Азот","Гелій","Водень"],
+    ["sci",1,"Яка найтвердіша природна речовина?","Алмаз","Золото","Залізо","Граніт"],
+    ["sci",1,"Хто сформулював закон всесвітнього тяжіння?","Ісаак Ньютон","Альберт Ейнштейн","Галілео Галілей","Нікола Тесла"],
+    ["sci",1,"Яка планета відома кільцями, добре видимими в телескоп?","Сатурн","Марс","Венера","Меркурій"],
+    ["sci",1,"Який із цих птахів не вміє літати?","Страус","Лелека","Орел","Ластівка"],
+    ["sci",1,"Яка наука вивчає рослини?","Ботаніка","Зоологія","Геологія","Астрономія"],
+    ["sci",1,"Який газ рослини поглинають із повітря під час фотосинтезу?","Вуглекислий газ","Кисень","Азот","Гелій"],
+    ["sci",2,"Який хімічний елемент має символ Au?","Золото","Срібло","Алюміній","Аргон"],
+    ["sci",2,"Який метал є рідким за кімнатної температури?","Ртуть","Залізо","Мідь","Олово"],
+    ["sci",2,"Який газ найбільше міститься в атмосфері Землі?","Азот","Кисень","Вуглекислий газ","Водень"],
+    ["sci",2,"Скільки кісток приблизно має скелет дорослої людини?","206","106","306","406"],
+    ["sci",2,"З яких газів переважно складається Сонце?","З водню й гелію","З кисню й азоту","З вуглекислого газу й аргону","З метану й аміаку"],
+    ["sci",0,"Яка хімічна формула води?","H₂O","CO₂","O₂","NaCl"],
+    ["sci",1,"Яка температура кипіння води за нормального атмосферного тиску?","100 °C","50 °C","90 °C","120 °C"],
+    ["sci",0,"За якої температури за Цельсієм замерзає вода?","0 °C","10 °C","−10 °C","32 °C"],
+    ["sci",0,"Що є природним супутником Землі?","Місяць","Марс","Венера","Сонце"],
+    ["sci",0,"Який орган людини перекачує кров по тілу?","Серце","Легені","Печінка","Шлунок"],
+    /* Спорт */
+    ["sport",0,"Скільки гравців однієї команди одночасно на футбольному полі (разом із воротарем)?","11","9","10","12"],
+    ["sport",0,"Скільки гравців однієї команди одночасно на волейбольному майданчику?","6","5","7","8"],
+    ["sport",0,"Скільки гравців однієї команди одночасно на баскетбольному майданчику?","5","4","6","7"],
+    ["sport",0,"Скільки кілець зображено на олімпійському прапорі?","5","4","6","7"],
+    ["sport",0,"Скільки хвилин триває основний час футбольного матчу?","90","60","80","120"],
+    ["sport",0,"Як називається штрафний удар з одинадцяти метрів у футболі?","Пенальті","Корнер","Аут","Офсайд"],
+    ["sport",0,"У якому виді спорту виступає Олександр Усик?","Бокс","Футбол","Плавання","Теніс"],
+    ["sport",0,"У якому виді спорту використовують шайбу?","Хокей з шайбою","Футбол","Теніс","Волейбол"],
+    ["sport",1,"Скільки очок дає влучний кидок з-за триочкової дуги в баскетболі?","3","2","1","4"],
+    ["sport",1,"Що означає «хет-трик» у футболі?","Три голи одного гравця в матчі","Три удари в штангу","Три жовті картки","Три заміни"],
+    ["sport",1,"Який український футболіст отримав «Золотий м’яч» 2004 року?","Андрій Шевченко","Андрій Ярмоленко","Руслан Ротань","Артем Мілевський"],
+    ["sport",1,"У якому виді спорту Сергій Бубка встановив багато світових рекордів?","Стрибки з жердиною","Біг на 100 метрів","Метання списа","Плавання"],
+    ["sport",1,"Скільки фігур має кожен гравець на початку шахової партії?","16","12","8","32"],
+    ["sport",1,"Яке місто приймало літні Олімпійські ігри 2024 року?","Париж","Токіо","Лондон","Рим"],
+    ["sport",1,"Яку роль виконує ліберо у волейболі?","Спеціалізований захисний гравець","Основний нападник","Помічник судді","Тренер команди"],
+    ["sport",1,"У якому з цих видів спорту грають ракетками й лічать гейми та сети?","Теніс","Футбол","Баскетбол","Хокей"],
+    ["sport",2,"Яка висота баскетбольного кільця від підлоги?","3 м 5 см","2 м 50 см","3 м 50 см","4 м"],
+    ["sport",2,"Яка довжина марафонської дистанції?","42 км 195 м","40 км","45 км 500 м","50 км"],
+    ["sport",2,"Скільки партій потрібно виграти, щоб перемогти в матчі з волейболу, що складається максимум з п’яти партій?","3","2","4","5"],
+    ["sport",2,"Скільки гравців однієї команди (з воротарем) одночасно на льоду в хокеї з шайбою?","6","5","7","11"],
+    ["sport",2,"У якому місті 1896 року відбулися перші сучасні літні Олімпійські ігри?","В Афінах","У Парижі","У Лондоні","У Римі"],
+    ["sport",2,"У якому виді легкої атлетики Ярослава Магучіх встановила світовий рекорд?","Стрибки у висоту","Біг на 100 метрів","Штовхання ядра","Стрибки в довжину"],
+    /* Шкільні предмети: математика */
+    ["sch",0,"Скільки буде 7 × 8?","56","54","49","63"],
+    ["sch",0,"Чому дорівнює квадратний корінь із 81?","9","8","7","81"],
+    ["sch",0,"Чому дорівнює сума кутів будь-якого трикутника?","180°","90°","270°","360°"],
+    ["sch",0,"Скільки градусів має прямий кут?","90°","45°","180°","60°"],
+    ["sch",0,"Яка площа прямокутника зі сторонами 6 см і 4 см?","24 см²","10 см²","20 см²","48 см²"],
+    ["sch",0,"Який периметр квадрата зі стороною 5 см?","20 см","10 см","25 см","15 см"],
+    ["sch",1,"Чому дорівнює 12 × 12?","144","124","122","154"],
+    ["sch",1,"Скільки становить 25 % від числа 200?","50","25","40","75"],
+    ["sch",1,"Яке з цих чисел є простим?","13","15","21","27"],
+    ["sch",1,"Розв’яжіть рівняння 3x = 21. Чому дорівнює x?","7","6","8","63"],
+    ["sch",1,"Знайдіть значення виразу 15 + 3 · 4.","27","72","60","18"],
+    ["sch",1,"Катети прямокутного трикутника дорівнюють 3 і 4. Чому дорівнює гіпотенуза?","5","6","7","12"],
+    ["sch",1,"Чому дорівнює 2⁵?","32","10","25","64"],
+    ["sch",1,"Скільки секунд в одній годині?","3600","360","600","6000"],
+    ["sch",1,"Чому дорівнює сума кутів чотирикутника?","360°","180°","270°","90°"],
+    ["sch",1,"Чому дорівнює 0,5 + 0,25?","0,75","0,55","0,7","0,3"],
+    ["sch",2,"Яка формула площі кола радіуса r?","πr²","2πr","πr","2r²"],
+    /* фізика */
+    ["sch",1,"В яких одиницях у СІ вимірюють силу?","У ньютонах","У джоулях","У паскалях","У ватах"],
+    ["sch",2,"В яких одиницях вимірюють електричний опір?","В омах","У вольтах","В амперах","У ватах"],
+    ["sch",2,"Який прилад вимірює силу струму?","Амперметр","Вольтметр","Термометр","Барометр"],
+    ["sch",0,"Що поширюється швидше: світло чи звук?","Світло","Звук","Однаково швидко","Порівняти неможливо"],
+    ["sch",2,"Чому приблизно дорівнює прискорення вільного падіння біля поверхні Землі?","9,8 м/с²","1 м/с²","98 м/с²","3,14 м/с²"],
+    ["sch",1,"Яка формула швидкості рівномірного руху?","v = s / t","v = s · t","v = t / s","v = s + t"],
+    ["sch",1,"У якому середовищі звук не поширюється?","У вакуумі","У воді","У повітрі","У сталі"],
+    ["sch",2,"Яка одиниця вимірювання роботи й енергії в СІ?","Джоуль","Ньютон","Ват","Паскаль"],
+    ["sch",1,"Як взаємодіють два магніти, повернуті один до одного однойменними полюсами?","Відштовхуються","Притягуються","Не взаємодіють","Нагріваються"],
+    ["sch",2,"Яка одиниця вимірювання частоти?","Герц","Метр","Кельвін","Вольт"],
+    /* біологія */
+    ["sch",1,"Скільки камер має серце людини?","4","2","3","6"],
+    ["sch",2,"Який органоїд рослинної клітини здійснює фотосинтез?","Хлоропласт","Ядро","Мітохондрія","Вакуоль"],
+    ["sch",2,"Які клітини крові переносять кисень?","Еритроцити","Лейкоцити","Тромбоцити","Нейрони"],
+    ["sch",2,"Скільки хромосом має клітина тіла людини?","46","23","48","64"],
+    ["sch",1,"Яка тварина належить до земноводних?","Жаба","Ящірка","Змія","Крокодил"],
+    ["sch",0,"Який орган людини відповідає за дихання?","Легені","Нирки","Печінка","Шлунок"],
+    ["sch",2,"Яка кістка є найбільшою в тілі людини?","Стегнова","Плечова","Гомілкова","Грудина"],
+    ["sch",0,"Яка частина рослини всмоктує воду з ґрунту?","Корінь","Листок","Квітка","Плід"],
+    ["sch",1,"Які органи очищують кров і утворюють сечу?","Нирки","Серце","Легені","Шлунок"],
+    ["sch",2,"Яка наука вивчає гриби?","Мікологія","Ботаніка","Зоологія","Анатомія"],
+    ["sch",2,"Під дією чого в шкірі людини утворюється вітамін D?","Сонячного світла","Холоду","Вітру","Вологи"],
+    /* українська мова й література */
+    ["sch",1,"Скільки літер в українському алфавіті?","33","32","35","30"],
+    ["sch",1,"Скільки відмінків в українській мові?","7","5","6","9"],
+    ["sch",0,"Яка частина мови відповідає на питання «що робити?»","Дієслово","Іменник","Прикметник","Числівник"],
+    ["sch",0,"На які питання відповідає іменник?","Хто? Що?","Який? Яка?","Скільки?","Що робити?"],
+    ["sch",2,"Який відмінок відповідає на питання «кому? чому?»","Давальний","Родовий","Орудний","Місцевий"],
+    ["sch",2,"Скільки голосних звуків в українській мові?","6","10","8","5"],
+    ["sch",1,"Яке написання слова правильне?","будь ласка","будьласка","будь-ласка","бутьласка"],
+    ["sch",1,"Яке слово є синонімом до слова «великий»?","Величезний","Маленький","Швидкий","Холодний"],
+    ["sch",0,"Яке слово є антонімом до слова «добрий»?","Злий","Щирий","Гарний","Лагідний"],
+    ["sch",1,"Хто написав драму-феєрію «Лісова пісня»?","Леся Українка","Ольга Кобилянська","Марко Вовчок","Ліна Костенко"],
+    ["sch",2,"Хто автор повісті «Кайдашева сім’я»?","Іван Нечуй-Левицький","Іван Франко","Панас Мирний","Михайло Коцюбинський"],
+    ["sch",2,"Хто автор повісті «Тіні забутих предків»?","Михайло Коцюбинський","Іван Франко","Тарас Шевченко","Леся Українка"],
+    ["sch",2,"Хто автор повісті «Захар Беркут»?","Іван Франко","Михайло Коцюбинський","Панас Мирний","Остап Вишня"],
+    /* Хмельниччина */
+    ["reg",0,"Яке місто є обласним центром Хмельницької області?","Хмельницький","Кам’янець-Подільський","Шепетівка","Славута"],
+    ["reg",1,"Як раніше називалося місто Хмельницький?","Проскурів","Золочів","Летичів","Ізяслав"],
+    ["reg",1,"На честь якого гетьмана названо обласний центр Хмельниччини?","Богдана Хмельницького","Івана Мазепи","Івана Сірка","Петра Сагайдачного"],
+    ["reg",1,"Яке місто Хмельниччини славиться старовинною фортецею в каньйоні річки?","Кам’янець-Подільський","Нетішин","Шепетівка","Волочиськ"],
+    ["reg",2,"Яка річка омиває старе місто Кам’янця-Подільського в глибокому каньйоні?","Смотрич","Тиса","Горинь","Случ"],
+    ["reg",1,"У якому історичному регіоні лежить більша частина Хмельниччини?","Поділля","Закарпаття","Слобожанщина","Гуцульщина"],
+    ["reg",1,"Яка річка протікає через обласний центр — місто Хмельницький?","Південний Буг","Дніпро","Тиса","Десна"],
+    ["reg",2,"Яка велика річка бере початок на Хмельниччині?","Південний Буг","Дніпро","Дністер","Прут"],
+    ["reg",2,"Яке місто Хмельниччини розташоване поруч із Хмельницькою атомною електростанцією?","Нетішин","Дунаївці","Деражня","Красилів"],
+    ["reg",2,"Який національний природний парк розташований на Хмельниччині?","Подільські Товтри","Синевир","Карпатський","Шацький"],
+    ["reg",2,"У якому населеному пункті Хмельниччини розташована Меджибізька фортеця?","Меджибіж","Ізяслав","Полонне","Антоніни"],
+    ["reg",2,"Скільки районів налічує Хмельницька область після реформи 2020 року?","3","5","7","10"],
+    ["reg",1,"Яке з цих міст належить до Хмельницької області?","Шепетівка","Вінниця","Рівне","Житомир"],
+    ["reg",0,"Як називається область, обласним центром якої є Хмельницький?","Хмельницька","Тернопільська","Вінницька","Львівська"]
+  ];
+  var TOPICS = [["all", "🌍 Усі теми"], ["geo", "🇺🇦 Україна й географія"], ["hist", "📜 Історія України"], ["sci", "🔬 Наука й природа"], ["sport", "⚽ Спорт"], ["sch", "🎒 Шкільні предмети"], ["reg", "🏰 Хмельниччина"], ["quiz", "🚌 Наша вікторина про автобус"]];
+  var DB = RAW.map(function (r) { return { t: r[0], d: r[1], q: r[2], a: r.slice(3) }; });
+  var QZ = (window.QUIZ || []).map(function (x) { return { t: "quiz", d: 1, q: x.q, a: x.a, e: x.e }; });
+  var BOTS = ["Макс-Всезнайка", "Ярина-Відмінниця", "Бот Данило", "Професор Куниця", "Оксана-Розумниця", "Бот Тарас"];
+  var DESC = {
+    two: "Двоє на одному телефоні, питання спільне: хто першим відповів вірно — +2 бали, помилка — −1. 10 питань.",
+    bot: "10 питань проти бота-суперника. Бали за швидкість і серію вірних; чим вища складність, тим сильніший бот.",
+    round: "10 питань, таймер на кожне, 3 життя ❤️ і підказка 50/50 (раз за раунд). Бонуси за швидкість і серію.",
+    solo: "60 секунд: чим більше вірних відповідей — тим більше балів. Помилка забирає 3 секунди.",
+    daily: "Одне питання на день для всіх. Вірно — 25 🪙, спроба — 5 🪙. Нагорода раз на день."
+  };
+  var MODES = [["two", "👥 Удвох"], ["bot", "🤖 Проти бота"], ["round", "🎯 Раунд"], ["solo", "⏱ 60 секунд"], ["daily", "📅 Питання дня"]];
+  var mode = "round", topic = "all", cur = null, qn = 0, TOT = 10, N = 10, sc = [0, 0], locked = [0, 0], done = true, tLeft = 60, timer = null, streak = 0, bestStreak = 0, correct = 0, solved = false, tmo = null, queue = [], lives = 3, hintUsed = false, qStart = 0, limit = 15, bot = null, miss = [], lastT = 0;
+  var d = $("duel"), z1 = $("z1"), z2 = $("z2"), mid = $("mid");
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function ymd() { var t = new Date(); return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate(); }
+  function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function dailyGet() { try { var o = JSON.parse(localStorage.getItem(DKEY)); return o && o.d === ymd() ? o : null; } catch (e) { return null; } }
+  function dailySet(ok) { try { localStorage.setItem(DKEY, JSON.stringify({ d: ymd(), ok: ok ? 1 : 0 })); } catch (e) {} }
+  function dailyQ() { return DB[hash(ymd()) % DB.length]; }
+  function poolFor() {
+    if (topic === "quiz" && QZ.length) return QZ.slice();
+    var src = topic === "all" || topic === "quiz" ? DB : DB.filter(function (x) { return x.t === topic; });
+    var di = DIFF.i, ok = di === 0 ? [0, 1] : di === 1 ? [0, 1, 2] : [1, 2];
+    var p = src.filter(function (x) { return ok.indexOf(x.d) >= 0; });
+    return p.length >= 8 ? p : src.slice();
+  }
+  /* меню */
+  var modeBox = document.createElement("div"); modeBox.className = "chips";
+  MODES.forEach(function (m) { var b = document.createElement("button"); b.type = "button"; b.textContent = m[1]; b.dataset.m = m[0]; b.onclick = function () { mode = m[0]; paintM(); }; modeBox.appendChild(b); });
+  var tsel = document.createElement("select"); tsel.id = "tsel"; tsel.setAttribute("aria-label", "Тема");
+  TOPICS.forEach(function (t) { var o = document.createElement("option"); o.value = t[0]; o.textContent = t[1]; tsel.appendChild(o); });
+  tsel.onchange = function () { topic = tsel.value; };
+  $("dm").appendChild(modeBox); $("dm").appendChild(tsel); DIFF.mount($("dm"));
+  function paintM() {
+    [].forEach.call(modeBox.children, function (b) { b.classList.toggle("on", b.dataset.m === mode); });
+    var dd = dailyGet(), blocked = mode === "daily" && dd;
+    $("desc").textContent = blocked ? "Сьогодні ти вже відповідав на питання дня (" + (dd.ok ? "вірно" : "невірно") + "). Повертайся завтра!" : DESC[mode];
+    $("go").disabled = !!blocked; tsel.disabled = mode === "daily";
+  }
+  function menu(h, txt) {
+    $("ov").querySelector("h1").textContent = h || "Дуель вікторини"; $("intro").textContent = txt || "Обери режим і тему та перевір, скільки ти знаєш!";
+    $("ov").classList.toggle("res", !!h); $("rev").hidden = true; $("ov").hidden = false; $("go").textContent = h ? "Ще раз" : "Грати"; paintM();
+  }
+  function showMiss(allOk) {
+    var r = $("rev"); r.innerHTML = "";
+    if (!miss.length) { if (allOk) { r.hidden = false; r.innerHTML = "<b>Розбір помилок</b>Помилок немає. Чудово! 🎉"; } return; }
+    var h = document.createElement("b"); h.textContent = "Розбір помилок (" + miss.length + ")"; r.appendChild(h);
+    miss.forEach(function (m) { var e = document.createElement("div"), q = document.createElement("span"), a = document.createElement("em"), w = document.createElement("i"); q.textContent = m.q; a.textContent = "✔ Правильно: " + m.right; w.textContent = m.got ? "✘ Твоя відповідь: " + m.got : "⏱ Час вийшов"; e.appendChild(q); e.appendChild(a); e.appendChild(w); r.appendChild(e); });
+    r.hidden = false; r.scrollTop = 0;
+  }
+  $("go").addEventListener("click", function () {
+    if (mode === "daily" && dailyGet()) { paintM(); return; }
+    SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY);
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} } onStart();
+  });
   /* кінець: pts — рахунок, coins — монети */
-  function over(h, txt, pts, coins) {
-    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+  function over(h, txt, pts, coins, nobest) {
+    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = !nobest && pts > old; if (nb) bestSet(pts);
     var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
-    menu(h, txt + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old));
-    try { META.gain(r, $("ov")); } catch (e) {}
+    menu(h, txt + " Рахунок: " + pts + (nobest ? "" : nb ? " 🏆 рекорд!" : " · рекорд " + old));
+    return r;
   }
   var __hooks = {};
   window.__g = __hooks;
-
   g.fillStyle = "#121a38"; g.fillRect(0, 0, W, H);
-  var Q = (window.QUIZ || []).slice(), mode = "two", cur = null, qn = 0, N = 10, sc = [0, 0], locked = [0, 0], done = false, tLeft = 60, timer = null, streak = 0, correct = 0, solved = false, tmo = null, order = [];
-  var d = $("duel"), z1 = $("z1"), z2 = $("z2"), mid = $("mid");
-  var modeBox = document.createElement("div"); modeBox.style.cssText = "display:flex;gap:6px;justify-content:center;margin:6px 0;flex-wrap:wrap";
-  [["two", "👥 Дуель удвох"], ["solo", "⏱ Сам, 60 секунд"]].forEach(function (m) { var b = document.createElement("button"); b.type = "button"; b.textContent = m[1]; b.style.cssText = "font:700 12.5px system-ui;padding:8px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer"; b.dataset.m = m[0]; b.onclick = function () { mode = m[0]; paintM(); }; modeBox.appendChild(b); });
-  function paintM() { [].forEach.call(modeBox.children, function (b) { var on = b.dataset.m === mode; b.style.background = on ? "#ff9f1c" : "transparent"; b.style.color = on ? "#2a1700" : "#fff"; }); }
-  $("dm").appendChild(modeBox); paintM();
-  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function rightOf(c) { return c.ans.filter(function (x) { return x.ok; })[0].t; }
+  function botName() { return bot.name.split(" ").pop().split("-")[0]; }
   function next() {
-    if (mode === "two" && qn >= N) return end(); if (!order.length) order = shuffle(Q.map(function (_, i) { return i; })); var q = Q[order.pop()]; qn++;
-    var ans = q.a.map(function (t, i) { return { t: t, ok: i === 0 }; }); shuffle(ans); cur = { q: q, ans: ans }; locked = [0, 0]; solved = false;
+    clearTimeout(tmo);
+    if (done) return;
+    if (qn >= TOT) return end();
+    if (!queue.length) queue = shuffle(poolFor());
+    var q = queue.pop(); qn++;
+    if (bot) { bot.ok = Math.random() < bot.p; bot.t = limit * (0.25 + Math.random() * 0.5); bot.done = false; bot.gain = 0; }
+    var ans = q.a.map(function (t, i) { return { t: t, ok: i === 0 }; }); shuffle(ans); cur = { q: q, ans: ans }; locked = [0, 0]; solved = false; qStart = Date.now();
+    var long = ans.some(function (a) { return a.t.length > 26; });
     z1.innerHTML = ""; z2.innerHTML = "";
-    [z1, z2].forEach(function (z, p) { if (mode === "solo" && p === 1) return; var lab = document.createElement("div"); lab.className = "lab"; lab.textContent = mode === "solo" ? "Обери відповідь" : (p ? "👨‍🏫 Червоний" : "🧑‍🏫 Синій"); z.appendChild(lab);
-      ans.forEach(function (a, i) { var b = document.createElement("button"); b.type = "button"; b.className = "ans"; b.textContent = a.t; b.onclick = function () { pick(p, i, b); }; z.appendChild(b); }); });
+    [z1, z2].forEach(function (z, p) {
+      if (mode !== "two" && p === 1) return;
+      z.appendChild(el("div", "lab", mode === "two" ? (p ? "🔴 Червоний" : "🔵 Синій") : "Обери відповідь"));
+      var gr = el("div", "agrid" + (long && mode !== "two" || ans.length !== 4 ? " col1" : ""));
+      ans.forEach(function (a, i) { var b = el("button", "ans", a.t); b.type = "button"; b.onclick = function () { pick(p, i, b); }; gr.appendChild(b); });
+      z.appendChild(gr);
+    });
     draw(); window.__ans = cur;
   }
-  function draw(info) { mid.innerHTML = '<div class="sc"><span>🔵 ' + sc[0] + '</span><span>' + (mode === "solo" ? "⏱ " + Math.ceil(tLeft) + " с · серія " + streak : "Питання " + qn + "/" + N) + '</span>' + (mode === "two" ? '<span>🔴 ' + sc[1] + '</span>' : '<span>✔ ' + correct + '</span>') + '</div><b>' + cur.q.q + '</b><small>' + (info || (mode === "two" ? "Хто швидше й правильно — отримує 2 бали. Помилка — мінус 1." : "")) + '</small>'; }
+  function hearts() { var s = ""; for (var i = 0; i < 3; i++) s += i < lives ? "❤️" : "🖤"; return s; }
+  function draw(info) {
+    var h, t = info || (mode === "two" ? "Хто швидше й правильно — отримує 2 бали. Помилка — мінус 1." : "");
+    if (mode === "two") {
+      h = '<div class="sc"><span>🔵 ' + sc[0] + '</span><span>Питання ' + qn + '/' + TOT + '</span><span>🔴 ' + sc[1] + '</span></div>';
+    } else if (mode === "solo") {
+      h = '<div class="sc"><span>⭐ ' + sc[0] + '</span><span>⏱ <span id="tm">' + Math.ceil(tLeft) + ' с</span> · серія ' + streak + '</span><span>✔ ' + correct + '</span></div><div class="tbar"><i id="tb"></i></div>';
+    } else {
+      var l = mode === "bot" ? "🧑 Ти " + sc[0] : "⭐ " + sc[0], m = mode === "daily" ? "📅 Питання дня" : "Питання " + qn + "/" + TOT + (streak > 1 ? " · серія " + streak : ""), r = mode === "bot" ? "🤖 " + botName() + " " + bot.pts : mode === "round" ? hearts() : "";
+      h = '<div class="sc"><span>' + l + '</span><span>' + m + '</span><span>' + r + '</span></div><div class="tbar"><i id="tb"></i></div><div class="trow"><span id="tm">⏱ ' + Math.ceil(Math.max(0, limit - (Date.now() - qStart) / 1000)) + ' с</span><button class="hint" id="hint" type="button"' + (hintUsed || solved ? " disabled" : "") + '>50/50</button></div>';
+    }
+    mid.innerHTML = h + '<b></b><small id="inf"></small>';
+    mid.querySelector("b").textContent = cur.q.q; $("inf").textContent = t;
+  }
+  function inf(t) { var e = $("inf"); if (e) e.textContent = t; }
+  mid.addEventListener("click", function (e) { if (e.target.id === "hint") fifty(); });
+  function fifty() {
+    if (hintUsed || solved || done || !cur || mode === "two" || mode === "solo") return;
+    hintUsed = true; SFXLIB.ac(); SFXLIB.tone(520, 0.1, "square", 0.12);
+    var idx = []; cur.ans.forEach(function (a, i) { if (!a.ok) idx.push(i); }); shuffle(idx);
+    var rm = idx.slice(0, Math.max(1, Math.floor(cur.ans.length / 2)));
+    var bs = z1.querySelectorAll(".ans"); rm.forEach(function (i) { bs[i].disabled = true; bs[i].classList.add("off"); });
+    var h = $("hint"); if (h) h.disabled = true;
+  }
+  function lockAll() {
+    [z1, z2].forEach(function (z) { z.querySelectorAll(".ans").forEach(function (b, i) { b.disabled = true; if (cur.ans[i].ok) b.classList.add("ok"); }); });
+  }
+  function botResolve() {
+    if (!bot || bot.done) return; bot.done = true;
+    if (bot.ok) { bot.streak++; bot.gain = 10 + Math.round(10 * (limit - bot.t) / limit) + Math.min(bot.streak - 1, 5) * 2; bot.pts += bot.gain; } else { bot.streak = 0; bot.gain = 0; }
+  }
   function pick(p, i, btn) {
     if (solved || locked[p] || done) return; SFXLIB.ac(); var a = cur.ans[i];
-    if (a.ok) { solved = true; btn.classList.add("ok"); SFXLIB.tone(780, 0.15, "triangle", 0.2); SFXLIB.tone(1040, 0.15, "triangle", 0.2, 0.1);
-      if (mode === "two") { sc[p] += 2; draw((p ? "Червоний" : "Синій") + " відповів першим! " + (cur.q.e || "")); } else { correct++; streak++; sc[0] += 10 + Math.min(streak, 6) * 2; draw("Вірно! " + (cur.q.e || "")); }
-      lockAll(); tmo = setTimeout(next, mode === "two" ? 1900 : 700); }
-    else { btn.classList.add("bad"); btn.disabled = true; SFXLIB.tone(180, 0.25, "sawtooth", 0.15, 0, 90); locked[p] = 1;
-      if (mode === "two") { sc[p] = Math.max(0, sc[p] - 1); draw(); if (locked[0] && locked[1]) { solved = true; lockAll(); draw("Обоє схибили. Правильно: " + cur.ans.filter(function (x) { return x.ok; })[0].t); tmo = setTimeout(next, 1900); } else [z1, z2][p].querySelectorAll(".ans").forEach(function (b) { b.disabled = true; }); }
-      else { streak = 0; tLeft = Math.max(0, tLeft - 3); solved = true; lockAll(); draw("Ні. Правильно: " + cur.ans.filter(function (x) { return x.ok; })[0].t + " (−3 с)"); tmo = setTimeout(next, 1100); } }
+    if (mode === "two") return pickTwo(p, i, btn, a);
+    var left = Math.max(0, limit - (Date.now() - qStart) / 1000); solved = true; var info;
+    if (a.ok) {
+      streak++; correct++; if (streak > bestStreak) bestStreak = streak; btn.classList.add("ok");
+      var gn = mode === "solo" ? 10 + Math.min(streak, 6) * 2 : 10 + Math.round(10 * left / limit) + Math.min(streak - 1, 5) * 2; sc[0] += gn;
+      info = "Вірно! +" + gn + (streak > 1 ? " · серія " + streak : ""); SFXLIB.tone(780, 0.15, "triangle", 0.2); SFXLIB.tone(1040, 0.15, "triangle", 0.2, 0.1);
+    } else {
+      streak = 0; btn.classList.add("bad"); miss.push({ q: cur.q.q, right: rightOf(cur), got: a.t }); SFXLIB.tone(180, 0.25, "sawtooth", 0.15, 0, 90);
+      info = "Ні. Правильно: " + rightOf(cur);
+      if (mode === "solo") { tLeft = Math.max(0, tLeft - 3); info += " (−3 с)"; } else if (mode === "round") lives--;
+    }
+    afterQ(info);
   }
-  function lockAll() { [z1, z2].forEach(function (z, p) { z.querySelectorAll(".ans").forEach(function (b, i) { b.disabled = true; if (cur.ans[i].ok) b.classList.add("ok"); }); }); }
+  function timeout() {
+    solved = true; streak = 0; miss.push({ q: cur.q.q, right: rightOf(cur), got: "" }); SFXLIB.tone(160, 0.3, "sawtooth", 0.15, 0, 80);
+    if (mode === "round") lives--; afterQ("Час вийшов! Правильно: " + rightOf(cur));
+  }
+  function afterQ(info) {
+    if (bot) { botResolve(); info += " · 🤖 " + (bot.ok ? "вірно, +" + bot.gain : "помилився"); }
+    lockAll(); draw(info);
+    tmo = setTimeout(function () { if (mode === "round" && lives <= 0) end(); else next(); }, mode === "solo" ? 700 : mode === "daily" ? 1500 : 1700);
+  }
+  function pickTwo(p, i, btn, a) {
+    if (a.ok) { solved = true; btn.classList.add("ok"); SFXLIB.tone(780, 0.15, "triangle", 0.2); SFXLIB.tone(1040, 0.15, "triangle", 0.2, 0.1); sc[p] += 2; lockAll(); draw((p ? "Червоний" : "Синій") + " відповів першим! " + (cur.q.e || "")); tmo = setTimeout(next, 1900); }
+    else { btn.classList.add("bad"); btn.disabled = true; SFXLIB.tone(180, 0.25, "sawtooth", 0.15, 0, 90); locked[p] = 1; sc[p] = Math.max(0, sc[p] - 1); draw();
+      if (locked[0] && locked[1]) { solved = true; lockAll(); draw("Обоє схибили. Правильно: " + rightOf(cur)); tmo = setTimeout(next, 1900); }
+      else [z1, z2][p].querySelectorAll(".ans").forEach(function (b) { b.disabled = true; }); }
+  }
+  function tick() {
+    if (done || !cur) return; var now = Date.now(), dt = (now - lastT) / 1000; lastT = now; if (mode === "two") return;
+    if (mode === "solo") { tLeft -= dt; if (tLeft <= 0) { tLeft = 0; end(); return; } var t1 = $("tm"), b1 = $("tb"); if (t1) t1.textContent = Math.ceil(tLeft) + " с"; if (b1) { b1.style.width = (tLeft / 60 * 100) + "%"; b1.className = tLeft < 10 ? "low" : ""; } return; }
+    if (solved) return; var e = (now - qStart) / 1000, left = limit - e;
+    if (bot && !bot.done && e >= bot.t) { botResolve(); inf("🤖 " + bot.name + " уже відповів!"); SFXLIB.tone(440, 0.08, "sine", 0.1); var r = mid.querySelector(".sc span:last-child"); if (r) r.textContent = "🤖 " + botName() + " " + bot.pts; }
+    if (left <= 0) return timeout();
+    var t2 = $("tm"), b2 = $("tb"); if (t2) t2.textContent = "⏱ " + Math.ceil(left) + " с"; if (b2) { b2.style.width = (left / limit * 100) + "%"; b2.className = left < 4 ? "low" : ""; }
+  }
   function end() {
-    done = true; clearInterval(timer); clearTimeout(tmo); d.style.display = "none";
-    if (mode === "two") { var w = sc[0] === sc[1] ? "Нічия! 🤝" : sc[0] > sc[1] ? "Переміг синій! 🏆" : "Переміг червоний! 🏆"; menu(w, "Рахунок " + sc[0] + ":" + sc[1] + ". Реванш?"); }
-    else { var m = DIFF.pick(0.8, 1, 1.3), pts = sc[0] * m, cn = Math.round(correct * 1.2 * m); SFXLIB.seq([523, 659, 784], 0.12); over("Час вийшов!", "Вірних відповідей: " + correct + ".", pts, cn); }
+    if (done) return; done = true; clearInterval(timer); clearTimeout(tmo); d.style.display = "none"; cur = null;
+    var m = DIFF.pick(0.8, 1, 1.3), r = null;
+    if (mode === "two") { var w = sc[0] === sc[1] ? "Нічия! 🤝" : sc[0] > sc[1] ? "Переміг синій! 🏆" : "Переміг червоний! 🏆"; menu(w, "Рахунок " + sc[0] + ":" + sc[1] + ". Реванш?"); return; }
+    if (mode === "solo") { SFXLIB.seq([523, 659, 784], 0.12); r = over("Час вийшов!", "Вірних відповідей: " + correct + ".", sc[0] * m, Math.round(correct * 1.2 * m)); showMiss(correct > 0); }
+    else if (mode === "round") { SFXLIB.seq([523, 659, 784], 0.12); var hd = lives <= 0 ? "Життя закінчились 💔" : correct >= 9 ? "Блискуче! 🌟" : correct >= 6 ? "Гарний раунд! 👍" : "Раунд завершено";
+      r = over(hd, "Вірно: " + correct + " з " + qn + ". Найкраща серія: " + bestStreak + ".", sc[0] * m, Math.round((correct * 1.5 + (correct === TOT ? 5 : 0)) * m)); showMiss(true); }
+    else if (mode === "bot") { var win = sc[0] > bot.pts, tie = sc[0] === bot.pts; SFXLIB.seq(win ? [523, 659, 784, 1047] : [392, 330], 0.12);
+      r = over(win ? "Ти переміг бота! 🏆" : tie ? "Нічия з ботом 🤝" : "Переміг бот 🤖", "Ти " + sc[0] + " : " + bot.pts + " " + bot.name + ".", sc[0] + (win ? 20 : 0), Math.round((correct * 1.2 + (win ? 6 : 0)) * m)); showMiss(true); }
+    else if (mode === "daily") { var ok = correct > 0; dailySet(ok); SFXLIB.seq(ok ? [523, 659, 784] : [330, 262], 0.12);
+      r = over(ok ? "Питання дня: вірно! 🎉" : "Питання дня: не цього разу", ok ? "Нагорода за день: 25 🪙." : "Заспокійлива нагорода: 5 🪙.", ok ? 25 : 0, ok ? 25 : 5, true); showMiss(false); }
+    try { META.gain(r, $("ov")); } catch (e) {}
   }
-  onStart = function () { if (!Q.length) { menu("Немає питань", "Не завантажився facts.js"); return; } sc = [0, 0]; qn = 0; correct = 0; streak = 0; done = false; tLeft = 60; order = []; d.style.display = "flex"; d.style.flexDirection = "column"; z2.style.display = mode === "solo" ? "none" : "flex"; mid.parentNode.style.display = "flex"; next();
-    clearInterval(timer); if (mode === "solo") timer = setInterval(function () { if (done) return; tLeft -= 0.25; if (tLeft <= 0) { tLeft = 0; end(); } else if (cur) { var s = mid.querySelector(".sc span:nth-child(2)"); if (s) s.textContent = "⏱ " + Math.ceil(tLeft) + " с · серія " + streak; } }, 250); };
+  onStart = function () {
+    if (!DB.length) { menu("Немає питань", "Не завантажилась база питань"); return; }
+    sc = [0, 0]; qn = 0; correct = 0; streak = 0; bestStreak = 0; done = false; solved = false; tLeft = 60; miss = []; lives = 3; hintUsed = false; bot = null; cur = null;
+    limit = mode === "daily" ? 20 : DIFF.pick(20, 15, 11);
+    TOT = mode === "solo" ? 9999 : mode === "daily" ? 1 : N;
+    if (mode === "daily") queue = [dailyQ()]; else { queue = shuffle(poolFor()); if (TOT < 9999 && queue.length > TOT) queue = queue.slice(0, TOT); TOT = Math.min(TOT, queue.length); }
+    if (mode === "bot") bot = { name: BOTS[Math.floor(Math.random() * BOTS.length)], p: DIFF.pick(0.5, 0.7, 0.85), pts: 0, streak: 0, ok: false, t: 5, done: false, gain: 0 };
+    d.style.display = "flex"; z2.style.display = mode === "two" ? "flex" : "none";
+    lastT = Date.now(); next(); clearInterval(timer); timer = setInterval(tick, 100);
+  };
   menu();
-  __hooks.s = function () { return { sc: sc, qn: qn, done: done, tLeft: tLeft }; }; __hooks.mode = function (m) { mode = m; paintM(); }; __hooks.answer = function (p, ok) { var i = cur.ans.findIndex(function (a) { return a.ok === ok; }); [z1, z2][p].querySelectorAll(".ans")[i].click(); };
-
+  __hooks.s = function () { return { sc: sc, qn: qn, done: done, tLeft: tLeft, lives: lives, mode: mode, bot: bot ? bot.pts : null, hint: hintUsed }; };
+  __hooks.mode = function (m) { mode = m; paintM(); }; __hooks.topic = function (t) { topic = t; tsel.value = t; };
+  __hooks.answer = function (p, ok) { var i = cur.ans.findIndex(function (a) { return a.ok === ok; }); [z1, z2][p].querySelectorAll(".ans")[i].click(); };
+  __hooks.db = DB; __hooks.dailyQ = dailyQ; __hooks.fifty = fifty;
 })();
 </script>
 </body>
