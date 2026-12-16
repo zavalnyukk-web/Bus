@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0f1c">
+<title>Артурович: Порятунок ліцею</title>
+<style>
+  :root { --y:#ffd23f; --ink:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; overflow:hidden; }
+  body { display:flex; flex-direction:column; align-items:center; padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); gap:6px; height:100vh; }
+  @supports (height:100dvh) { body { height:100dvh; } }
+  header { width:100%; max-width:1000px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; flex:none; }
+  header a { color:var(--y); text-decoration:none; white-space:nowrap; }
+  header span { font-size:13px; text-align:center; flex:1; }
+  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #stage { flex:1; min-height:0; width:100%; max-width:1000px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; gap:10px; align-content:start; justify-items:center; }
+  .wrap { grid-column:1 / 3; position:relative; width:100%; }
+  canvas#c { position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:12px; touch-action:none; background:#000; }
+  .big { touch-action:none; font:inherit; font-weight:800; font-size:clamp(18px,5vw,28px); line-height:1.1; border-radius:22px; border:3px solid rgba(255,255,255,.55); color:#fff; cursor:pointer; width:100%; height:100%; max-height:260px; min-height:84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px; }
+  .big small { font-size:.55em; font-weight:700; opacity:.85; }
+  #bj { background:rgba(40,150,80,.6); grid-column:1; grid-row:2; }
+  #bw { background:rgba(220,120,20,.62); grid-column:2; grid-row:2; }
+  .big.on { transform:scale(.96); filter:brightness(1.35); }
+  @media (orientation:landscape) {
+    #stage { display:flex; align-items:stretch; justify-content:center; gap:10px; }
+    .wrap { flex:none; align-self:center; width:auto; }
+    .big { max-height:none; height:100%; min-height:0; flex:1; font-size:clamp(12px,2.3vw,20px); padding:4px; overflow:hidden; }
+    #bj, #bw { flex:1 1 0; min-width:0; }
+    #bj { order:0; } .wrap { order:1; } #bw { order:2; }
+  }
+  .ov { position:fixed; inset:0; z-index:50; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; padding:14px; background:linear-gradient(rgba(8,9,20,.9),rgba(8,9,20,.95)); overflow:auto; }
+  .ov[hidden] { display:none; }
+  .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:13.5px; line-height:1.4; max-width:360px; }
+  .go { font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 30px; font-size:17px; background:var(--y); color:#2a2200; min-height:46px; }
+  #lv { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:420px; }
+  #lv button { font:inherit; font-size:12.5px; font-weight:700; padding:8px 11px; border-radius:999px; border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; min-height:36px; }
+  #lv button[aria-pressed=true] { background:var(--y); color:#2a2200; border-color:transparent; }
+  #lv button:disabled { opacity:.45; cursor:default; }
+  #qz { position:fixed; inset:0; z-index:45; display:grid; place-content:center; justify-items:center; gap:10px; padding:16px; background:rgba(5,6,13,.82); text-align:center; }
+  #qz[hidden] { display:none; }
+  #qz h2 { margin:0; font-size:15px; color:var(--y); } #qz p { margin:0; font-size:18px; font-weight:700; max-width:420px; line-height:1.3; }
+  #qa { display:grid; gap:8px; width:min(92vw,420px); }
+  #qa button { font:inherit; font-size:17px; font-weight:700; padding:12px; border-radius:14px; border:2px solid rgba(255,255,255,.5); background:rgba(40,70,120,.6); color:#fff; cursor:pointer; min-height:50px; }
+  @media (orientation:landscape) and (max-height:480px) { .ov { gap:5px; padding:8px; } .ov h1 { font-size:18px; } .ov p { font-size:12px; max-width:560px; } #hero { display:none; } .go { padding:8px 26px; } #qz p { font-size:15px; } #qa { grid-template-columns:repeat(3,1fr); width:min(94vw,640px); } #qa button { font-size:14px; padding:8px; } }
+</style>
+</head>
+<body>
+<header><a href="./">← На сайт</a><span id="ttl">🏃 Артурович: Порятунок ліцею</span><button class="snd" id="fs" type="button" aria-label="На весь екран">⛶</button><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<div id="stage">
+  <div class="wrap" id="wrap"><canvas id="c" width="1280" height="720" aria-label="Артурович: Порятунок ліцею"></canvas></div>
+  <button class="big" id="bj" type="button" aria-label="Стрибок">⬆ СТРИБОК<small>двічі — подвійний</small></button>
+  <button class="big" id="bw" type="button" aria-label="Свисток">📣 СВИСТОК<small>відбиває смайлики</small></button>
+</div>
+<div id="qz" hidden><h2>🧠 Бонус «Знання»</h2><p id="qt"></p><div id="qa"></div></div>
+<div class="ov" id="ov">
+  <canvas id="hero" width="300" height="150" style="width:150px;height:75px"></canvas>
+  <h1 id="ovh">Артурович: Порятунок ліцею</h1>
+  <p id="ovp">Дух Лінощів викрав Ключ від спортзали! Без нього не буде фізкультури. Артуровичу, рятуй ліцей: двір, спортзала й шкільний автобус, а в кінці — бій із Духом!</p>
+  <p style="font-size:12px;opacity:.85">Стрибок — тап / пробіл / ⬆ (у повітрі ще раз — подвійний). Свисток — кнопка / X: відбиває смайлики боса й змушує учнів сховати телефони. Бонуси: 🍎 здоров’я, скакалка — швидкість, гантеля — сила, м’яч — очки, книга — питання → щит.</p>
+  <div id="lv"></div>
+  <div id="dm"></div>
+  <button class="go" id="go" type="button">Грати</button>
+</div>
+<script src="qol.js"></script>
+<script src="sfx.js"></script>
+<script src="diff.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="meta.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var cv = $("c"), g = cv.getContext("2d"), W = 640, H = 360, GY = 292, PX = 110;
+  g.scale(2, 2);
+  SFXLIB.bind($("snd"));
+  var KEY = "arturovych", P = "bus.arturovych.";
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function ld(k, d) { try { var v = JSON.parse(localStorage.getItem(P + k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function sv(k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) {} }
+  function bestGet() { try { return +localStorage.getItem(P + "best") || 0; } catch (e) { return 0; } }
+  function bestSet(v) { try { localStorage.setItem(P + "best", String(Math.round(v))); } catch (e) {} }
+  DIFF.mount($("dm"));
+  var __hooks = {}; window.__g = __hooks;
+
+  /* ---------- макет: на весь екран у portrait і landscape ---------- */
+  function lay() {
+    var vw = window.innerWidth, vh = window.innerHeight, hd = document.querySelector("header").offsetHeight + 20, w;
+    if (vw < vh) w = Math.min(vw - 20, 760, (vh - hd - 112) * 16 / 9);
+    else w = Math.min((vh - hd - 4) * 16 / 9, vw - 2 * 92 - 40, 900);
+    w = Math.max(240, Math.floor(w)); var wr = $("wrap"); wr.style.width = w + "px"; wr.style.height = Math.round(w * 9 / 16) + "px";
+  }
+  window.addEventListener("resize", lay); window.addEventListener("orientationchange", function () { setTimeout(lay, 150); }); lay();
+  $("fs").addEventListener("click", function () { try { var d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen(); else if (e.requestFullscreen) e.requestFullscreen(); } catch (x) {} setTimeout(lay, 250); });
+
+  /* ---------- дані рівнів ---------- */
+  var LV = [
+    { n: "Подвір’я ліцею", len: 14000, s0: 290, s1: 335, ty: [["pud", 24], ["bush", 24], ["bag", 22], ["stu", 30]], intro: "Дух Лінощів викрав Ключ від спортзали! Злодії тікають подвір’ям.", end: "Слід веде до спортзали! За ним!" },
+    { n: "Спортзала", len: 16000, s0: 320, s1: 375, ty: [["bench", 26], ["hoop", 24], ["ball", 24], ["bag", 10], ["stu", 16]], intro: "У спортзалі повно перешкод. Ключ десь поруч!", end: "Дух утік із Ключем на шкільному автобусі! Наздожени!" },
+    { n: "Шкільний автобус", len: 18000, s0: 360, s1: 520, ty: [["cone", 24], ["bag", 20], ["pud", 18], ["stu", 20], ["bush", 18]], intro: "Наздожени автобус! Швидкість зростає з кожним метром.", end: "" }
+  ];
+  var OT = {
+    pud: { w: 62, h: 8, k: "slow" }, bush: { w: 44, h: 36, k: "hit" }, bag: { w: 30, h: 28, k: "hit" }, stu: { w: 28, h: 58, k: "slow" },
+    bench: { w: 80, h: 28, k: "hit" }, hoop: { w: 48, h: 0, k: "hit" }, ball: { w: 28, h: 28, k: "hit", vx: -90 }, cone: { w: 24, h: 32, k: "hit" }
+  };
+  var QS = [
+    ["Скільки гравців однієї команди на майданчику у волейболі?", "6", "5", "7"], ["Скільки хвилин триває тайм у футболі?", "45", "30", "60"],
+    ["Скільки кілець в олімпійській символіці?", "5", "4", "6"], ["Столиця України?", "Київ", "Львів", "Одеса"], ["Скільки буде 7 × 8?", "56", "54", "48"],
+    ["Висота баскетбольного кільця?", "3,05 м", "2,5 м", "4 м"], ["Скільки гравців футбольної команди на полі?", "11", "9", "12"],
+    ["Яка планета найближча до Сонця?", "Меркурій", "Венера", "Марс"], ["Скільки сторін у шестикутника?", "6", "5", "8"], ["Яка річка протікає через Київ?", "Дніпро", "Дністер", "Дунай"],
+    ["Який вітамін багато в апельсинах?", "C", "D", "K"], ["Як називається біг на 42 км?", "Марафон", "Спринт", "Естафета"], ["Хто автор «Кобзаря»?", "Шевченко", "Франко", "Леся Українка"],
+    ["Скільки градусів у прямому куті?", "90", "180", "45"], ["Що вимірює секундомір?", "Час", "Вагу", "Відстань"], ["Скільки очок коштує кидок із-за дуги в баскетболі?", "3", "2", "4"]
+  ];
+
+  /* ---------- стан ---------- */
+  var mode = "menu", L = 0, sel = 0, run = null, started = false, cont = false, god = false;
+  var t = 0, scroll = 0, prog = 0, spd = 0, gapLeft = 0, lastKnow = 0;
+  var y = GY, vy = 0, onG = true, jumps = 0, jbuf = 0, hp = 5, inv = 0, shield = false, power = 0, boost = 0, slowT = 0, slowK = 1, whisT = 0, whisCd = 0, shake = 0;
+  var score = 0, coinN = 0, obs = [], pk = [], shots = [], parts = [], boss = null, key = null, bannerT = 0, bnT = "", bnS = "", finished = false, quizQ = null, usedQ = [], dustT = 0;
+  var unl = 1, cleared = [0, 0, 0];
+  function loadProg() { unl = cl(+ld("unlocked", 1) || 1, 1, 3); var c = ld("cleared", [0, 0, 0]); cleared = [!!c[0], !!c[1], !!c[2]]; }
+  function saveProg() { sv("unlocked", unl); sv("cleared", cleared); }
+  loadProg(); sel = cl(unl - 1, 0, 2);
+  function dmul() { return DIFF.pick(0.9, 1, 1.1); }
+
+  /* ---------- звуки ---------- */
+  var S = SFXLIB;
+  function sJump(d) { S.tone(d ? 620 : 420, 0.13, "square", 0.1, 0, d ? 980 : 760); }
+  function sGet(n) { S.tone(660 + n * 40, 0.07, "square", 0.12); S.tone(990 + n * 40, 0.09, "square", 0.1, 0.06); }
+  function sHit() { S.noise(0.25, 0.3); S.tone(240, 0.3, "sawtooth", 0.2, 0, 70); }
+  function sWhistle() { S.tone(2300, 0.09, "sine", 0.2, 0, 2700); S.tone(2800, 0.09, "sine", 0.2, 0.09, 2400); S.tone(2400, 0.14, "sine", 0.18, 0.18, 2900); }
+  function sPower() { S.seq([523, 659, 784, 1046], 0.06, "triangle", 0.18); }
+  function sSlow() { S.noise(0.2, 0.14, 500); S.tone(200, 0.2, "triangle", 0.12, 0, 120); }
+
+  /* ---------- старт / рівні ---------- */
+  function hpStart() { return DIFF.pick(5, 4, 3); }
+  function begin(lv) {
+    S.ac(); META.clear($("ov")); $("ov").hidden = true; sel = cl(lv, 0, 2); run = META.begin(KEY);
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
+    score = 0; coinN = 0; hp = hpStart(); shield = false; if (run && run.life) hp = Math.min(5, hp + 1); finished = false; cont = false; usedQ = [];
+    startLevel(sel);
+  }
+  function startLevel(n) {
+    L = n; prog = 0; scroll = 0; obs = []; pk = []; shots = []; parts = []; boss = null; key = null; t = 0; lastKnow = 0;
+    y = GY; vy = 0; onG = true; jumps = 0; jbuf = 0; inv = 0.8; power = 0; boost = 0; slowT = 0; whisT = 0; whisCd = 0; shake = 0; gapLeft = 260; spd = LV[n].s0;
+    bannerT = 3.4; bnT = "Рівень " + (n + 1) + ": " + LV[n].n; bnS = LV[n].intro; mode = "play"; quizQ = null; $("qz").hidden = true;
+  }
+  $("go").addEventListener("click", function () {
+    if (cont) { META.clear($("ov")); $("ov").hidden = true; cont = false; hp = Math.min(5, hp + 2); startLevel(L + 1); S.ac(); }
+    else begin(sel);
+  });
+  function paintLv() {
+    var b = $("lv"); b.innerHTML = "";
+    LV.forEach(function (l, i) {
+      var e = document.createElement("button"); e.type = "button"; var lock = i >= unl;
+      e.disabled = lock; e.setAttribute("aria-pressed", i === sel ? "true" : "false");
+      e.textContent = (lock ? "🔒 " : cleared[i] ? "✅ " : "") + (i + 1) + ". " + l.n;
+      e.onclick = function () { sel = i; paintLv(); }; b.appendChild(e);
+    });
+  }
+  function menu(h, txt, goTxt, showLv) {
+    $("ovh").textContent = h; $("ovp").textContent = txt; $("go").textContent = goTxt; $("lv").style.display = showLv ? "" : "none";
+    if (showLv) paintLv(); drawHero(); $("ov").hidden = false; $("ov").scrollTop = 0;
+  }
+  function finish(win) {
+    if (finished) return; finished = true; mode = win ? "win" : "over";
+    var pts = Math.max(0, Math.round(score)), old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coinN }); } catch (e) {}
+    var tx = win ? "Ключ повернуто! Фізкультура врятована, Дух Лінощів утік!" : "Дух Лінощів перемагає… Але Артурович не здається!";
+    menu(win ? "🏆 Перемога!" : "Ще раз!", tx + " Рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old), win ? "Грати знову" : "Ще раз", true);
+    try { META.gain(r, $("ov")); } catch (e) {}
+  }
+  function levelDone() {
+    mode = "between"; score += 200 * (L + 1); coinN += 15; cleared[L] = true; unl = Math.max(unl, Math.min(3, L + 2)); saveProg(); cont = true;
+    S.seq([523, 659, 784, 1046, 1318], 0.08, "triangle", 0.2);
+    menu("✅ Рівень " + (L + 1) + " пройдено!", LV[L].end + " Очки: " + Math.round(score), "Далі: " + LV[L + 1].n, false);
+  }
+
+  /* ---------- керування ---------- */
+  function jump() { if (mode === "play") jbuf = 0.14; }
+  function whistle() {
+    if (mode !== "play" || whisCd > 0) return; whisT = 0.35; whisCd = 0.5; sWhistle();
+    obs.forEach(function (o) { if (o.t === "stu" && !o.dead && o.x > PX && o.x < PX + 190) { o.dead = 1; score += 25; burst(o.x + 14, GY - 40, "#fff", 8); } });
+  }
+  cv.addEventListener("pointerdown", function (e) { e.preventDefault(); jump(); });
+  function hold(btn, fn) { btn.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); btn.classList.add("on"); fn(); }); var off = function () { btn.classList.remove("on"); }; btn.addEventListener("pointerup", off); btn.addEventListener("pointerleave", off); btn.addEventListener("pointercancel", off); }
+  hold($("bj"), jump); hold($("bw"), whistle);
+  addEventListener("keydown", function (e) {
+    if (e.repeat) return; var k = e.code;
+    if (k === "Space" || k === "ArrowUp" || k === "KeyW") { e.preventDefault(); jump(); }
+    else if (k === "KeyX" || k === "KeyZ" || k === "ShiftLeft" || k === "ShiftRight" || k === "ArrowDown" || k === "KeyS") { e.preventDefault(); whistle(); }
+  });
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  /* ---------- питання ---------- */
+  function openQuiz() {
+    var pool = []; QS.forEach(function (q, i) { if (usedQ.indexOf(i) < 0) pool.push(i); }); if (!pool.length) { usedQ = []; QS.forEach(function (q, i) { pool.push(i); }); }
+    var qi = pool[Math.floor(Math.random() * pool.length)]; usedQ.push(qi); var q = QS[qi], ans = [q[1], q[2], q[3]];
+    for (var i = 2; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), tmp = ans[i]; ans[i] = ans[j]; ans[j] = tmp; }
+    quizQ = { q: q[0], a: ans, ok: ans.indexOf(q[1]), right: q[1] }; mode = "quiz";
+    $("qt").textContent = q[0]; var b = $("qa"); b.innerHTML = "";
+    ans.forEach(function (a, i) { var e = document.createElement("button"); e.type = "button"; e.textContent = a; e.onclick = function () { answer(i); }; b.appendChild(e); });
+    $("qz").hidden = false; S.tone(880, 0.1, "triangle", 0.15); S.tone(1175, 0.12, "triangle", 0.15, 0.09);
+  }
+  function answer(i) {
+    if (mode !== "quiz" || !quizQ) return; var ok = i === quizQ.ok; $("qz").hidden = true; mode = "play"; inv = Math.max(inv, 0.7);
+    if (ok) { shield = true; score += 100; banner("Правильно! 🛡 Щит активовано", ""); sPower(); }
+    else { banner("Ні. Правильно: " + quizQ.right, "Спробуй наступну книгу!"); S.tone(220, 0.25, "sawtooth", 0.12, 0, 150); }
+    quizQ = null;
+  }
+  function banner(a, b) { bnT = a; bnS = b || ""; bannerT = 1.9; }
+
+  /* ---------- ефекти ---------- */
+  function burst(x, yy, c, n) { for (var i = 0; i < (n || 10); i++) parts.push({ x: x, y: yy, vx: rnd(-130, 130), vy: rnd(-170, 30), l: rnd(0.35, 0.7), c: c, r: rnd(1.5, 3.5) }); }
+  function dust() { parts.push({ x: PX - 8, y: GY - 2, vx: rnd(-70, -20), vy: rnd(-30, -5), l: 0.35, c: "rgba(220,220,220,.7)", r: rnd(2, 4) }); }
+
+  /* ---------- генерація ---------- */
+  function pickType() { var tot = 0, ty = LV[L].ty; ty.forEach(function (a) { tot += a[1]; }); var r = Math.random() * tot; for (var i = 0; i < ty.length; i++) { r -= ty[i][1]; if (r <= 0) return ty[i][0]; } return ty[0][0]; }
+  function pkType() {
+    var r = Math.random() * 100, ap = hp < 5 ? 14 : 4;
+    if (r < 55) return "ball"; if (r < 55 + ap) return "apple";
+    var q = Math.random() * 100; if (q < 30) return "rope"; if (q < 60) return "dumb"; if (q < 90 && t - lastKnow > 8) return "know"; return "ball";
+  }
+  function addPk(k, x, yy) { if (k === "know") lastKnow = t; pk.push({ k: k, x: x, y: yy, r: k === "ball" ? 11 : 13 }); }
+  function spawn() {
+    var x = W + 40, tp = pickType(), d = OT[tp], o = { t: tp, x: x, w: d.w, h: d.h, y: tp === "hoop" ? 0 : GY - d.h, vx: d.vx || 0, k: d.k };
+    if (tp === "hoop") o.h = GY - 74; obs.push(o);
+    var f = Math.random();
+    if (f < 0.65) {
+      var k = pkType();
+      if (tp === "hoop") addPk(k, x + d.w / 2, GY - 26); else addPk(k, x + d.w / 2, GY - d.h - 62);
+      if (k === "ball" && tp !== "hoop") { addPk("ball", x + d.w / 2 - 30, GY - d.h - 44); addPk("ball", x + d.w / 2 + 30, GY - d.h - 44); }
+    } else if (f < 0.8) { var kk = pkType(); for (var i = 0; i < 3; i++) addPk(kk === "ball" ? "ball" : (i === 1 ? kk : "ball"), x + d.w + 90 + i * 34, GY - 28); }
+    var sp = spd > 0 ? spd : LV[L].s0;
+    gapLeft = d.w + sp * 0.95 + Math.random() * sp * (tp === "ball" ? 0.75 : 0.6) + (tp === "hoop" ? 60 : 0);
+  }
+
+  /* ---------- бос ---------- */
+  function startBoss() { boss = { x: 800, y: 110, hp: 3, st: "enter", fire: 1.6, inv: 0, mouth: 0, tt: 0 }; shots = []; bnT = "БОС: Дух Лінощів"; bnS = "Відбивай смайлики свистком — 3 влучання!"; bannerT = 3; S.seq([196, 185, 175, 165], 0.18, "sawtooth", 0.14); }
+  function fireShot() {
+    var kinds = [GY - 16, GY - 42, GY - 88], yy = kinds[Math.floor(Math.random() * 3)], v = DIFF.pick(215, 250, 290) + rnd(0, 25);
+    shots.push({ x: boss.x - 38, y: yy, vx: -v, vy: 0, ref: 0, r: 12, e: Math.floor(Math.random() * 3) }); boss.mouth = 0.3; S.tone(300, 0.12, "square", 0.1, 0, 520);
+  }
+  function hurtPlayer() {
+    if (inv > 0 || god) return false; if (shield) { shield = false; inv = 0.8; S.tone(300, 0.2, "sine", 0.2, 0, 800); burst(PX, y - 30, "#7fe8ff", 14); return false; }
+    hp--; inv = 1.5; shake = 0.3; sHit(); burst(PX, y - 28, "#ff5a4d", 12); if (hp <= 0) finish(false); return true;
+  }
+
+  /* ---------- оновлення ---------- */
+  function update(dt) {
+    if (mode !== "play") { updParts(dt); return; }
+    t += dt; var Ld = LV[L], bp = !!boss, bossDone = boss && boss.st === "dead";
+    inv -= dt; power -= dt; boost -= dt; slowT -= dt; whisT -= dt; whisCd -= dt; jbuf -= dt; shake -= dt; bannerT -= dt;
+    var base = Ld.s0 + (Ld.s1 - Ld.s0) * Math.min(1, prog / Ld.len); base *= dmul();
+    var mult = 1; if (slowT > 0 && boost <= 0) mult *= slowK; if (boost > 0) mult *= 1.25; if (bp) mult = bossDone ? 1 : 1;
+    spd = base * mult; var adv = spd * dt; scroll += adv;
+    if (!bp) prog += adv;
+    score += adv * 0.1 * (boost > 0 ? 2 : 1) * (bp ? 0.3 : 1);
+    // фізика
+    if (jbuf > 0) {
+      if (onG) { vy = -620; onG = false; jumps = 1; jbuf = 0; sJump(0); burst(PX, GY, "rgba(220,220,220,.8)", 4); }
+      else if (jumps < 2) { vy = -540; jumps = 2; jbuf = 0; sJump(1); burst(PX, y, "#fff", 6); }
+    }
+    vy += 1900 * dt; y += vy * dt; if (y >= GY) { y = GY; vy = 0; if (!onG) { onG = true; jumps = 0; for (var i = 0; i < 3; i++) dust(); } } else onG = false;
+    if (onG) { dustT -= dt; if (dustT < 0) { dustT = 0.09; dust(); } }
+    // спавн
+    if (!bp && prog < Ld.len - 800) { gapLeft -= adv; if (gapLeft <= 0) spawn(); }
+    // рівень завершено / бос
+    if (!bp && prog >= Ld.len) { if (L < 2) { levelDone(); return; } startBoss(); }
+    // перешкоди
+    var ax1 = PX - 10, ax2 = PX + 10, ay1 = y - 56, ay2 = y;
+    for (var i = obs.length - 1; i >= 0; i--) {
+      var o = obs[i]; o.x += o.vx * dt - adv; if (o.x + o.w < -60) { obs.splice(i, 1); continue; }
+      if (o.dead || o.used) continue;
+      if (ax2 > o.x + 3 && ax1 < o.x + o.w - 3 && ay2 > o.y + 1 && ay1 < o.y + o.h - 1) {
+        if (power > 0) { o.dead = 1; score += 20; burst(o.x + o.w / 2, o.y + o.h / 2, "#ffd23f", 12); S.noise(0.15, 0.2, 1500); S.tone(180, 0.15, "square", 0.15, 0, 90); }
+        else if (o.k === "slow") { o.used = 1; if (boost <= 0) { slowT = 1.3; slowK = o.t === "stu" ? 0.5 : 0.6; sSlow(); } burst(o.x + o.w / 2, GY - 6, o.t === "pud" ? "#6fc3ff" : "#ccc", 8); }
+        else { o.used = 1; hurtPlayer(); if (mode !== "play") return; }
+      }
+    }
+    // бонуси
+    for (i = pk.length - 1; i >= 0; i--) {
+      var b = pk[i]; b.x -= adv; if (b.x < -40) { pk.splice(i, 1); continue; }
+      if (Math.abs(b.x - PX) < b.r + 12 && b.y > y - 58 - b.r && b.y < y + b.r) {
+        pk.splice(i, 1);
+        if (b.k === "ball") { score += 50; coinN++; sGet(Math.min(8, coinN % 9)); burst(b.x, b.y, "#ff9a3c", 5); }
+        else if (b.k === "apple") { hp = Math.min(5, hp + 1); score += 30; S.seq([523, 784], 0.07, "triangle", 0.18); burst(b.x, b.y, "#ff4d4d", 8); banner("+1 здоров’я 🍎", ""); }
+        else if (b.k === "rope") { boost = 5; score += 30; sPower(); burst(b.x, b.y, "#6fe3ff", 8); banner("Скакалка: швидкість і ×2 очки!", ""); }
+        else if (b.k === "dumb") { power = 6; score += 40; sPower(); burst(b.x, b.y, "#cfcfcf", 8); banner("Гантеля: ламаєш перешкоди!", ""); }
+        else if (b.k === "know") { openQuiz(); return; }
+      }
+    }
+    // бос
+    if (boss) updBoss(dt, adv);
+    updParts(dt);
+  }
+  function updBoss(dt, adv) {
+    var B = boss; B.tt += dt; B.inv -= dt; B.mouth -= dt;
+    if (B.st === "enter") { B.x -= 190 * dt; if (B.x <= 500) { B.x = 500; B.st = "fight"; } B.y = 110 + Math.sin(B.tt * 1.6) * 24; }
+    else if (B.st === "fight") {
+      B.y = 108 + Math.sin(B.tt * 1.7) * 30; B.x = 500 + Math.sin(B.tt * 0.9) * 14; B.fire -= dt;
+      if (B.fire <= 0) { fireShot(); B.fire = DIFF.pick(2.1, 1.7, 1.35) + rnd(0, 0.5); }
+    }
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var s = shots[i]; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.x < -30 || s.x > W + 60 || s.y < -30) { shots.splice(i, 1); continue; }
+      if (!s.ref) {
+        if (whisT > 0 && s.x > PX && s.x < PX + 190 && Math.abs(s.y - (y - 30)) < 95) {
+          var dx = B.x - s.x, dy = B.y - s.y, dl = Math.hypot(dx, dy) || 1; s.ref = 1; s.vx = dx / dl * 460; s.vy = dy / dl * 460; S.tone(1500, 0.1, "square", 0.14, 0, 2400); burst(s.x, s.y, "#fff", 6); continue;
+        }
+        if (s.x < PX + 14 && s.x > PX - 14 && s.y > y - 62 && s.y < y + s.r) { shots.splice(i, 1); hurtPlayer(); if (mode !== "play") return; }
+      } else if (B.st === "fight" && Math.hypot(s.x - B.x, s.y - B.y) < 46 + s.r && B.inv <= 0) {
+        shots.splice(i, 1); B.hp--; B.inv = 0.9; shake = 0.25; score += 300; burst(B.x, B.y, "#ffd23f", 18); S.noise(0.3, 0.3); S.seq([784, 988, 1175], 0.05, "square", 0.15);
+        if (B.hp <= 0) { B.st = "dead"; B.tt = 0; shots = []; key = { x: B.x, y: B.y, vy: 0 }; burst(B.x, B.y, "#b36bff", 30); S.seq([392, 330, 262, 196], 0.14, "sawtooth", 0.16); banner("Дух Лінощів переможений!", "Лови Ключ!"); }
+        else banner("Влучання! Лишилось " + B.hp, "");
+      }
+    }
+    if (B.st === "dead") {
+      B.tt += 0; key.vy += 900 * dt; key.y = Math.min(GY - 16, key.y + key.vy * dt); if (key.y >= GY - 16) key.vy = 0; key.x -= (key.y >= GY - 16 ? adv : 40 * dt);
+      if (Math.random() < 0.3) burst(B.x + rnd(-30, 30), B.y + rnd(-30, 30), "#b36bff", 2);
+      B.y -= 20 * dt;
+      if (key.x <= PX + 14) { score += 500; coinN += 50; sPower(); S.seq([523, 659, 784, 1046, 1318, 1568], 0.09, "triangle", 0.2); finish(true); if (!cleared[2]) { cleared[2] = true; saveProg(); } }
+    }
+  }
+  function updParts(dt) { for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; } }
+
+  /* ---------- малювання ---------- */
+  function rr(c, x, yy, w, h, r) { c.beginPath(); c.moveTo(x + r, yy); c.arcTo(x + w, yy, x + w, yy + h, r); c.arcTo(x + w, yy + h, x, yy + h, r); c.arcTo(x, yy + h, x, yy, r); c.arcTo(x, yy, x + w, yy, r); c.closePath(); }
+  function lin(c, y0, y1, a, b) { var gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; }
+  function rep(period, off, fn, lo, hi) { var x0 = -((off % period) + period) % period; for (var x = x0 - period; x < W + period; x += period) fn(x); }
+  function bg(c) {
+    if (L === 0) {
+      c.fillStyle = lin(c, 0, GY, "#6fc2ff", "#dff4ff"); c.fillRect(0, 0, W, GY);
+      c.fillStyle = "#fff6c0"; c.beginPath(); c.arc(540, 60, 24, 0, 7); c.fill();
+      c.fillStyle = "rgba(255,255,255,.85)"; rep(300, scroll * 0.08, function (x) { c.beginPath(); c.arc(x + 60, 70, 18, 0, 7); c.arc(x + 82, 62, 22, 0, 7); c.arc(x + 106, 72, 16, 0, 7); c.fill(); });
+      rep(1500, scroll * 0.15, function (x) { var bx = x + 200; c.fillStyle = "#c9824a"; c.fillRect(bx, GY - 150, 340, 150); c.fillStyle = "#8a3b2a"; c.fillRect(bx - 10, GY - 164, 360, 16); c.fillStyle = "#bfe9ff"; for (var r = 0; r < 2; r++) for (var q = 0; q < 6; q++) { c.fillRect(bx + 16 + q * 52, GY - 132 + r * 50, 32, 30); } c.fillStyle = "#5a3a22"; c.fillRect(bx + 150, GY - 56, 40, 56); c.fillStyle = "#ffd23f"; c.font = "bold 12px system-ui"; c.textAlign = "center"; c.fillText("КУНІВСЬКИЙ ЛІЦЕЙ", bx + 170, GY - 142); c.fillStyle = "#aaa"; c.fillRect(bx + 360, GY - 170, 3, 170); c.fillStyle = "#1e6fe0"; c.fillRect(bx + 363, GY - 170, 22, 7); c.fillStyle = "#ffd23f"; c.fillRect(bx + 363, GY - 163, 22, 7); });
+      rep(210, scroll * 0.45, function (x) { c.fillStyle = "#6b4a2a"; c.fillRect(x + 20, GY - 50, 8, 50); c.fillStyle = "#2f8a3a"; c.beginPath(); c.arc(x + 24, GY - 58, 24, 0, 7); c.fill(); c.fillStyle = "#3aa04a"; c.beginPath(); c.arc(x + 14, GY - 50, 14, 0, 7); c.fill(); });
+      c.fillStyle = "#8b8f98"; c.fillRect(0, GY - 2, W, 4);
+      c.fillStyle = lin(c, GY, H, "#7b808a", "#575b64"); c.fillRect(0, GY + 2, W, H - GY);
+      c.fillStyle = "#4e9c3e"; c.fillRect(0, GY + 2, W, 5);
+      c.fillStyle = "rgba(255,255,255,.35)"; rep(90, scroll, function (x) { c.fillRect(x, GY + 36, 46, 4); });
+    } else if (L === 1) {
+      c.fillStyle = "#efe0b8"; c.fillRect(0, 0, W, GY); c.fillStyle = "#c89a5a"; c.fillRect(0, GY - 60, W, 60);
+      c.fillStyle = "#a9c9e8"; rep(230, scroll * 0.3, function (x) { c.fillRect(x + 30, 28, 70, 46); c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(x + 30, 28, 70, 46); c.beginPath(); c.moveTo(x + 65, 28); c.lineTo(x + 65, 74); c.stroke(); });
+      c.fillStyle = "#5b3a1e"; rep(320, scroll * 0.5, function (x) { c.fillRect(x + 10, GY - 160, 6, 160); c.fillRect(x + 70, GY - 160, 6, 160); for (var r = 0; r < 12; r++) c.fillRect(x + 10, GY - 150 + r * 12, 66, 3); });
+      rep(700, scroll * 0.35, function (x) { c.fillStyle = "#1e6fe0"; c.fillRect(x + 250, 96, 120, 40); c.fillStyle = "#ffd23f"; c.font = "bold 14px system-ui"; c.textAlign = "center"; c.fillText("КУНИЦІ", x + 310, 122); c.fillStyle = "#333"; c.fillRect(x + 250, 70, 3, 26); c.fillRect(x + 367, 70, 3, 26); });
+      c.fillStyle = lin(c, GY, H, "#d9a15c", "#a8702f"); c.fillRect(0, GY, W, H - GY);
+      c.strokeStyle = "rgba(90,50,10,.35)"; c.lineWidth = 1; rep(60, scroll, function (x) { c.beginPath(); c.moveTo(x, GY); c.lineTo(x - 20, H); c.stroke(); });
+      c.fillStyle = "rgba(255,255,255,.7)"; c.fillRect(0, GY + 30, W, 3);
+    } else {
+      c.fillStyle = lin(c, 0, GY, "#ff9a5c", "#ffe7b0"); c.fillRect(0, 0, W, GY);
+      c.fillStyle = "#fff1b0"; c.beginPath(); c.arc(460, 130, 38, 0, 7); c.fill();
+      c.fillStyle = "#7a9a5a"; c.beginPath(); c.moveTo(0, GY); for (var x = 0; x <= W; x += 16) c.lineTo(x, GY - 70 - Math.sin((x + scroll * 0.1) * 0.012) * 26 - Math.sin((x + scroll * 0.1) * 0.03) * 8); c.lineTo(W, GY); c.fill();
+      rep(150, scroll * 0.5, function (x) { c.fillStyle = "#5a3a22"; c.fillRect(x + 20, GY - 44, 7, 44); c.fillStyle = "#2f7a3a"; c.beginPath(); c.moveTo(x + 4, GY - 40); c.lineTo(x + 23, GY - 94); c.lineTo(x + 42, GY - 40); c.fill(); });
+      c.fillStyle = "#e5e5e5"; c.fillRect(0, GY - 2, W, 4);
+      c.fillStyle = lin(c, GY, H, "#41444e", "#2b2d35"); c.fillRect(0, GY + 2, W, H - GY);
+      c.fillStyle = "#ffd23f"; rep(80, scroll, function (x) { c.fillRect(x, GY + 36, 44, 4); });
+      c.fillStyle = "#ddd"; c.fillRect(0, H - 14, W, 3);
+    }
+  }
+  function drawBus(c, bx) {
+    c.save(); c.translate(bx, GY + 4);
+    c.fillStyle = "#f7b500"; rr(c, 0, -92, 230, 82, 10); c.fill(); c.fillStyle = "#d89a00"; c.fillRect(0, -30, 230, 8);
+    c.fillStyle = "#bfe9ff"; for (var i = 0; i < 5; i++) c.fillRect(14 + i * 40, -82, 30, 28); c.fillStyle = "#7a5a00"; c.font = "bold 11px system-ui"; c.textAlign = "left"; c.fillText("ШКІЛЬНИЙ", 20, -44);
+    c.fillStyle = "#222"; [44, 170].forEach(function (wx) { c.beginPath(); c.arc(wx, -8, 15, 0, 7); c.fill(); c.fillStyle = "#999"; c.beginPath(); c.arc(wx, -8, 6, 0, 7); c.fill(); c.fillStyle = "#222"; });
+    c.fillStyle = "#e63946"; c.fillRect(224, -50, 6, 8); c.restore();
+  }
+  function heart(c, x, yy, s, full) { c.save(); c.translate(x, yy); c.scale(s, s); c.beginPath(); c.moveTo(0, 4); c.bezierCurveTo(-9, -3, -5, -10, 0, -5); c.bezierCurveTo(5, -10, 9, -3, 0, 4); c.closePath(); if (full) { c.fillStyle = "#ff3b4e"; c.fill(); } c.strokeStyle = "#fff"; c.lineWidth = 1.2; c.stroke(); c.restore(); }
+  function arthur(c, x, yy, tm, o) {
+    o = o || {}; var ph = o.air ? 0 : tm * 14, s = Math.sin(ph), k = Math.cos(ph);
+    c.save(); c.translate(x, yy); if (o.blink) c.globalAlpha = 0.4;
+    c.lineCap = "round"; c.strokeStyle = "#1f2f8a"; c.lineWidth = 8;
+    var la = o.air ? -9 : s * 14, lb = o.air ? 8 : -s * 14;
+    c.beginPath(); c.moveTo(-3, -26); c.lineTo(-3 + la, -5 - (o.air ? 7 : Math.max(0, k) * 6)); c.stroke(); c.beginPath(); c.moveTo(3, -26); c.lineTo(3 + lb, -5 - (o.air ? 3 : Math.max(0, -k) * 6)); c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-3 + la + 3, -3 - (o.air ? 7 : Math.max(0, k) * 6), 7, 3.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(3 + lb + 3, -3 - (o.air ? 3 : Math.max(0, -k) * 6), 7, 3.5, 0, 0, 7); c.fill();
+    c.strokeStyle = "#f3c9a0"; c.lineWidth = 5; c.beginPath(); c.moveTo(-5, -42); c.lineTo(-5 - s * 9, -30 + Math.abs(k) * 2); c.stroke();
+    c.fillStyle = "#2266d8"; rr(c, -11, -49, 22, 28, 6); c.fill(); c.fillStyle = "#e63946"; c.fillRect(-11, -37, 22, 4); c.fillStyle = "#fff"; c.fillRect(-11, -44, 4, 14);
+    c.strokeStyle = "#f3c9a0"; c.lineWidth = 5; c.beginPath(); c.moveTo(6, -42); c.lineTo(17, -35); c.stroke();
+    c.fillStyle = "#ff8a2a"; c.beginPath(); c.arc(21, -34, 7, 0, 7); c.fill(); c.strokeStyle = "#8a3a00"; c.lineWidth = 1; c.beginPath(); c.arc(21, -34, 7, 0, 7); c.moveTo(14, -34); c.lineTo(28, -34); c.moveTo(21, -41); c.lineTo(21, -27); c.stroke();
+    c.fillStyle = "#f3c9a0"; c.beginPath(); c.arc(1, -56, 9, 0, 7); c.fill();
+    c.fillStyle = "#e63946"; c.beginPath(); c.arc(1, -58, 9.5, Math.PI, 0); c.fill(); c.fillRect(1, -59, 14, 4);
+    c.fillStyle = "#111"; c.beginPath(); c.arc(5, -56, 1.5, 0, 7); c.fill(); c.strokeStyle = "#111"; c.lineWidth = 1.2; c.beginPath(); c.arc(5, -53, 3, 0.2, 2.2); c.stroke();
+    c.strokeStyle = "#ccc"; c.lineWidth = 1; c.beginPath(); c.moveTo(-1, -47); c.lineTo(8, -45); c.stroke(); c.fillStyle = "#cfd8e0"; c.beginPath(); c.arc(9, -45, 2.6, 0, 7); c.fill();
+    if (o.whis > 0) { c.strokeStyle = "rgba(255,255,255," + Math.min(1, o.whis * 3) + ")"; c.lineWidth = 2; for (var i = 0; i < 3; i++) { c.beginPath(); c.arc(11, -45, 10 + i * 14 + (0.35 - o.whis) * 70, -0.7, 0.7); c.stroke(); } }
+    c.restore();
+  }
+  function drawHero() { try { var hc = $("hero").getContext("2d"); hc.setTransform(2, 0, 0, 2, 0, 0); hc.clearRect(0, 0, 150, 75); arthur(hc, 60, 70, 0.4, {}); hc.scale(1, 1); } catch (e) {} }
+  function face(c, x, yy, r, e, ang) {
+    c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(x, yy, r, 0, 7); c.fill(); c.strokeStyle = "#a06a00"; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = "#222"; c.beginPath(); c.arc(x - r * 0.35, yy - r * 0.2, r * 0.13, 0, 7); c.arc(x + r * 0.35, yy - r * 0.2, r * 0.13, 0, 7); c.fill(); c.strokeStyle = "#222"; c.lineWidth = 1.6; c.beginPath();
+    if (e === 0) { c.arc(x, yy + r * 0.1, r * 0.5, 0.2, Math.PI - 0.2); } else if (e === 1) { c.moveTo(x - r * 0.4, yy + r * 0.45); c.lineTo(x + r * 0.4, yy + r * 0.45); c.moveTo(x - r * 0.6, yy - r * 0.55); c.lineTo(x - r * 0.15, yy - r * 0.4); c.moveTo(x + r * 0.6, yy - r * 0.55); c.lineTo(x + r * 0.15, yy - r * 0.4); } else { c.arc(x, yy + r * 0.45, r * 0.4, Math.PI + 0.3, -0.3); }
+    c.stroke();
+  }
+  function drawObs(c, o) {
+    c.save(); c.translate(o.x, 0); var w = o.w, h = o.h, tp = o.t;
+    if (o.dead) { c.globalAlpha = 0.25; }
+    if (tp === "pud") { c.fillStyle = "#4aa8ff"; c.beginPath(); c.ellipse(w / 2, GY + 1, w / 2, 7, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.ellipse(w / 2 - 8, GY - 1, 10, 2.5, 0, 0, 7); c.fill(); }
+    else if (tp === "bush") { c.fillStyle = "#2c7a34"; [[10, -14, 14], [24, -20, 17], [34, -12, 12], [20, -8, 13]].forEach(function (a) { c.beginPath(); c.arc(a[0], GY + a[1], a[2], 0, 7); c.fill(); }); c.fillStyle = "#e5484d"; c.beginPath(); c.arc(14, GY - 18, 2.4, 0, 7); c.arc(30, GY - 24, 2.4, 0, 7); c.fill(); }
+    else if (tp === "bag") { c.fillStyle = "#7a3ad6"; rr(c, 0, GY - 28, 30, 28, 8); c.fill(); c.fillStyle = "#5a26a8"; rr(c, 4, GY - 14, 22, 11, 4); c.fill(); c.strokeStyle = "#ffd23f"; c.lineWidth = 2; c.beginPath(); c.arc(15, GY - 30, 7, Math.PI, 0); c.stroke(); }
+    else if (tp === "stu") { c.fillStyle = "#33415c"; c.fillRect(7, GY - 30, 7, 30); c.fillRect(16, GY - 30, 7, 30); c.fillStyle = "#e6682a"; rr(c, 4, GY - 54, 22, 26, 5); c.fill(); c.fillStyle = "#f1c8a0"; c.beginPath(); c.arc(15, GY - 59, 8, 0, 7); c.fill(); c.fillStyle = "#4a2a14"; c.beginPath(); c.arc(15, GY - 63, 8.5, Math.PI, 0); c.fill(); if (!o.dead) { c.fillStyle = "#111"; c.fillRect(-3, GY - 47, 9, 14); c.fillStyle = "#7fd4ff"; c.fillRect(-2, GY - 46, 7, 11); } else { c.fillStyle = "#fff"; c.font = "bold 14px system-ui"; c.textAlign = "center"; c.fillText("!", 15, GY - 72); } }
+    else if (tp === "bench") { c.fillStyle = "#8a5a2a"; c.fillRect(0, GY - 28, w, 6); c.fillRect(0, GY - 20, w, 5); c.fillStyle = "#4a4a50"; c.fillRect(6, GY - 15, 6, 15); c.fillRect(w - 12, GY - 15, 6, 15); c.fillStyle = "#6a3f18"; c.fillRect(0, GY - 28, w, 2); }
+    else if (tp === "hoop") { c.strokeStyle = "#777"; c.lineWidth = 2; c.beginPath(); c.moveTo(8, 0); c.lineTo(8, 150); c.moveTo(40, 0); c.lineTo(40, 150); c.stroke(); c.fillStyle = "#f4f4f4"; c.fillRect(6, 150, 36, 42); c.strokeStyle = "#e63946"; c.lineWidth = 2; c.strokeRect(14, 170, 20, 14); c.strokeStyle = "#ff6a00"; c.lineWidth = 4; c.beginPath(); c.ellipse(24, 200, 20, 5, 0, 0, 7); c.stroke(); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 1; for (var i = 0; i < 6; i++) { c.beginPath(); c.moveTo(6 + i * 7.2, 201); c.lineTo(12 + i * 5.2, 216); c.stroke(); } }
+    else if (tp === "ball") { c.translate(14, GY - 14); c.rotate(-(scroll + t * 90) * 0.04); c.fillStyle = "#ff7a1a"; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.strokeStyle = "#5a2a00"; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.moveTo(-14, 0); c.lineTo(14, 0); c.moveTo(0, -14); c.lineTo(0, 14); c.stroke(); }
+    else if (tp === "cone") { c.fillStyle = "#ff7a1a"; c.beginPath(); c.moveTo(12, GY - 32); c.lineTo(22, GY); c.lineTo(2, GY); c.closePath(); c.fill(); c.fillStyle = "#fff"; c.fillRect(6, GY - 18, 12, 5); c.fillStyle = "#333"; c.fillRect(0, GY - 3, 24, 4); }
+    c.restore();
+  }
+  function drawPk(c, b) {
+    c.save(); c.translate(b.x, b.y + Math.sin(t * 5 + b.x * 0.05) * 2.5); var k = b.k;
+    if (k === "ball") { c.fillStyle = "#ff9a3c"; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.fill(); c.strokeStyle = "#7a3a00"; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.moveTo(-10, 0); c.lineTo(10, 0); c.moveTo(0, -10); c.lineTo(0, 10); c.stroke(); }
+    else if (k === "apple") { c.fillStyle = "#e5252f"; c.beginPath(); c.arc(-4, 1, 8, 0, 7); c.arc(4, 1, 8, 0, 7); c.fill(); c.fillStyle = "#3aa04a"; c.beginPath(); c.ellipse(4, -9, 6, 3, -0.6, 0, 7); c.fill(); c.strokeStyle = "#5a3a22"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -6); c.lineTo(1, -11); c.stroke(); }
+    else if (k === "rope") { c.strokeStyle = "#2ec4ff"; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 10, 0, 6.28); c.stroke(); c.fillStyle = "#e63946"; c.fillRect(-12, 5, 6, 10); c.fillRect(6, 5, 6, 10); }
+    else if (k === "dumb") { c.fillStyle = "#444"; c.fillRect(-14, -8, 7, 16); c.fillRect(7, -8, 7, 16); c.fillStyle = "#888"; c.fillRect(-7, -2, 14, 4); c.fillRect(-18, -5, 4, 10); c.fillRect(14, -5, 4, 10); }
+    else if (k === "know") { c.shadowColor = "#fff27a"; c.shadowBlur = 12; c.fillStyle = "#5a7de8"; rr(c, -11, -13, 22, 26, 3); c.fill(); c.shadowBlur = 0; c.fillStyle = "#fff"; c.font = "bold 18px system-ui"; c.textAlign = "center"; c.fillText("?", 0, 7); }
+    c.restore();
+  }
+  function drawBoss(c, B) {
+    c.save(); c.translate(B.x, B.y); if (B.st === "dead") { c.globalAlpha = Math.max(0, 1 - B.tt / 2.4); }
+    if (B.inv > 0 && Math.floor(B.tt * 16) % 2) c.globalAlpha *= 0.5;
+    c.fillStyle = "rgba(160,90,255,.28)"; c.beginPath(); c.arc(0, 0, 58 + Math.sin(B.tt * 4) * 3, 0, 7); c.fill();
+    c.fillStyle = "#f4f4f8"; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill(); c.strokeStyle = "#3a5bd0"; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.stroke();
+    c.strokeStyle = "#ffcf2a"; c.lineWidth = 4; c.beginPath(); c.arc(-48, 0, 56, -0.7, 0.7); c.stroke(); c.beginPath(); c.arc(48, 0, 56, Math.PI - 0.7, Math.PI + 0.7); c.stroke();
+    c.fillStyle = "#222"; c.beginPath(); c.ellipse(-16, -8, 9, 7, 0.2, 0, 7); c.ellipse(16, -8, 9, 7, -0.2, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(-14, -8, 3, 0, 7); c.arc(18, -8, 3, 0, 7); c.fill();
+    c.strokeStyle = "#222"; c.lineWidth = 3; c.beginPath(); c.moveTo(-28, -22); c.lineTo(-8, -16); c.moveTo(28, -22); c.lineTo(8, -16); c.stroke();
+    c.fillStyle = "#5a1a3a"; c.beginPath(); if (B.mouth > 0) c.ellipse(0, 18, 13, 11, 0, 0, 7); else c.ellipse(0, 20, 14, 5, 0, 0, 7); c.fill();
+    c.fillStyle = "#b8a4ff"; c.font = "bold 14px system-ui"; c.textAlign = "center"; c.fillText("Z", 40 + Math.sin(B.tt * 3) * 3, -44); c.fillText("z", 52, -56);
+    c.restore();
+  }
+  function drawKey(c, K) { c.save(); c.translate(K.x, K.y); c.rotate(Math.sin(t * 6) * 0.2); c.shadowColor = "#fff27a"; c.shadowBlur = 14; c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(-8, 0, 8, 0, 7); c.fill(); c.fillStyle = "#222"; c.beginPath(); c.arc(-8, 0, 3, 0, 7); c.fill(); c.fillStyle = "#ffd23f"; c.fillRect(0, -2.5, 20, 5); c.fillRect(13, 2, 4, 7); c.fillRect(8, 2, 3, 5); c.restore(); }
+  function hud(c) {
+    for (var i = 0; i < 5; i++) heart(c, 20 + i * 22, 20, 1.15, i < hp);
+    c.fillStyle = "#fff"; c.textAlign = "left"; c.font = "bold 14px system-ui"; c.shadowColor = "#000"; c.shadowBlur = 4; c.fillText("Очки: " + Math.round(score), 10, 48); c.fillText("🪙 " + coinN, 10, 66); c.shadowBlur = 0;
+    var Ld = LV[L], bx = 200, bw = 240; c.fillStyle = "rgba(0,0,0,.45)"; rr(c, bx, 10, bw, 9, 4); c.fill(); c.fillStyle = "#ffd23f"; rr(c, bx, 10, Math.max(8, bw * Math.min(1, prog / Ld.len)), 9, 4); c.fill();
+    c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "bold 11px system-ui"; c.fillText("Рівень " + (L + 1) + ": " + Ld.n, bx + bw / 2, 34);
+    if (boss) { c.fillStyle = "#fff"; c.fillText("Дух Лінощів", bx + bw / 2, 56); for (i = 0; i < 3; i++) { c.fillStyle = i < boss.hp ? "#b36bff" : "rgba(255,255,255,.2)"; c.beginPath(); c.arc(bx + bw / 2 - 24 + i * 24, 68, 8, 0, 7); c.fill(); } }
+    var yy = 78, chips = []; if (shield) chips.push(["ЩИТ", "#2ec4ff", 1]); if (boost > 0) chips.push(["ШВИДКО", "#2ec46a", boost / 5]); if (power > 0) chips.push(["СИЛА", "#e8a020", power / 6]);
+    chips.forEach(function (a) { c.fillStyle = "rgba(0,0,0,.5)"; rr(c, 10, yy, 66, 16, 6); c.fill(); c.fillStyle = a[1]; rr(c, 10, yy, Math.max(6, 66 * a[2]), 16, 6); c.fill(); c.fillStyle = "#fff"; c.textAlign = "left"; c.font = "bold 10px system-ui"; c.fillText(a[0], 15, yy + 12); yy += 20; });
+    if (bannerT > 0) { var al = Math.min(1, bannerT * 2); c.globalAlpha = al; c.textAlign = "center"; c.shadowColor = "#000"; c.shadowBlur = 6; c.fillStyle = "#ffd23f"; c.font = "bold 22px system-ui"; c.fillText(bnT, W / 2, 130); c.fillStyle = "#fff"; c.font = "bold 14px system-ui"; if (bnS) c.fillText(bnS, W / 2, 154); c.shadowBlur = 0; c.globalAlpha = 1; }
+  }
+  function draw() {
+    var c = g; c.save(); c.clearRect(0, 0, W, H);
+    if (shake > 0) c.translate(rnd(-3, 3), rnd(-3, 3));
+    bg(c);
+    if (L === 2) { var bx = boss ? 440 : 440 + (LV[2].len - prog) * 0.12; if (bx < W + 10) drawBus(c, bx); }
+    if (L < 2 && prog > LV[L].len - 900) { var gx = PX + (LV[L].len - prog) + 40; c.fillStyle = L === 0 ? "#5a3a22" : "#2a8a3a"; rr(c, gx, GY - 90, 60, 90, 4); c.fill(); c.fillStyle = "#ffd23f"; c.font = "bold 11px system-ui"; c.textAlign = "center"; c.fillText(L === 0 ? "СПОРТЗАЛА" : "ВИХІД", gx + 30, GY - 96); }
+    obs.forEach(function (o) { drawObs(c, o); }); pk.forEach(function (b) { drawPk(c, b); });
+    shots.forEach(function (s) { face(c, s.x, s.y, s.r, s.e); if (s.ref) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(s.x, s.y, s.r + 3, 0, 7); c.stroke(); } });
+    if (boss) drawBoss(c, boss); if (key) drawKey(c, key);
+    c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(PX, GY + 3, 16 - (GY - y) * 0.05, 4, 0, 0, 7); c.fill();
+    if (boost > 0) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2; for (var i = 0; i < 4; i++) { var ly = y - 12 - i * 12; c.beginPath(); c.moveTo(PX - 24 - (t * 400 + i * 30) % 40, ly); c.lineTo(PX - 44 - (t * 400 + i * 30) % 40, ly); c.stroke(); } }
+    var fl = inv > 0 && mode === "play" && Math.floor(t * 14) % 2 === 0;
+    arthur(c, PX, y, t, { air: !onG, blink: fl, whis: whisT });
+    if (power > 0) { c.fillStyle = "rgba(255,190,40,.2)"; c.beginPath(); c.arc(PX, y - 30, 34, 0, 7); c.fill(); }
+    if (shield) { c.fillStyle = "rgba(80,220,255,.2)"; c.strokeStyle = "rgba(160,240,255,.9)"; c.lineWidth = 2.5; c.beginPath(); c.arc(PX, y - 30, 40, 0, 7); c.fill(); c.stroke(); }
+    parts.forEach(function (p) { c.globalAlpha = Math.min(1, p.l * 3); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }); c.globalAlpha = 1;
+    hud(c); c.restore();
+  }
+
+  /* ---------- цикл ---------- */
+  var last = 0;
+  function loop(ts) { var dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts; try { update(dt); draw(); } catch (e) { if (window.console) console.error(e); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  /* ---------- меню ---------- */
+  menu("Артурович: Порятунок ліцею", "Дух Лінощів викрав Ключ від спортзали! Без нього не буде фізкультури. Артуровичу, рятуй ліцей: двір, спортзала й шкільний автобус, а в кінці — бій із Духом! Рекорд: " + bestGet(), "Грати", true);
+
+  /* ---------- тестовий hook ---------- */
+  __hooks.begin = begin;
+  __hooks.jump = jump; __hooks.whistle = whistle; __hooks.answer = answer;
+  __hooks.god = function (v) { god = !!v; };
+  __hooks.step = function (n, dt) { for (var i = 0; i < n; i++) update(dt || 1 / 60); };
+  __hooks.draw = draw;
+  __hooks.next = function () { $("go").click(); };
+  __hooks.warp = function (p) { prog = Math.min(prog + p, LV[L].len - 1); };
+  __hooks.state = function () { return { mode: mode, level: L, hp: hp, score: Math.round(score), coins: coinN, prog: Math.round(prog), len: LV[L].len, y: y, onG: onG, spd: Math.round(spd), shield: shield, boost: boost, power: power, whisCd: whisCd, boss: boss ? { hp: boss.hp, st: boss.st, x: boss.x, y: boss.y } : null, unl: unl, quiz: quizQ ? { ok: quizQ.ok } : null, inv: inv }; };
+  __hooks.obstacles = function () { return obs.filter(function (o) { return !o.dead && !o.used; }).map(function (o) { return { t: o.t, x: o.x, w: o.w, h: o.h, vx: o.vx }; }); };
+  __hooks.pickups = function () { return pk.map(function (b) { return { k: b.k, x: b.x, y: b.y }; }); };
+  __hooks.shots = function () { return shots.map(function (s) { return { x: s.x, y: s.y, ref: s.ref }; }); };
+})();
+</script>
+</body>
+</html>

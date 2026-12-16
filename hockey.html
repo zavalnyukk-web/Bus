@@ -13,11 +13,25 @@
   header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
   header a { color:var(--y); text-decoration:none; white-space:nowrap; }
   header span { font-size:13px; text-align:center; }
-  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 110px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
-  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 110px) * 360 / 480)); } }
+  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:200px; }
+  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
   canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
   .ov { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:9px; text-align:center; padding:14px; border-radius:14px; background:linear-gradient(rgba(6,18,31,.84),rgba(6,18,31,.93)), url(gym.jpg) center/cover; }
-  .ov{z-index:5}
+  .ov{z-index:5;overflow:auto;align-content:safe center}
+  .ov.tour .hero{display:none}
+  .lv .wide{grid-column:1/-1}
+  .lad{display:grid;gap:5px;width:100%;max-width:300px;text-align:left}
+  .lad[hidden],.trophy[hidden]{display:none}
+  .lad div{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13px;line-height:1.25}
+  .lad div b{display:block}.lad div small{opacity:.75;font-size:11px}
+  .ov.tour{gap:5px;padding:10px}.ov.tour h1{font-size:19px}.ov.tour p{font-size:12.5px;line-height:1.3}.ov.tour .dif b{display:none}.ov.tour .lad{gap:4px}
+  .ov.tour .lad div{padding:3px 8px}.ov.tour .lad small{display:none}.ov.tour .lad i{font-size:18px}.ov.tour .lv{max-height:none;overflow:visible}.ov.tour .lv button{padding:8px 6px}
+  .lad .cur{background:rgba(255,210,63,.22);outline:1.5px solid var(--y)}
+  .lad .done{opacity:.6}.lad .lock{opacity:.45}
+  .lad i{font-style:normal;font-size:22px;width:28px;text-align:center}
+  .lad em{margin-left:auto;font-style:normal;font-size:12px;white-space:nowrap}
+  .trophy{font-size:56px;line-height:1;animation:pop .8s ease-in-out infinite alternate}
+  @keyframes pop{to{transform:scale(1.15) rotate(-6deg)}}
   .ov[hidden] { display:none; }
   .ov img.hero { width:auto; height:104px; border:0; border-radius:0; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
   .ov h1 { margin:0; font-size:22px; color:var(--y); } .ov p { margin:0; font-size:14px; line-height:1.4; max-width:300px; }
@@ -37,6 +51,8 @@
     <img id="oimg" class="hero" src="art-win.png" alt="Артурович">
     <h1 id="h">Аерохокей</h1>
     <p id="txt">Зіграй в аерохокей з Артуровичем! Веди пальцем по своїй половині столу (внизу) і заганяй шайбу у ворота зверху. Хто першим заб’є потрібну кількість голів, той переміг. Обери рівень:</p>
+    <div class="trophy" id="trophy" hidden>🏆</div>
+    <div class="lad" id="lad" hidden></div>
     <div class="lv" id="lv"></div>
   </div>
 </div>
@@ -62,7 +78,20 @@
     { n: "Артурович-чемпіон", d: "швидкий і точний", need: 6, sp: 430, gain: 12, ag: 0.95, er: 8, pe: 6, fr: 0.2 }
   ];
   var LV = [];
+  var TOURS = [
+    { n: "Тимко-Шайбочка", sh: "ТИМКО", ic: "🧸", d: "ще вчиться тримати биту", ch: "ще вчиться тримати биту", need: 3, sp: 160, gain: 4, ag: 0.25, er: 70, pe: 46, fr: 0.22, rt: 0.6, smart: 0, bank: 0, q: ["Ой, шайба втекла!", "Ура, я вчусь!"] },
+    { n: "Марічка-Блискавка", sh: "МАРІЧКА", ic: "🦊", d: "швидка, але розсіяна", ch: "швидка, але розсіяна", need: 4, sp: 240, gain: 6, ag: 0.5, er: 40, pe: 30, fr: 0.22, rt: 0.5, smart: 0.3, bank: 0, q: ["Ех, не втрималась!", "Блискавка вдарила!"] },
+    { n: "Морозко Василь", sh: "МОРОЗКО", ic: "🥶", d: "б’є від борту, не поспішає", ch: "б’є від борту", need: 5, sp: 300, gain: 8, ag: 0.65, er: 26, pe: 20, fr: 0.2, rt: 0.4, smart: 0.6, bank: 0.15, q: ["Стіна не допомогла!", "Від борту — і в сітку!"] },
+    { n: "Кузьма-Стіна", sh: "КУЗЬМА", ic: "🧱", d: "майже непробивний захист", ch: "майже непробивний захист", need: 5, sp: 350, gain: 10, ag: 0.8, er: 14, pe: 8, fr: 0.2, rt: 0.35, smart: 0.8, bank: 0.15, q: ["Стіна впала...", "Стіна стоїть!"] },
+    { n: "Капітан Лід", sh: "КАПІТАН", ic: "❄️", d: "швидкий, точний і хитрий", ch: "швидкий, точний і хитрий", need: 6, sp: 430, gain: 12, ag: 0.95, er: 6, pe: 5, fr: 0.2, rt: 0.3, smart: 1, bank: 0.15, q: ["Лід розтанув...", "Лід не прощає!"] }
+  ];
+  var LVT = [];
   function applyDiff() {
+    LVT = TOURS.map(function (b) {
+      var o = {}; for (var k in b) o[k] = b[k];
+      o.sp = b.sp * DIFF.pick(0.85, 1, 1.12); o.er = b.er * DIFF.pick(1.4, 1, 0.7); o.pe = b.pe * DIFF.pick(1.4, 1, 0.7);
+      o.ag = Math.max(0.1, Math.min(1, b.ag + DIFF.pick(-0.12, 0, 0.05))); o.need = Math.max(2, b.need + DIFF.pick(-1, 0, 0)); o.smart = b.smart * DIFF.pick(0.6, 1, 1); o.mp = 0; return o;
+    });
     LV = LV0.map(function (b) {
       var o = {}; for (var k in b) o[k] = b[k];
       o.sp = b.sp * DIFF.pick(0.82, 1, 1.15); o.er = b.er * DIFF.pick(1.4, 1, 0.7); o.pe = b.pe * DIFF.pick(1.4, 1, 0.7);
@@ -72,9 +101,11 @@
   }
   applyDiff();
   var lvl = 0, st = "menu", me = 0, opp = 0, aiNeed = 3, pucks = [], tm = 0, fx = [], conf = [], started = false, best = [0, 0, 0, 0, 0, 0, 0, 0], lastR = null, coinsRun = 0, perk = { life: 0 };
+  var CLV = LV[0], tourOn = false, oppName = "Артурович", oppSh = "АРТУРОВИЧ", oppIc = "", menuKind = "modes", streak = 0, sp = [], pk = [], pkT = 0, pkN = 0, frz = { me: 0, ai: 0 }, mag = { t: 0, who: "" }, boostT = 0, dbg = { aiOff: false };
   var pl = { x: 180, y: 400, vx: 0, vy: 0 }, ai = { x: 180, y: T + 52, vx: 0, vy: 0, dvx: 0, dvy: 0, rt: 0, perr: 0, att: false, aimx: 180 };
   var tgt = { x: 180, y: 400 }, tgt2 = { x: 180, y: 90 }, two = false, owners = {}, drag = false, keys = {}, endT = 0, moodT = 0, mood = "n", hint = 0, sfxT = 0, shake = 0;
   try { best = JSON.parse(localStorage.getItem("bus.hockey.best") || "[]"); } catch (e) {} while (best.length < 8) best.push(0);
+  var TICON = { speed: "⚡", freeze: "❄️", magnet: "🧲" };
 
   function lg(x0, y0, x1, y1, s) { var gr = g.createLinearGradient(x0, y0, x1, y1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
   function rg(x, y, r0, r1, s) { var gr = g.createRadialGradient(x, y, r0, x, y, r1); s.forEach(function (q) { gr.addColorStop(q[0], q[1]); }); return gr; }
@@ -118,7 +149,7 @@
   /* ---------- малювання ---------- */
   function drawPuck(p) {
     var a = 1;
-    if (LV[lvl].fog) { var k = Math.max(0, 1 - Math.abs(p.y - MID) / 85); a = 1 - k * (0.78 + 0.22 * Math.sin(tm * 17 + p.x * 0.05)); }
+    if (CLV.fog) { var k = Math.max(0, 1 - Math.abs(p.y - MID) / 85); a = 1 - k * (0.78 + 0.22 * Math.sin(tm * 17 + p.x * 0.05)); }
     var tr = p.tr; for (var i = 0; i < tr.length; i++) { g.globalAlpha = a * (i / tr.length) * 0.22; g.fillStyle = "#bfeaff"; g.beginPath(); g.arc(tr[i].x, tr[i].y, PR * (0.45 + 0.5 * i / tr.length), 0, 7); g.fill(); }
     g.globalAlpha = a;
     g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(p.x + 2, p.y + 3, PR, PR * 0.9, 0, 0, 7); g.fill();
@@ -163,7 +194,8 @@
     g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 1.4; g.stroke();
     g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, MR - 2.2, Math.PI * 1.05, Math.PI * 1.7); g.stroke();
     g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, MR - 5, 0, 7); g.stroke();
-    if (isAi) { drawFace(x, y, mood); }
+    if (isAi && tourOn) { g.font = "22px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(oppIc, x, y + 8); g.textAlign = "left"; }
+    else if (isAi) { drawFace(x, y, mood); }
     else {
       g.fillStyle = rg(x - 3, y - 4, 1, 12, [[0, "#ffffff"], [0.45, "#ffe27a"], [1, "#d89a00"]]); g.beginPath(); g.arc(x, y, 10.5, 0, 7); g.fill();
       g.strokeStyle = "rgba(90,60,0,.5)"; g.lineWidth = 1; g.stroke();
@@ -174,18 +206,18 @@
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     if (shake > 0) g.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
     g.drawImage(bgc, 0, 0, W, H);
-    var Lv = LV[lvl];
+    var Lv = CLV;
     if (st !== "menu") {
       g.textAlign = "center"; g.font = "bold 96px system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.1)";
       g.fillText(opp, 180, 215); g.fillText(me, 180, 330);
       g.font = "bold 11px system-ui,sans-serif"; g.textAlign = "left";
-      [[opp, two ? "ВЕРХНІЙ" : "АРТУРОВИЧ", 214, "#ff9a8f"], [me, two ? "НИЖНІЙ" : "ТИ", 258, "#ffe27a"]].forEach(function (q) {
+      [[opp, two ? "ВЕРХНІЙ" : oppSh, 214, "#ff9a8f"], [me, two ? "НИЖНІЙ" : "ТИ", 258, "#ffe27a"]].forEach(function (q) {
         g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 22, q[2] - 14, 98, 20, 8); g.fill(); g.fillStyle = q[3]; g.fillText(q[1], 29, q[2]); g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(q[0], 113, q[2]); g.textAlign = "left";
       });
       g.fillStyle = "rgba(5,15,30,.55)"; rr(g, 270, 200, 68, 20, 8); g.fill(); g.fillStyle = "#cfe8ff"; g.textAlign = "center"; g.fillText("ДО " + Lv.need, 304, 214); g.textAlign = "left";
       if (Lv.fog) { g.fillStyle = lg(0, 140, 0, 340, [[0, "rgba(220,235,255,0)"], [0.5, "rgba(220,235,255,.22)"], [1, "rgba(220,235,255,0)"]]); g.fillRect(L, 140, R - L, 200); }
-      pucks.forEach(function (p) { if (p.alive) drawPuck(p); else if (p.wait > 0 && st === "play" && p.wait < 0.5 && (Math.floor(tm * 10) % 2)) { g.globalAlpha = 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(p.sx, p.sy, PR, 0, 7); g.stroke(); g.globalAlpha = 1; } });
-      drawMallet(ai, true); drawMallet(pl, false);
+      drawPk(); pucks.forEach(function (p) { if (p.alive) drawPuck(p); else if (p.wait > 0 && st === "play" && p.wait < 0.5 && (Math.floor(tm * 10) % 2)) { g.globalAlpha = 0.5; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(p.sx, p.sy, PR, 0, 7); g.stroke(); g.globalAlpha = 1; } });
+      drawMallet(ai, true); drawMallet(pl, false); drawFx2();
       if (hint > 0 && st === "play") { g.globalAlpha = Math.min(1, hint); g.fillStyle = "rgba(5,15,30,.6)"; rr(g, 50, 392, 260, 40, 10); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui,sans-serif"; g.textAlign = "center"; if (two) { g.fillText("Кожен веде пальцем по своїй половині.", 180, 409); g.fillText("Хто першим забʼє 7 голів, той переміг", 180, 425); } else { g.fillText("Веди пальцем по своїй половині,", 180, 409); g.fillText("щоб влучити шайбою у ворота Артуровича", 180, 425); } g.textAlign = "left"; g.globalAlpha = 1; }
     }
     g.textAlign = "center"; g.lineJoin = "round";
@@ -194,17 +226,59 @@
     conf.forEach(function (p) { g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-3, -2, 6, 4); g.restore(); });
   }
 
+
+  /* ---------- бонуси на столі (лише турнір) ---------- */
+  var PKT = ["speed", "freeze", "magnet"];
+  function spawnPk(type) { pk.push({ x: rnd(135, 225), y: rnd(120, 360), type: type || PKT[(Math.random() * 3) | 0], t: 0, l: 9 }); pkN++; }
+  function collect(p) {
+    if (!p.last) return;
+    for (var i = 0; i < pk.length; i++) { var q = pk[i]; if (Math.hypot(p.x - q.x, p.y - q.y) < PR + 13) { pk.splice(i, 1); applyPk(q.type, p.last, q.x, q.y); return; } }
+  }
+  function applyPk(type, who, x, y) {
+    var mine = who === "me", nm = mine ? "Ти" : oppSh.charAt(0) + oppSh.slice(1).toLowerCase();
+    spark(x, y, 18, ["#fff", "#ffd23f", "#9fd8ff"], 140);
+    if (type === "speed") { pucks.forEach(function (p) { var v = Math.sqrt(p.vx * p.vx + p.vy * p.vy); if (v < 60) { p.vx = 0; p.vy = mine ? -380 : 380; } else { var k = Math.min(VMAX, Math.max(v * 1.45, 380)) / v; p.vx *= k; p.vy *= k; } }); boostT = 4; SFXLIB.seq([600, 900, 1300], 0.05, "square", 0.08); fx.push({ s: "⚡ Прискорення!", x: 180, y: 190, c: "#ffd23f", sz: 22, t: 0, l: 1.3 }); }
+    else if (type === "freeze") { var tg = mine ? "ai" : "me"; frz[tg] = 1.4; SFXLIB.seq([1500, 1100, 800], 0.06, "sine", 0.12); fx.push({ s: "❄️ " + nm + " заморожує!", x: 180, y: 190, c: "#9fd8ff", sz: 22, t: 0, l: 1.3 }); }
+    else { mag.t = 3.5; mag.who = who; SFXLIB.seq([300, 400, 500], 0.07, "triangle", 0.12); fx.push({ s: "🧲 Магніт: " + nm, x: 180, y: 190, c: "#ff9a8f", sz: 22, t: 0, l: 1.3 }); }
+    shake = Math.max(shake, 0.08); if (window.BUZZ) BUZZ(15);
+  }
+  function drawPk() {
+    pk.forEach(function (q) {
+      var blink = q.l - q.t < 2 && Math.floor(q.t * 6) % 2; if (blink) return;
+      var r = 13 + Math.sin(tm * 5) * 1.5; g.fillStyle = rg(q.x, q.y, 2, r + 8, [[0, "rgba(255,255,255,.35)"], [1, "rgba(255,255,255,0)"]]); g.beginPath(); g.arc(q.x, q.y, r + 8, 0, 7); g.fill();
+      g.fillStyle = "rgba(10,30,60,.55)"; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.3; g.stroke();
+      g.font = "15px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(TICON[q.type], q.x, q.y + 5.5); g.textAlign = "left";
+    });
+    if (boostT > 0) pucks.forEach(function (p) { if (p.alive) { g.fillStyle = rg(p.x, p.y, 2, 26, [[0, "rgba(255,170,40,.5)"], [1, "rgba(255,170,40,0)"]]); g.beginPath(); g.arc(p.x, p.y, 26, 0, 7); g.fill(); } });
+  }
+  function drawFx2() {
+    if (mag.t > 0) { var m = mag.who === "me" ? pl : ai; g.strokeStyle = "rgba(255,120,110," + (0.25 + 0.15 * Math.sin(tm * 10)) + ")"; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.arc(m.x, m.y, 60 + 10 * Math.sin(tm * 8), 0, 7); g.stroke(); g.setLineDash([]); }
+    [[pl, frz.me], [ai, frz.ai]].forEach(function (q) { if (q[1] > 0) { g.fillStyle = "rgba(150,220,255,.45)"; g.beginPath(); g.arc(q[0].x, q[0].y, MR + 3, 0, 7); g.fill(); g.strokeStyle = "#e6f7ff"; g.lineWidth = 2; g.stroke(); } });
+    sp.forEach(function (q) { g.globalAlpha = Math.max(0, 1 - q.t / q.l); g.fillStyle = q.c; g.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }); g.globalAlpha = 1;
+    if (tourOn && st === "play") { g.font = "bold 11px system-ui,sans-serif"; g.textAlign = "left"; g.fillStyle = "#ffd9a0"; var t = (boostT > 0 ? "⚡ " + Math.ceil(boostT) + "с  " : "") + (mag.t > 0 ? "🧲 " + Math.ceil(mag.t) + "с" : ""); if (t) g.fillText(t, 26, 44); }
+  }
+
   /* ---------- меню ---------- */
+  function chrome(tr) { $("ov").classList.toggle("tour", !!tr); $("lad").hidden = !tr; $("trophy").hidden = true; }
+  function mkBtn(lv, html, cls, f) { var b = document.createElement("button"); b.type = "button"; if (cls) b.className = cls; b.innerHTML = html; b.onclick = function () { SFXLIB.ac(); f(); }; lv.appendChild(b); return b; }
   function menu() {
-    st = "menu"; META.clear($("ov")); var lv = $("lv"); lv.innerHTML = "";
+    menuKind = "modes"; st = "menu"; chrome(false); META.clear($("ov")); var lv = $("lv"); lv.innerHTML = ""; $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери режим:";
+    mkBtn(lv, "⚡ Швидка гра<small>окремі рівні й гра вдвох</small>", "wide", quickMenu);
+    mkBtn(lv, "🏆 Турнір<small>" + (tour.done ? "пройдено · трофеїв: " + tour.trophies : tour.step ? "продовжити · матч " + (tour.step + 1) + " з " + TOURS.length : "5 суперників, бонуси на столі, трофей") + "</small>", "wide", tourIntro);
+    $("ov").hidden = false;
+  }
+  function quickMenu() {
+    menuKind = "quick"; st = "menu"; chrome(false); META.clear($("ov")); var lv = $("lv"); lv.innerHTML = ""; $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери рівень:";
     var tb = document.createElement("button"); tb.type = "button"; tb.className = "wide"; tb.innerHTML = "👥 Вдвох на одному телефоні<small>кожен грає пальцем на своїй половині · до 7 голів</small>"; tb.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(tb);
     LV.forEach(function (Lv, i) { if (Lv.mp) return; var b = document.createElement("button"); b.type = "button"; b.innerHTML = (i + 1) + ". " + Lv.n + "<small>" + Lv.d + " · до " + Lv.need + " · рекорд " + (best[i] || 0) + "</small>"; b.onclick = function () { SFXLIB.ac(); start(i); }; lv.appendChild(b); });
+    mkBtn(lv, "← Режими", "wide", menu);
     $("ov").hidden = false;
   }
   DIFF.mount($("ov"), $("lv"));
-  DIFF.on(function () { applyDiff(); if (st === "menu") menu(); });
+  DIFF.on(function () { applyDiff(); if (st === "menu") { if (menuKind === "quick") quickMenu(); else if (menuKind === "tour") tourIntro(); else menu(); } });
 
-  function newPuck() { return { x: 180, y: MID, vx: 0, vy: 0, alive: false, wait: 0, tr: [], still: 0, sx: 180, sy: MID }; }
+  function newPuck() { return { x: 180, y: MID, vx: 0, vy: 0, alive: false, wait: 0, tr: [], still: 0, sx: 180, sy: MID, last: null, wb: 0 }; }
+  function spark(x, y, n, cols, v) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, q = (0.4 + Math.random()) * v; sp.push({ x: x, y: y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, l: 0.35 + Math.random() * 0.3, c: cols[i % cols.length], s: 1.5 + Math.random() * 2 }); } if (sp.length > 160) sp.splice(0, sp.length - 160); }
   function serve(p, side, delay) { // side: 1 = нижня половина (гравця), -1 = верхня
     var x = 180 + rnd(-40, 40), y = MID + side * rnd(70, 95);
     if (Math.abs(x - (side > 0 ? pl.x : ai.x)) < 36 && Math.abs(y - (side > 0 ? pl.y : ai.y)) < 36) x = x < 180 ? x + 70 : x - 70;
@@ -214,16 +288,17 @@
     if (!LV.some(function (x) { return x.mp; })) { var q = {}; for (var k in LV[1]) q[k] = LV[1][k]; q.n = "Вдвох"; q.need = 7; q.two = false; q.mp = true; LV.push(q); }
     two = true; start(LV.length - 1); two = true; $("lvlname").textContent = "Аерохокей вдвох"; tgt2.x = 180; tgt2.y = 90;
   }
-  function start(i) {
-    two = false; lvl = i; var Lv = LV[i]; me = 0; opp = 0; coinsRun = 0; perk = LV[i].mp ? { life: 0 } : META.begin("hockey"); aiNeed = Lv.need + (perk.life ? 1 : 0);
+  function start(i, tr) {
+    two = false; tourOn = !!tr; lvl = i; CLV = tr ? LVT[i] : LV[i]; var Lv = CLV; oppName = tr ? Lv.n : "Артурович"; oppSh = tr ? Lv.sh : "АРТУРОВИЧ"; oppIc = tr ? Lv.ic : ""; streak = 0; sp = []; pk = []; pkT = 6; pkN = 0; frz = { me: 0, ai: 0 }; mag = { t: 0, who: "" }; boostT = 0; me = 0; opp = 0; coinsRun = 0; perk = Lv.mp ? { life: 0 } : META.begin("hockey"); aiNeed = Lv.need + (perk.life ? 1 : 0);
     fx = []; conf = []; mood = "n"; moodT = 0; endT = 0; hint = 3.5; drag = false;
     pl.x = 180; pl.y = 400; pl.vx = pl.vy = 0; tgt.x = 180; tgt.y = 400;
     ai.x = 180; ai.y = T + 52; ai.vx = ai.vy = ai.dvx = ai.dvy = 0; ai.rt = 0; ai.att = false;
     pucks = [newPuck()]; serve(pucks[0], 1, 0.9);
     if (Lv.two) { pucks.push(newPuck()); serve(pucks[1], -1, 1.1); }
-    $("ov").hidden = true; $("lvlname").textContent = "Рівень " + (i + 1) + ": " + Lv.n;
+    $("ov").hidden = true; $("lvlname").textContent = tr ? "🏆 Матч " + (i + 1) + "/" + TOURS.length + ": " + Lv.n : "Рівень " + (i + 1) + ": " + Lv.n;
     if (!started) { started = true; try { if (window.trackPlay) window.trackPlay("hockey"); } catch (e) {} }
     SFXLIB.tone(2200, 0.25, "square", 0.07, 0, 1800);
+    if (tr) fx.push({ s: oppIc + " " + oppName, x: 180, y: 285, c: "#9fd8ff", sz: 16, t: 0, l: 1.3 });
     fx.push({ s: "ГОТОВІ?", x: 180, y: 240, c: "#fff", sz: 34, t: 0, l: 1.0 });
     st = "play";
   }
@@ -259,8 +334,8 @@
     else if (p.x > R - CR && p.y < T + CR) corner(p, R - CR, T + CR);
     else if (p.x < L + CR && p.y > B - CR) corner(p, L + CR, B - CR);
     else if (p.x > R - CR && p.y > B - CR) corner(p, R - CR, B - CR);
-    if (p.x < L + PR) { p.x = L + PR; if (p.vx < 0) { hitSnd(-p.vx, "w"); p.vx = -p.vx * 0.94; } }
-    if (p.x > R - PR) { p.x = R - PR; if (p.vx > 0) { hitSnd(p.vx, "w"); p.vx = -p.vx * 0.94; } }
+    if (p.x < L + PR) { p.x = L + PR; if (p.vx < 0) { hitSnd(-p.vx, "w"); p.vx = -p.vx * 0.94; p.wb++; } }
+    if (p.x > R - PR) { p.x = R - PR; if (p.vx > 0) { hitSnd(p.vx, "w"); p.vx = -p.vx * 0.94; p.wb++; } }
     if (p.y < T + PR) { post(p, GX0, T); post(p, GX1, T); if (p.y < T + PR && (p.x <= GX0 || p.x >= GX1)) { p.y = T + PR; if (p.vy < 0) { hitSnd(-p.vy, "w"); p.vy = -p.vy * 0.94; } } }
     if (p.y > B - PR) { post(p, GX0, B); post(p, GX1, B); if (p.y > B - PR && (p.x <= GX0 || p.x >= GX1)) { p.y = B - PR; if (p.vy > 0) { hitSnd(p.vy, "w"); p.vy = -p.vy * 0.94; } } }
   }
@@ -270,7 +345,7 @@
     var d = Math.sqrt(d2), nx, ny; if (d < 1e-4) { nx = 0; ny = isPl ? -1 : 1; d = 0; } else { nx = dx / d; ny = dy / d; }
     p.x = m.x + nx * rr2; p.y = m.y + ny * rr2;
     var vn = (p.vx - m.vx) * nx + (p.vy - m.vy) * ny;
-    if (vn < 0) { p.vx -= 1.88 * vn * nx; p.vy -= 1.88 * vn * ny; hitSnd(-vn, "m"); p.still = 0; }
+    if (vn < 0) { p.vx -= 1.88 * vn * nx; p.vy -= 1.88 * vn * ny; hitSnd(-vn, "m"); p.still = 0; p.last = isPl ? "me" : "ai"; if (isPl) p.wb = 0; if (-vn > 300) { spark(p.x - nx * PR, p.y - ny * PR, 4 + Math.min(8, (-vn / 100) | 0), ["#fff", "#bfeaff", "#ffd23f"], 90 + Math.min(120, -vn * 0.15)); if (-vn > 450) { shake = Math.max(shake, 0.06); if (isPl && window.BUZZ) BUZZ(10); } } }
   }
   function unpin(p, m, isPl) { // шайбу затисло між стіною і биткою: відсуваємо биту
     var dx = p.x - m.x, dy = p.y - m.y, d = Math.sqrt(dx * dx + dy * dy), rr2 = MR + PR;
@@ -278,17 +353,17 @@
   }
   function goal(p, who) {
     p.alive = false; p.tr = [];
-    if (who === "me") { me++; mood = "sad"; fx.push({ s: "ГОЛ!", x: 180, y: 230, c: "#ffd23f", sz: 52, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : me >= LV[lvl].need ? "Артурович у шоці!" : "Артурович: «Ну добре...»", x: 180, y: 275, c: "#fff", sz: 14, t: 0, l: 1.6 }); coinsRun += 2; SFXLIB.seq([523, 659, 784, 1047], 0.09, "triangle", 0.25); for (var i = 0; i < 40; i++) conf.push({ x: rnd(40, 320), y: rnd(-20, 80), vx: rnd(-30, 30), vy: rnd(60, 140), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5] }); }
-    else { opp++; mood = "happy"; fx.push({ s: two ? "ГОЛ!" : "ГОЛ У ТВОЇ ВОРОТА", x: 180, y: 250, c: "#ff7a6e", sz: two ? 52 : 26, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : "Артурович: «Ха-ха!»", x: 180, y: 285, c: "#fff", sz: 14, t: 0, l: 1.6 }); SFXLIB.seq([392, 330, 262], 0.12, "sawtooth", 0.13); }
-    moodT = 1.8; shake = 0.2;
-    if (me >= LV[lvl].need || opp >= aiNeed) { st = "end"; endT = 1.5; pucks.forEach(function (q) { q.alive = false; q.wait = 99; }); }
+    if (who === "me") { me++; mood = "sad"; if (!two) { streak++; if (streak >= 2) { coinsRun += streak - 1; fx.push({ s: "🔥 СЕРІЯ ×" + streak, x: 180, y: 320, c: "#ff9f1c", sz: 22, t: 0, l: 1.6 }); } if (p.last === "me" && p.wb > 0) { coinsRun += 1; fx.push({ s: "Від борту! +1", x: 180, y: 345, c: "#9fd8ff", sz: 16, t: 0, l: 1.6 }); } } spark(p.x, 40, 30, ["#ffd23f", "#fff", "#ff9f1c"], 200); shake = 0.3; fx.push({ s: "ГОЛ!", x: 180, y: 230, c: "#ffd23f", sz: 52, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : me >= CLV.need ? oppName + " у шоці!" : oppName + ": «Ну добре...»", x: 180, y: 275, c: "#fff", sz: 14, t: 0, l: 1.6 }); coinsRun += 2; SFXLIB.seq([523, 659, 784, 1047], 0.09, "triangle", 0.25); for (var i = 0; i < 40; i++) conf.push({ x: rnd(40, 320), y: rnd(-20, 80), vx: rnd(-30, 30), vy: rnd(60, 140), r: rnd(0, 6), vr: rnd(-8, 8), c: ["#ffd23f", "#e63946", "#2f6fd1", "#5fb08f", "#fff"][i % 5] }); }
+    else { opp++; streak = 0; mood = "happy"; spark(p.x, B - 10, 18, ["#ff7a6e", "#fff"], 160); fx.push({ s: two ? "ГОЛ!" : "ГОЛ У ТВОЇ ВОРОТА", x: 180, y: 250, c: "#ff7a6e", sz: two ? 52 : 26, t: 0, l: 1.6 }); fx.push({ s: two ? "Рахунок " + me + " : " + opp : oppName + ": «Ха-ха!»", x: 180, y: 285, c: "#fff", sz: 14, t: 0, l: 1.6 }); SFXLIB.seq([392, 330, 262], 0.12, "sawtooth", 0.13); }
+    moodT = 1.8; shake = Math.max(shake, 0.2); if (window.BUZZ) BUZZ(who === "me" ? [30, 30, 30] : 60);
+    if (me >= CLV.need || opp >= aiNeed) { st = "end"; endT = 1.5; pucks.forEach(function (q) { q.alive = false; q.wait = 99; }); }
     else serve(p, who === "me" ? -1 : 1, 1.1);
   }
   function aiThink(dt) {
-    var Lv = LV[lvl], a = ai, bp = null, bs = 1e9;
+    var Lv = CLV, a = ai, bp = null, bs = 1e9;
     pucks.forEach(function (p) { if (!p.alive) return; var s = p.y + (p.vy < -20 ? -250 : 0) + (p.y < MID ? -150 : 0); if (s < bs) { bs = s; bp = p; } });
     a.rt -= dt;
-    if (a.rt <= 0) { a.rt = 0.45; a.perr = rnd(-Lv.pe, Lv.pe); a.att = Math.random() < Lv.ag; a.aimx = 180 + rnd(-45, 45) + rnd(-Lv.er, Lv.er); }
+    if (a.rt <= 0) { a.rt = Lv.rt || 0.45; a.perr = rnd(-Lv.pe, Lv.pe); a.att = Math.random() < Lv.ag; var sm = Lv.smart || 0, far = pl.x < 180 ? 212 : 148, base = 180 + rnd(-45, 45), ax0 = base + (far - base) * sm + rnd(-Lv.er, Lv.er); if (Lv.bank && Math.random() < Lv.bank) ax0 = 2 * (ax0 > 180 ? R : L) - ax0; a.aimx = ax0; }
     var tx = 180, ty = T + 52, defY = T + 46;
     if (bp) {
       var sp = Math.sqrt(bp.vx * bp.vx + bp.vy * bp.vy);
@@ -314,12 +389,16 @@
     tm += dt; if (shake > 0) shake -= dt; if (hint > 0) hint -= dt;
     fx.forEach(function (f) { f.t += dt; }); fx = fx.filter(function (f) { return f.t < f.l; });
     conf.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }); conf = conf.filter(function (p) { return p.y < 500; });
+    sp.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.96; q.vy *= 0.96; }); sp = sp.filter(function (q) { return q.t < q.l; });
     if (moodT > 0) { moodT -= dt; if (moodT <= 0) mood = "n"; }
     if (st === "menu" || st === "over") return;
     if (st === "play") {
       var kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
       if (kx || ky) { tgt.x += kx * 380 * dt; tgt.y += ky * 380 * dt; }
       if (two) { var ex = cl(tgt2.x, L + MR, R - MR), ey = cl(tgt2.y, T + MR, MID - MR); ai.dvx = cl((ex - ai.x) * 26, -1500, 1500); ai.dvy = cl((ey - ai.y) * 26, -1500, 1500); } else aiThink(dt);
+      if (frz.ai > 0 || dbg.aiOff) { ai.dvx = 0; ai.dvy = 0; }
+      if (frz.me > 0) frz.me -= dt; if (frz.ai > 0) frz.ai -= dt; if (mag.t > 0) mag.t -= dt; if (boostT > 0) boostT -= dt;
+      if (tourOn && !two) { pk.forEach(function (q) { q.t += dt; }); pk = pk.filter(function (q) { return q.t < q.l; }); pkT -= dt; if (pkT <= 0) { pkT = rnd(9, 14); if (!pk.length && pkN < 4 && pucks.some(function (p) { return p.alive; })) spawnPk(); } }
     } else { ai.dvx = (180 - ai.x) * 3; ai.dvy = (T + 52 - ai.y) * 3; }
     tgt.x = cl(tgt.x, L + MR, R - MR); tgt.y = cl(tgt.y, MID + MR, B - MR);
     pucks.forEach(function (p) { if (!p.alive && p.wait > 0) { p.wait -= dt; if (p.wait <= 0 && st === "play") { p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; p.alive = true; p.tr = []; } } });
@@ -335,14 +414,17 @@
     if (st === "end") { endT -= dt; if (endT <= 0) finish(); }
   }
   function step(h) {
-    var Lv = LV[lvl], ox = pl.x, oy = pl.y, k = 1 - Math.exp(-h * 28), dx = (tgt.x - pl.x) * k, dy = (tgt.y - pl.y) * k, d = Math.sqrt(dx * dx + dy * dy), mx = 1500 * h;
+    var Lv = CLV, ox = pl.x, oy = pl.y, k = 1 - Math.exp(-h * 28), dx = (tgt.x - pl.x) * k, dy = (tgt.y - pl.y) * k, d = Math.sqrt(dx * dx + dy * dy), mx = 1500 * h;
     if (d > mx) { dx *= mx / d; dy *= mx / d; }
-    pl.x += dx; pl.y += dy; clampM(pl, true); pl.vx = (pl.x - ox) / h; pl.vy = (pl.y - oy) / h;
+    if (frz.me > 0) { dx = 0; dy = 0; } pl.x += dx; pl.y += dy; clampM(pl, true); pl.vx = (pl.x - ox) / h; pl.vy = (pl.y - oy) / h;
     ox = ai.x; oy = ai.y; ai.x += ai.dvx * h; ai.y += ai.dvy * h; clampM(ai, false); ai.vx = (ai.x - ox) / h; ai.vy = (ai.y - oy) / h;
-    var f = Math.exp(-Lv.fr * h);
+    var f = Math.exp(-Lv.fr * (boostT > 0 ? 0.25 : 1) * h);
     for (var i = 0; i < pucks.length; i++) {
       var p = pucks[i]; if (!p.alive) continue;
-      p.vx *= f; p.vy *= f; var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy); if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; }
+      p.vx *= f; p.vy *= f;
+      if (mag.t > 0) { var mm = mag.who === "me" ? pl : ai, mx2 = mm.x - p.x, my2 = mm.y - p.y, md = Math.sqrt(mx2 * mx2 + my2 * my2); if (md < 140 && md > 1) { var fo = 900 * (1 - md / 140) * h; p.vx += mx2 / md * fo; p.vy += my2 / md * fo; } }
+      if (pk.length) collect(p);
+      var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy); if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; }
       p.x += p.vx * h; p.y += p.vy * h;
       walls(p); mhit(p, pl, true); mhit(p, ai, false); walls(p); unpin(p, pl, true); unpin(p, ai, false);
       if (p.x > GX0 && p.x < GX1) { if (p.y < T - 4) { goal(p, "me"); continue; } if (p.y > B + 4) { goal(p, "ai"); continue; } }
@@ -355,17 +437,57 @@
       }
     }
   }
+
+  /* ---------- турнір ---------- */
+  var tour = loadTour();
+  function loadTour() { var t = { step: 0, pts: 0, wins: 0, trophies: 0, done: false }; try { var o = JSON.parse(localStorage.getItem("bus.hockey.tour") || "null"); if (o && typeof o === "object") { t.step = Math.max(0, Math.min(TOURS.length, +o.step || 0)); t.pts = +o.pts || 0; t.wins = +o.wins || 0; t.trophies = +o.trophies || 0; t.done = !!o.done || t.step >= TOURS.length; } } catch (e) {} return t; }
+  function saveTour() { try { localStorage.setItem("bus.hockey.tour", JSON.stringify(tour)); } catch (e) {} }
+  function stars(i) { var r = ""; for (var k = 0; k < 5; k++) r += k <= i ? "★" : "☆"; return r; }
+  function ladder() {
+    var h = ""; TOURS.forEach(function (o, i) {
+      var c = tour.done || i < tour.step ? "done" : i === tour.step ? "cur" : "lock", t = c === "done" ? "✅" : c === "cur" ? "⚔️ " + stars(i) : "🔒 " + stars(i);
+      h += '<div class="' + c + '"><i>' + o.ic + '</i><span><b>' + (i + 1) + ". " + o.n + "</b><small>" + o.ch + " · до " + o.need + "</small></span><em>" + t + "</em></div>";
+    });
+    $("lad").innerHTML = h;
+  }
+  function tourScreen(h, txt, label, act, trophy) {
+    chrome(true); META.clear($("ov")); ladder(); $("h").textContent = h; $("txt").textContent = txt; var lv = $("lv"); lv.innerHTML = "";
+    mkBtn(lv, label, "wide", act); mkBtn(lv, "← Режими", "wide", menu); $("trophy").hidden = !trophy; $("ov").hidden = false;
+  }
+  function startTourMatch() { start(tour.step, true); }
+  function newTour() { tour = { step: 0, pts: 0, wins: 0, trophies: tour.trophies, done: false }; saveTour(); tourIntro(); }
+  function tourIntro() {
+    menuKind = "tour"; st = "menu";
+    if (tour.done) tourScreen("🏆 Ти чемпіон ліцею!", "Усіх суперників переможено (трофеїв: " + tour.trophies + "). Можна почати новий турнір.", "Новий турнір", newTour, true);
+    else { var o = TOURS[tour.step]; tourScreen("Турнір «Аерохокей»", "Далі: " + o.ic + " " + o.n + " (" + o.ch + ", до " + o.need + "). Бонуси на столі: ⚡ ❄️ 🧲 — діють на того, хто останнім торкнувся шайби.", tour.step ? "Матч " + (tour.step + 1) + ": грати" : "Почати турнір", startTourMatch); }
+  }
+  function finishTour() {
+    st = "over"; var o = CLV, win = me >= o.need, step = tour.step, last = win && step === TOURS.length - 1;
+    var matchPts = me * 10 + (win ? 40 + step * 20 + Math.max(0, aiNeed - opp) * 4 : 0), coins = coinsRun + (win ? 6 + step * 3 : 1) + (last ? 40 : 0);
+    var total = last ? tour.pts + matchPts + 100 : matchPts;
+    lastR = META.end("hockey", { pts: Math.round(total * DIFF.pick(0.7, 1, 1.4)), coins: coins });
+    if (win) { tour.pts += matchPts; tour.step++; tour.wins++; if (last) { tour.done = true; tour.trophies++; tour.pts += 100; } saveTour(); }
+    var res = me + ":" + opp, q = o.q[win ? 0 : 1], who = o.sh.charAt(0) + o.sh.slice(1).toLowerCase();
+    if (win) SFXLIB.seq(last ? [523, 523, 523, 659, 784, 659, 784, 1047, 1319] : [523, 659, 784, 1047], 0.1, "triangle", 0.22); else SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13);
+    if (last) tourScreen("🏆 ЧЕМПІОН!", "Рахунок " + res + ". Турнір пройдено! Очок за турнір: " + tour.pts + ", трофеїв: " + tour.trophies + ".", "Новий турнір", newTour, true);
+    else if (win) tourScreen("Перемога " + res + "!", who + ": «" + q + "» Далі: " + TOURS[tour.step].ic + " " + TOURS[tour.step].n + ".", "Матч " + (tour.step + 1) + ": грати", startTourMatch);
+    else tourScreen("Поразка " + res, who + ": «" + q + "» Реванш — прогрес збережено.", "Реванш", startTourMatch);
+    META.gain(lastR, $("ov"));
+  }
   function finishTwo() {
-    st = "over"; var win = me >= LV[lvl].need;
+    chrome(false);
+    st = "over"; var win = me >= CLV.need;
     $("h").textContent = win ? "Перемогли нижні!" : "Перемогли верхні!"; $("txt").textContent = "Рахунок: " + me + " : " + opp + ". Гра вдвох: очки й монети не нараховуються.";
     SFXLIB.seq([523, 659, 784, 1047], 0.1, "triangle", 0.22);
     var lv = $("lv"); lv.innerHTML = ""; var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = "Ще раз"; b1.onclick = function () { SFXLIB.ac(); startTwo(); }; lv.appendChild(b1);
-    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Меню"; b2.onclick = function () { $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Меню"; b2.onclick = function () { $("h").textContent = "Аерохокей"; quickMenu(); }; lv.appendChild(b2);
     $("ov").hidden = false;
   }
   function finish() {
-    if (LV[lvl].mp) return finishTwo();
-    st = "over"; var Lv = LV[lvl], win = me >= Lv.need, score = me * 10 + (win ? 30 + Math.max(0, aiNeed - opp) * 5 : 0);
+    if (tourOn) return finishTour();
+    chrome(false);
+    if (CLV.mp) return finishTwo();
+    st = "over"; var Lv = CLV, win = me >= Lv.need, score = me * 10 + (win ? 30 + Math.max(0, aiNeed - opp) * 5 : 0);
     if (score > (best[lvl] || 0)) { best[lvl] = score; try { localStorage.setItem("bus.hockey.best", JSON.stringify(best)); } catch (e) {} }
     var pts = Math.round((me * 10 + (win ? 40 + lvl * 20 + Math.max(0, aiNeed - opp) * 4 : 0)) * DIFF.pick(0.7, 1, 1.4));
     lastR = META.end("hockey", { pts: pts, coins: coinsRun + (win ? 5 + lvl * 2 : 0) });
@@ -375,7 +497,7 @@
     if (win) SFXLIB.seq([523, 659, 784, 1047, 1319], 0.1, "triangle", 0.22); else SFXLIB.seq([400, 330, 260], 0.14, "sawtooth", 0.13);
     var lv = $("lv"); lv.innerHTML = ""; var nxt = win && lvl < LV.length - 1;
     var b1 = document.createElement("button"); b1.type = "button"; b1.textContent = nxt ? "Наступний рівень" : "Ще раз"; b1.onclick = function () { SFXLIB.ac(); start(nxt ? lvl + 1 : lvl); }; lv.appendChild(b1);
-    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Усі рівні"; b2.onclick = function () { $("h").textContent = "Аерохокей"; $("txt").textContent = "Обери рівень:"; menu(); }; lv.appendChild(b2);
+    var b2 = document.createElement("button"); b2.type = "button"; b2.textContent = "Усі рівні"; b2.onclick = function () { $("h").textContent = "Аерохокей"; quickMenu(); }; lv.appendChild(b2);
     META.gain(lastR, $("ov")); $("ov").hidden = false;
   }
 
@@ -402,7 +524,8 @@
   menu(); requestAnimationFrame(loop);
   window.__g = {
     tick: function (dt) { update(Math.min(0.05, dt)); render(); }, start: start, movePlayer: function (x, y) { tgt.x = x; tgt.y = y; },
-    get s() { return { st: st, me: me, opp: opp, need: LV[lvl].need, aiNeed: aiNeed, lvl: lvl, mood: mood, pl: { x: pl.x, y: pl.y }, ai: { x: ai.x, y: ai.y }, pucks: pucks.map(function (p) { return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, alive: p.alive }; }) }; },
+    get s() { return { st: st, me: me, opp: opp, need: CLV.need, aiNeed: aiNeed, lvl: lvl, mood: mood, pl: { x: pl.x, y: pl.y }, ai: { x: ai.x, y: ai.y }, pucks: pucks.map(function (p) { return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, alive: p.alive }; }) }; },
+    dbg: dbg, tourStart: function () { SFXLIB.ac && 0; start(tour.step, true); }, tourInfo: function () { return { tour: tour, pk: pk.map(function (q) { return q.type; }), frz: frz, mag: mag, boostT: boostT, streak: streak, tourOn: tourOn, name: oppName }; }, setStep: function (n) { tour.step = n; tour.done = false; saveTour(); }, spawnPk: spawnPk, ai: ai,
     setPuck: function (i, x, y, vx, vy) { var p = pucks[i]; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.alive = true; p.wait = 0; }
   };
 })();
