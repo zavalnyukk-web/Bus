@@ -15,6 +15,7 @@
   .top > * { pointer-events:auto; }
   .top a { color:var(--y); text-decoration:none; white-space:nowrap; background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.25); border-radius:9px; padding:6px 10px; }
   .top span { flex:1; text-align:center; font-size:13px; pointer-events:none; text-shadow:0 1px 3px #000; }
+  @media (max-width:560px) { .top span { font-size:0; } }
   .snd { font:inherit; font-size:13px; font-weight:700; padding:6px 10px; border-radius:9px; border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.4); color:#fff; cursor:pointer; }
   .cb { position:fixed; z-index:6; width:62px; height:62px; border-radius:50%; border:2px solid rgba(255,255,255,.5); background:rgba(20,30,60,.45); color:#fff; font:800 24px system-ui; display:grid; place-items:center; touch-action:none; padding:0; cursor:pointer; bottom:calc(16px + env(safe-area-inset-bottom)); }
   body.pl .mpill { display:none; }
@@ -45,7 +46,7 @@
 </head>
 <body>
 <canvas id="gl" aria-label="Артурович 3D: Порятунок ліцею"></canvas><canvas id="hud"></canvas>
-<div class="top" id="top"><a href="./">← На сайт</a><span>🏃 Артурович 3D</span><button class="snd" id="fs" type="button" aria-label="На весь екран">⛶</button><button class="snd" id="snd" type="button" aria-label="Звук"></button></div>
+<div class="top" id="top"><a href="./">← На сайт</a><span>🏃 Артурович 3D</span><button class="snd" id="bv" type="button" aria-label="Вид камери">👁️ Вид</button><button class="snd" id="fs" type="button" aria-label="На весь екран">⛶</button><button class="snd" id="snd" type="button" aria-label="Звук"></button></div>
 <button class="cb" id="bL" type="button" aria-label="Вліво">◀</button><button class="cb" id="bR" type="button" aria-label="Вправо">▶</button>
 <button class="cb" id="bJ" type="button" aria-label="Стрибок">⬆<small>стрибок</small></button><button class="cb" id="bS" type="button" aria-label="Підкат">⬇<small>підкат</small></button>
 <button class="cb" id="bD" type="button" aria-label="Ривок">💨<small>ривок</small></button><button class="cb" id="bF" type="button" aria-label="Вогонь">🔥</button><button class="cb" id="bW" type="button" aria-label="Свисток">📣<small>свисток</small></button>
@@ -53,7 +54,7 @@
 <div class="ov" id="ov">
   <h1 id="ovh">Артурович 3D: Порятунок ліцею</h1>
   <p id="ovp">Дух Лінощів викрав Ключ від спортзали! Біжи від першого обличчя: двір, спортзала й шкільний автобус, а в кінці — бій із Духом!</p>
-  <p style="font-size:12px;opacity:.85">Свайп ← → — доріжка, ↑ — стрибок, ↓ — підкат; тап по екрану або 🔥 — кидок м’яча. 📣 Свисток збиває все, що летить, і глушить ворогів. 💨 Ривок — крізь перешкоди. Повна шкала «азарт» сповільнює час. ПК: A/D чи стрілки, Пробіл — стрибок, S — підкат, F/X — вогонь, E — свисток, C — ривок. Бонуси: 🍎 здоров’я, скакалка — ривок, гантеля — сила, 📘 книга — питання → щит.</p>
+  <p style="font-size:12px;opacity:.85">Свайп ← → — доріжка, ↑ — стрибок, ↓ — підкат; тап по екрану або 🔥 — кидок м’яча. 📣 Свисток збиває все, що летить, і глушить ворогів. 💨 Ривок — крізь перешкоди. Повна шкала «азарт» сповільнює час. ПК: A/D чи стрілки, Пробіл — стрибок, S — підкат, F/X — вогонь, E — свисток, C — ривок, V — вид камери. Бонуси: 🍎 здоров’я, скакалка — ривок, гантеля — сила, 📘 книга — питання → щит.</p>
   <div id="lv"></div>
   <div id="dm"></div>
   <button class="go" id="go" type="button">Грати</button>
@@ -325,6 +326,12 @@
     M.key = mk(function (b) { for (var i = 0; i < 10; i++) { var a = i / 10 * 6.2832; b.box(Math.cos(a) * 0.4, 0.55 + Math.sin(a) * 0.4, 0, 0.18, 0.18, 0.12, [1, 0.8, 0.15]); } b.box(0, -0.25, 0, 0.14, 1.2, 0.12, [1, 0.8, 0.15]); b.box(0.15, -0.6, 0, 0.3, 0.12, 0.12, [1, 0.8, 0.15]); b.box(0.15, -0.35, 0, 0.3, 0.12, 0.12, [1, 0.8, 0.15]); });
     M.bus = mk(function (b) { b.box(0, 1.5, 0, 2.7, 2.5, 10, [0.98, 0.78, 0.1]); b.box(0, 1.1, 0, 2.74, 0.25, 10.02, [0.08, 0.08, 0.08]); b.box(0, 1.95, 5.02, 2.1, 0.9, 0.06, [0.15, 0.2, 0.3]); b.box(0, 0.6, 5.0, 2.8, 0.35, 0.3, [0.1, 0.1, 0.1]); b.box(0, 2.82, 0, 2.5, 0.1, 9.6, [0.9, 0.9, 0.85]); b.box(0, 1.4, 5.03, 0.04, 1.1, 0.04, [0.2, 0.2, 0.2]); b.box(-0.6, 1.0, 5.04, 0.5, 0.18, 0.04, [0.1, 0.1, 0.1]); for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) b.box(i * 1.38, 0.45, j * 3, 0.25, 0.9, 1.0, [0.06, 0.06, 0.06]); });
     M.cap = mk(function (b) { b.box(0, 0, 0, 1, 1, 1, [1, 1, 1]); });
+    function num8(b) { var W = 0.4, H = 0.6, T = 0.09, cy = 1.17, z = 0.195, c = [1, 1, 1], x = W / 2 - T / 2; b.box(0, cy + H / 2 - T / 2, z, W, T, 0.03, c); b.box(0, cy, z, W, T, 0.03, c); b.box(0, cy - H / 2 + T / 2, z, W, T, 0.03, c); b.box(-x, cy + H / 4, z, T, H / 2, 0.03, c); b.box(x, cy + H / 4, z, T, H / 2, 0.03, c); b.box(-x, cy - H / 4, z, T, H / 2, 0.03, c); b.box(x, cy - H / 4, z, T, H / 2, 0.03, c); }
+    var SU = [0.08, 0.2, 0.62];
+    M.pTorso = mk(function (b) { b.box(0, 1.15, 0, 0.66, 0.74, 0.36, SU); b.box(0, 0.78, 0, 0.68, 0.08, 0.38, [0.92, 0.92, 0.96]); b.box(0, 1.54, 0, 0.7, 0.1, 0.38, [0.92, 0.92, 0.96]); b.box(0, 0.7, 0, 0.64, 0.2, 0.34, [0.06, 0.15, 0.5]); b.box(0, 1.62, 0, 0.16, 0.12, 0.16, SKIN); b.sphere(0, 1.8, 0, 0.25, SKIN, 6, 8); b.box(0, 1.86, 0.05, 0.5, 0.26, 0.42, [0.22, 0.13, 0.08]); b.box(0, 1.98, -0.1, 0.52, 0.08, 0.4, [0.9, 0.15, 0.15]); b.box(-0.26, 1.78, 0, 0.05, 0.12, 0.08, SKIN); b.box(0.26, 1.78, 0, 0.05, 0.12, 0.08, SKIN); num8(b); });
+    M.pLeg = mk(function (b) { b.box(0, -0.4, 0, 0.23, 0.8, 0.25, [0.1, 0.22, 0.6]); b.box(0, -0.4, 0.13, 0.04, 0.78, 0.02, [0.92, 0.92, 0.96]); b.box(0, -0.88, -0.05, 0.27, 0.14, 0.38, [0.95, 0.95, 0.95]); b.box(0, -0.93, -0.05, 0.28, 0.05, 0.4, [0.85, 0.15, 0.15]); });
+    M.pArm = mk(function (b) { b.box(0, -0.33, 0, 0.17, 0.66, 0.17, SU); b.box(0, -0.62, 0, 0.19, 0.08, 0.19, [0.92, 0.92, 0.96]); b.sphere(0, -0.74, 0, 0.1, SKIN, 5, 6); });
+    M.pArmB = mk(function (b) { b.box(0, -0.33, 0, 0.17, 0.66, 0.17, SU); b.box(0, -0.62, 0, 0.19, 0.08, 0.19, [0.92, 0.92, 0.96]); b.sphere(0, -0.74, 0, 0.1, SKIN, 5, 6); b.sphere(0, -0.84, -0.04, 0.14, [0.95, 0.5, 0.12], 6, 8); });
     M.rush = student([0.9, 0.12, 0.12], [0.12, 0.12, 0.14], [0.05, 0.05, 0.06]);
     M.snip = student([0.18, 0.25, 0.2], [0.15, 0.2, 0.16], [0.1, 0.1, 0.1], function (b) { b.box(0.3, 1.15, 0.5, 0.08, 0.08, 1.1, [0.1, 0.1, 0.1]); b.box(0.3, 1.22, 0.05, 0.12, 0.14, 0.3, [0.2, 0.2, 0.2]); b.box(0, 1.92, 0.0, 0.54, 0.2, 0.5, [0.12, 0.2, 0.14]); });
     M.cart = mk(function (b) { b.box(0, 0.5, 0, 1.5, 0.1, 0.9, [0.6, 0.6, 0.65]); b.box(0, 0.8, -0.42, 1.5, 0.5, 0.06, [0.55, 0.55, 0.6]); b.box(-0.72, 0.8, 0, 0.06, 0.5, 0.9, [0.55, 0.55, 0.6]); b.box(0.72, 0.8, 0, 0.06, 0.5, 0.9, [0.55, 0.55, 0.6]); b.box(0, 1.0, -0.6, 1.4, 0.06, 0.06, [0.2, 0.2, 0.2]); b.box(0, 0.8, 0.0, 1.1, 0.4, 0.7, [0.8, 0.55, 0.2]); for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) b.box(i * 0.65, 0.2, j * 0.35, 0.1, 0.4, 0.2, [0.08, 0.08, 0.08]); });
@@ -353,6 +360,9 @@
   }
   buildMeshes();
 
+  var view = 1; try { view = localStorage.getItem(P + "view") === "2" ? 2 : 1; } catch (e) {}
+  function setView(v) { view = v; try { localStorage.setItem(P + "view", String(v)); } catch (e) {} $("bv").textContent = "👁️ Вид " + v; }
+  $("bv").addEventListener("click", function () { setView(view === 1 ? 2 : 1); }); setView(view);
   /* ---------- старт / рівні ---------- */
   function hpStart() { return DIFF.pick(6, 5, 4); }
   function begin(lv) {
@@ -450,7 +460,8 @@
     else if (k === "ArrowDown" || k === "KeyS") { e.preventDefault(); slide(); }
     else if (k === "KeyF" || k === "KeyX" || k === "KeyZ") { e.preventDefault(); firing = true; fire(); }
     else if (k === "KeyE" || k === "KeyQ" || k === "ShiftLeft" || k === "ShiftRight") { e.preventDefault(); whistle(); }
-    else if (k === "KeyC" || k === "KeyV" || k === "ControlLeft") { e.preventDefault(); dash(); }
+    else if (k === "KeyC" || k === "ControlLeft") { e.preventDefault(); dash(); }
+    else if (k === "KeyV") { e.preventDefault(); setView(view === 1 ? 2 : 1); }
   });
   addEventListener("keyup", function (e) { if (e.code === "KeyF" || e.code === "KeyX" || e.code === "KeyZ") firing = false; });
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -806,6 +817,11 @@
     var roll = dx * 0.018 + (Math.random() - 0.5) * shk * 0.09, yaw = dx * 0.012, pitch = cl(vy * 0.004, -0.06, 0.06) - 0.03 + (Math.random() - 0.5) * shk * 0.05;
     if (dying > 0) { var f = 1.1 - dying; cy -= f * 0.9; roll += f * 0.7; pitch -= f * 0.2; }
     camP = [cx, cy, -dist]; camQ = Q.euler(yaw, pitch, roll);
+    if (view === 2) {
+      var pt = innerWidth < innerHeight, hz = pt ? 5.6 : 4.8, hy = pt ? 3.0 : 2.7, skx = cx - px * 0.92, sky = cy - (camH + py * 0.85 + bob);
+      camP = [px * 0.8 + skx, hy + py * 0.45 + sky - (slideT > 0 && onG ? 0.3 : 0) - (dying > 0 ? (1.1 - dying) * 0.5 : 0), -dist + hz];
+      camQ = Q.mul(Q.look(V.sub([px * 0.95, 1.1 + py * 0.3, -dist - 10], camP), [0, 1, 0]), Q.axis([0, 0, 1], roll));
+    }
     fovNow = (innerWidth < innerHeight ? 1.5 : 1.25) + (boost > 0 ? 0.14 : 0) + Math.min(0.1, (spd - 15) * 0.004);
   }
   function drawTel(e) {
@@ -894,9 +910,29 @@
       var ob = obs[i]; a = ob.d - dist; if (!ob.beam || ob.dead || a > 105 || a < -4) continue;
       put(E.shapes.cyl, ob.x, 5, -ob.d, 0, 1.7, 10, 1.7, [0.9, 0.95, 1], 1.3, 0.22); put(E.shapes.cyl, ob.x, 0.1, -ob.d, 0, 3.4, 0.06, 3.4, [1, 1, 0.8], 1.8, 0.5);
     }
+    if (view === 2) drawPlayer();
     for (i = 0; i < halos.length; i++) E.sprite(halos[i][0], halos[i][1], halos[i][2], halos[i][3], 1.2);
     for (i = 0; i < parts.length; i++) { var q = parts[i]; E.sprite(q.p, q.s, q.c, cl(q.l / q.l0, 0, 1) * 0.9, q.em || 1.2); }
-    drawHands();
+    if (view === 1) drawHands();
+  }
+  function drawPlayer() {
+    var S = 1.12, run = onG && slideT <= 0 && dying <= 0 ? 1 : 0, ph = stepPh * 2, sw = Math.sin(ph), yo = run ? Math.abs(Math.cos(ph)) * 0.07 : 0, pitch = 0, zo = 0;
+    var lL = sw * 0.9 * run, lR = -sw * 0.9 * run, aL = -sw * 0.8 * run, aR = sw * 0.8 * run;
+    var fk = cl(recoil / 0.12, 0, 1), wk = cl(whisT / 0.5, 0, 1), sliding = slideT > 0 && onG, dashing = dashT > 0 || boost > 0;
+    if (!onG) { lL = 0.9; lR = -0.5; aL = 2.2; aR = 1.8; }
+    if (sliding) { pitch = 1.1; yo = -0.3; zo = -0.8; lL = 0.1; lR = 0.1; aL = -0.4; aR = -0.4; }
+    else if (dashing) { pitch = -0.4; aL = -1.3; aR = -1.3; lL = sw * 1.1; lR = -sw * 1.1; }
+    aR = lerp(aR, 1.6, fk); aL = lerp(aL, 2.8, wk);
+    if (dying > 0) { var f = cl(1.1 - dying, 0, 1.1); pitch = -f * 1.35; yo = -f * 0.45; zo = -f * 0.5; lL = lR = 0.3 * f; aL = aR = 2.2 * f; }
+    var B = [px, py + yo, -dist + zo], bq = Q.axis([1, 0, 0], pitch), blink = inv > 0 && dying <= 0 && Math.sin(t * 40) > 0, col = blink ? [1.8, 1.8, 1.8] : [1, 1, 1];
+    function part(m, lp, lq) { E.draw(m, G3.mTRS(V.add(B, Q.rot(bq, V.mul(lp, S))), Q.mul(bq, lq), [S, S, S]), col, { em: 0.04 }); }
+    put(E.shapes.cyl, px, 0.08, -dist, 0, 1.1, 0.02, 1.1, [0, 0, 0], 0, 0.3);
+    part(M.pTorso, [0, 0, 0], QI);
+    part(M.pLeg, [-0.17, 0.85, 0], Q.axis([1, 0, 0], lL)); part(M.pLeg, [0.17, 0.85, 0], Q.axis([1, 0, 0], lR));
+    part(M.pArm, [-0.4, 1.45, 0], Q.axis([1, 0, 0], aL)); part(fireCd < 0.15 ? M.pArmB : M.pArm, [0.4, 1.45, 0], Q.axis([1, 0, 0], aR));
+    if (wk > 0) { var wp = V.add(B, Q.rot(bq, V.mul([-0.4, 1.45 + 0.76 * Math.cos(2.8), -0.76 * Math.sin(2.8)], S))); put(E.shapes.box, wp[0], wp[1], wp[2], 0, 0.1, 0.07, 0.16, [1, 1, 1], 0.6); }
+    if (shield) put(E.shapes.sphere, px, py + 1.0, -dist, 0, 2.8, 2.8, 2.8, [0.4, 0.8, 1], 1, 0.25 + 0.08 * Math.sin(t * 12));
+    if (dashing) halo([px, py + 1, -dist + 0.8], 2.6, [0.6, 0.9, 1], 0.35);
   }
   function place(m, lp, lq, col) { E.draw(m, G3.mTRS(V.add(camP, Q.rot(camQ, lp)), Q.mul(camQ, lq), [0.62, 0.62, 0.62]), col || [1, 1, 1], {}); }
   function drawHands() {
@@ -935,7 +971,7 @@
     for (i = 0; i < ens.length; i++) { var en = ens[i]; if (en.dead || !en.tank || en.d - dist > 70 || en.d < dist) continue; var pr = E.project([en.x, 2.9, -en.d]); if (!pr.ok) continue; var bw2 = 40; h.fillStyle = "rgba(0,0,0,.5)"; h.fillRect(pr.x * w - bw2 / 2 - 1, pr.y * hh - 1, bw2 + 2, 8); h.fillStyle = "#ff5a4a"; h.fillRect(pr.x * w - bw2 / 2, pr.y * hh, bw2 * en.hp / 3, 6); }
     for (i = 0; i < drs.length; i++) { var dq = drs[i], dp = E.project([dq.x, 1, -dq.di]); if (dp.ok && dp.x > 0 && dp.x < 1) tx("⚠", dp.x * w, dp.y * hh - 30, 22, "#ff4040", "center"); }
     for (i = 0; i < pops.length; i++) { var pp = pops[i], pq = E.project(pp.p); if (!pq.ok) continue; h.globalAlpha = 1 - pp.t; tx(pp.txt, pq.x * w, pq.y * hh - 8, 18, pp.c, "center"); h.globalAlpha = 1; }
-    h.fillStyle = "rgba(255,255,255,.35)"; h.beginPath(); h.arc(w / 2, hh * 0.5, 3, 0, 6.283); h.fill();
+    var chp = view === 2 ? E.project([px, 1.1, -dist - 14]) : { ok: true, x: 0.5, y: 0.5 }; if (chp.ok) { h.fillStyle = "rgba(255,255,255,.4)"; h.beginPath(); h.arc(chp.x * w, chp.y * hh, 3, 0, 6.283); h.fill(); }
     var segW = Math.min(26, (w * 0.45) / hpMax - 4), x0 = 10;
     for (i = 0; i < hpMax; i++) { h.fillStyle = "rgba(0,0,0,.5)"; h.fillRect(x0 + i * (segW + 4) - 1, TOP - 1, segW + 2, 16); h.fillStyle = i < hp ? (hp <= 1 ? (Math.sin(t * 10) > 0 ? "#ff3030" : "#a01010") : "#ff4a5a") : "rgba(255,255,255,.15)"; h.fillRect(x0 + i * (segW + 4), TOP, segW, 14); }
     if (shield) { tx("🛡", x0 + hpMax * (segW + 4) + 2, TOP - 4, 20); }
@@ -975,8 +1011,8 @@
   __hooks.draw = draw; __hooks.next = function () { $("go").click(); };
   __hooks.warp = function (p) { dist = Math.min(dist + p, LV[L].len - 1); };
   __hooks.warpEnd = function () { dist = LV[L].len - 0.5; };
-  __hooks.levels = function () { return LV.length; };
-  __hooks.state = function () { return { mode: mode, level: L, hp: hp, hpMax: hpMax, score: Math.round(score), kills: kills, combo: combo, dist: Math.round(dist), len: LV[L].len, py: py, lane: lane, px: px, onG: onG, slide: slideT > 0, spd: Math.round(spd * 10) / 10, shield: shield, boost: boost, power: power, whisCd: whisCd, dashCd: dashCd, azart: azart, azT: azT, near: lvNear, lvKills: lvKills, lost: lvHpLost, stars: stars.slice(), unl: unl, boss: boss ? { bt: boss.bt, hp: boss.hp, max: boss.max, st: boss.st, ph: boss.ph, x: boss.x, ah: boss.ah } : null, key: key ? { d: key.d, x: key.x } : null, quiz: quizQ ? { ok: quizQ.ok } : null, inv: inv, dying: dying, calls: E.calls, heat: heat, nobs: obs.length, nens: ens.length, neps: eps.length }; };
+  __hooks.view = function (v) { setView(v); }; __hooks.levels = function () { return LV.length; };
+  __hooks.state = function () { return { mode: mode, view: view, level: L, hp: hp, hpMax: hpMax, score: Math.round(score), kills: kills, combo: combo, dist: Math.round(dist), len: LV[L].len, py: py, lane: lane, px: px, onG: onG, slide: slideT > 0, spd: Math.round(spd * 10) / 10, shield: shield, boost: boost, power: power, whisCd: whisCd, dashCd: dashCd, azart: azart, azT: azT, near: lvNear, lvKills: lvKills, lost: lvHpLost, stars: stars.slice(), unl: unl, boss: boss ? { bt: boss.bt, hp: boss.hp, max: boss.max, st: boss.st, ph: boss.ph, x: boss.x, ah: boss.ah } : null, key: key ? { d: key.d, x: key.x } : null, quiz: quizQ ? { ok: quizQ.ok } : null, inv: inv, dying: dying, calls: E.calls, heat: heat, nobs: obs.length, nens: ens.length, neps: eps.length }; };
   __hooks.obstacles = function () { return obs.filter(function (o) { return !o.dead; }).map(function (o) { return { t: o.t, x: o.x, vx: o.vx || 0, a: o.d - dist, hw: o.hw, dl: o.dl, y0: o.y0, y1: o.y1, used: o.used, beam: !!o.beam, mine: !!o.mine, pit: !!o.pit }; }); };
   __hooks.enemies = function () { return ens.filter(function (e) { return !e.dead; }).map(function (e) { return { x: e.x, a: e.d - dist, hp: e.hp, tank: !!e.tank, rush: !!e.rush, sn: !!e.sn, fly: !!e.fly, aim: e.aim || 0, tx: e.tx || 0, tel: e.tel, stun: e.stun }; }); };
   __hooks.drones = function () { return drs.map(function (d) { return { x: d.x, a: d.di - dist, t: d.t, T: d.T }; }); };
