@@ -359,8 +359,109 @@
     M.handL = mk(function (b) { b.box(0, 0, 0.5, 0.17, 0.17, 1.0, [0.15, 0.3, 0.78]); b.box(0, 0.088, 0.5, 0.05, 0.02, 1.0, [1, 1, 1]); b.box(0, 0, 0.02, 0.2, 0.2, 0.1, [0.92, 0.92, 0.95]); b.sphere(0, 0, -0.05, 0.1, SKIN, 5, 6); b.box(0, 0.07, -0.12, 0.05, 0.05, 0.14, [0.95, 0.95, 0.95]); b.sphere(0, 0.08, -0.2, 0.05, [0.95, 0.95, 0.95], 4, 6); b.box(0, -0.1, -0.02, 0.01, 0.2, 0.01, [0.9, 0.1, 0.1]); });
   }
   buildMeshes();
+  /* ---------- Артурович: заокруглені (м’які) меші ---------- */
+  function smb() {
+    var P = [], N = [], C = [], I = [], B = {};
+    function nv(x, y, z) { var l = Math.sqrt(x * x + y * y + z * z) || 1; return [x / l, y / l, z / l]; }
+    B.ell = function (cx, cy, cz, rx, ry, rz, col, nl, nm) {
+      nl = nl || 8; nm = nm || 14; var base = P.length / 3, i, j;
+      for (i = 0; i <= nl; i++) { var th = i / nl * Math.PI, sy = Math.cos(th), sr = Math.sin(th); for (j = 0; j <= nm; j++) { var ph = j / nm * 6.2832, sx = sr * Math.cos(ph), sz = sr * Math.sin(ph), n = nv(sx / rx, sy / ry, sz / rz); P.push(cx + rx * sx, cy + ry * sy, cz + rz * sz); N.push(n[0], n[1], n[2]); C.push(col[0], col[1], col[2]); } }
+      for (i = 0; i < nl; i++) for (j = 0; j < nm; j++) { var a = base + i * (nm + 1) + j; I.push(a, a + 1, a + nm + 2, a, a + nm + 2, a + nm + 1); }
+    };
+    B.lmb = function (p0, p1, r0, r1, col, seg, caps, bulge) {
+      seg = seg || 10; var a = V.sub(p1, p0), len = V.len(a) || 1e-4, k, j; a = V.mul(a, 1 / len);
+      var tt = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u = V.norm(V.cross(tt, a)), v = V.cross(a, u), slope = (r0 - r1) / len, base = P.length / 3;
+      for (k = 0; k <= 2; k++) { var f = k / 2, r = (r0 + (r1 - r0) * f) * (k === 1 ? (bulge || 1.06) : 1), c = V.add(p0, V.mul(a, len * f));
+        for (j = 0; j <= seg; j++) { var ph = j / seg * 6.2832, rd = V.add(V.mul(u, Math.cos(ph)), V.mul(v, Math.sin(ph))), n = V.norm(V.add(rd, V.mul(a, slope))), p = V.add(c, V.mul(rd, r)); P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); C.push(col[0], col[1], col[2]); } }
+      for (k = 0; k < 2; k++) for (j = 0; j < seg; j++) { var A = base + k * (seg + 1) + j; I.push(A, A + 1, A + seg + 2, A, A + seg + 2, A + seg + 1); }
+      if (caps) { B.ell(p0[0], p0[1], p0[2], r0, r0, r0, col, 6, seg); B.ell(p1[0], p1[1], p1[2], r1, r1, r1, col, 6, seg); }
+    };
+    B.quadN = function (pts, col) {
+      var g = V.cross(V.sub(pts[1].p, pts[0].p), V.sub(pts[2].p, pts[0].p)), n = V.add(V.add(pts[0].n, pts[1].n), V.add(pts[2].n, pts[3].n)), o = V.dot(g, n) >= 0 ? [0, 1, 2, 3] : [0, 3, 2, 1], base = P.length / 3, i;
+      for (i = 0; i < 4; i++) { var q = pts[o[i]]; P.push(q.p[0], q.p[1], q.p[2]); N.push(q.n[0], q.n[1], q.n[2]); C.push(col[0], col[1], col[2]); }
+      I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+    B.build = function () {
+      var mk1 = function (t, d) { var bf = gl.createBuffer(); gl.bindBuffer(t, bf); gl.bufferData(t, d, gl.STATIC_DRAW); return bf; };
+      return { vb: mk1(gl.ARRAY_BUFFER, new Float32Array(P)), nb: mk1(gl.ARRAY_BUFFER, new Float32Array(N)), cb: mk1(gl.ARRAY_BUFFER, new Float32Array(C)), ib: mk1(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I)), n: I.length };
+    };
+    return B;
+  }
+  function surfF(cx, cy, cz, rx, ry, rz, ax, sg) {
+    return function (u, v, lift) {
+      var x, y, z, s, n;
+      if (ax === "z") { x = cx + sg * u; y = cy + v; s = 1 - (x - cx) * (x - cx) / (rx * rx) - (y - cy) * (y - cy) / (ry * ry); z = cz + sg * rz * Math.sqrt(Math.max(s, 0.03)); }
+      else { z = cz - sg * u; y = cy + v; s = 1 - (z - cz) * (z - cz) / (rz * rz) - (y - cy) * (y - cy) / (ry * ry); x = cx + sg * rx * Math.sqrt(Math.max(s, 0.03)); }
+      n = V.norm([(x - cx) / (rx * rx), (y - cy) / (ry * ry), (z - cz) / (rz * rz)]);
+      return { p: [x + n[0] * lift, y + n[1] * lift, z + n[2] * lift], n: n };
+    };
+  }
+  function digit8(b, fn, W, H, wd, dark) {
+    function ring(cv, ru, rv, w, c, lift) {
+      var N = 22, k;
+      for (k = 0; k < N; k++) {
+        var a0 = k / N * 6.2832, a1 = (k + 1) / N * 6.2832, o = [[w / 2, a0], [w / 2, a1], [-w / 2, a1], [-w / 2, a0]];
+        b.quadN(o.map(function (q) { return fn((ru + q[0]) * Math.cos(q[1]), cv + (rv + q[0]) * Math.sin(q[1]), lift); }), c);
+      }
+    }
+    var wh = [1, 1, 1], bl = dark || [0.06, 0.06, 0.08];
+    ring(H * 0.26, W * 0.4, H * 0.22, wd + 0.04, wh, 0.004); ring(-H * 0.24, W * 0.5, H * 0.27, wd + 0.04, wh, 0.004);
+    ring(H * 0.26, W * 0.4, H * 0.22, wd, bl, 0.009); ring(-H * 0.24, W * 0.5, H * 0.27, wd, bl, 0.009);
+  }
+  function buildHero() {
+    var SK = [0.96, 0.74, 0.62], SK2 = [0.88, 0.62, 0.5], GR = [0.6, 0.62, 0.68], GR2 = [0.74, 0.76, 0.8], PN = [0.08, 0.08, 0.1], WH = [0.96, 0.96, 0.98], PU = [0.52, 0.25, 0.88], BD = [0.82, 0.34, 0.1], SH = [0.13, 0.13, 0.17], BK = [0.04, 0.04, 0.05], i, s;
+    var b = smb();
+    /* тулуб + голова */
+    b.ell(0, 0.99, 0, 0.3, 0.2, 0.2, PN, 8, 14); b.ell(0, 1.14, 0, 0.31, 0.2, 0.2, GR, 8, 14); b.ell(0, 1.38, 0, 0.38, 0.3, 0.23, GR, 10, 16);
+    b.ell(-0.38, 1.52, 0, 0.14, 0.12, 0.14, GR, 6, 10); b.ell(0.38, 1.52, 0, 0.14, 0.12, 0.14, GR, 6, 10);
+    b.lmb([0, 1.54, 0], [0, 1.72, 0], 0.105, 0.095, SK2, 12);
+    b.ell(0, 1.58, 0, 0.17, 0.05, 0.155, GR2, 6, 14); b.ell(-0.075, 1.55, -0.14, 0.075, 0.035, 0.06, GR2, 5, 8); b.ell(0.075, 1.55, -0.14, 0.075, 0.035, 0.06, GR2, 5, 8);
+    b.ell(0, 1.86, 0, 0.27, 0.31, 0.28, SK, 12, 18);
+    b.ell(-0.27, 1.84, 0.01, 0.04, 0.075, 0.05, SK2, 6, 8); b.ell(0.27, 1.84, 0.01, 0.04, 0.075, 0.05, SK2, 6, 8);
+    b.ell(0, 1.7, -0.085, 0.255, 0.16, 0.19, BD, 8, 16); b.ell(0, 1.62, -0.11, 0.17, 0.1, 0.14, BD, 6, 12);
+    b.ell(-0.05, 1.77, -0.262, 0.07, 0.024, 0.035, BD, 5, 8); b.ell(0.05, 1.77, -0.262, 0.07, 0.024, 0.035, BD, 5, 8);
+    b.ell(0, 1.712, -0.268, 0.105, 0.045, 0.03, [0.3, 0.05, 0.06], 5, 12); b.ell(0, 1.73, -0.28, 0.09, 0.022, 0.02, [0.99, 0.99, 0.99], 4, 12); b.ell(-0.1, 1.72, -0.255, 0.025, 0.03, 0.03, BD, 4, 6); b.ell(0.1, 1.72, -0.255, 0.025, 0.03, 0.03, BD, 4, 6);
+    b.ell(0, 1.83, -0.29, 0.05, 0.055, 0.05, SK2, 6, 8);
+    for (s = -1; s <= 1; s += 2) {
+      b.ell(s * 0.1, 1.9, -0.25, 0.063, 0.07, 0.045, [1, 1, 1], 7, 10); b.ell(s * 0.1, 1.9, -0.288, 0.04, 0.045, 0.018, [0.36, 0.22, 0.12], 5, 8); b.ell(s * 0.1, 1.9, -0.3, 0.022, 0.026, 0.012, [0.02, 0.02, 0.02], 4, 6); b.ell(s * 0.155, 1.78, -0.235, 0.05, 0.04, 0.04, SK, 5, 8);
+      b.lmb([s * 0.16, 2.0, -0.22], [s * 0.05, 2.02, -0.26], 0.011, 0.011, [0.62, 0.28, 0.1], 6, true);
+    }
+    /* шнурок і свисток */
+    for (i = 0; i < 16; i++) { var a = i / 16 * 6.2832; b.ell(Math.cos(a) * 0.125, 1.58, Math.sin(a) * 0.115, 0.017, 0.017, 0.017, BK, 4, 6); }
+    for (s = -1; s <= 1; s += 2) b.lmb([s * 0.11, 1.58, -0.08], [s * 0.015, 1.23, -0.215], 0.013, 0.013, BK, 6, false);
+    b.ell(0, 1.21, -0.225, 0.032, 0.042, 0.05, BK, 6, 8); b.ell(0, 1.235, -0.255, 0.022, 0.02, 0.03, [0.8, 0.8, 0.85], 4, 8);
+    digit8(b, surfF(0, 1.38, 0, 0.38, 0.3, 0.23, "z", 1), 0.26, 0.36, 0.045, null);
+    M.hTorso = b.build();
+    /* руки */
+    function upArm(side) { var q = smb(); q.lmb([0, 0.02, 0], [0, -0.2, 0], 0.125, 0.11, GR, 12, true); q.lmb([0, -0.17, 0], [0, -0.3, 0], 0.098, 0.085, SK, 10, false, 1.1); q.ell(0, -0.3, 0, 0.085, 0.085, 0.085, SK, 6, 10); if (side > 0) digit8(q, surfF(0, -0.1, 0, 0.125, 0.15, 0.125, "x", 1), 0.1, 0.14, 0.022, null); return q.build(); }
+    M.hUpR = upArm(1); M.hUpL = upArm(-1);
+    function fore(ball) { var q = smb(); q.lmb([0, 0, 0], [0, -0.22, 0], 0.085, 0.068, SK, 10, false, 1.1); q.lmb([0, -0.17, 0], [0, -0.23, 0], 0.079, 0.079, PU, 12); q.ell(0, -0.33, 0, 0.078, 0.098, 0.07, SK, 7, 10); q.ell(-0.01, -0.3, -0.07, 0.03, 0.04, 0.038, SK, 5, 8);
+      for (i = 0; i < 3; i++) q.ell(-0.04 + i * 0.04, -0.41, -0.025, 0.02, 0.04, 0.03, SK, 4, 6);
+      if (ball) { q.ell(0, -0.42, -0.04, 0.14, 0.14, 0.14, [0.96, 0.5, 0.12], 8, 12); q.ell(0, -0.42, -0.04, 0.143, 0.006, 0.143, BK, 3, 14); q.ell(0, -0.42, -0.04, 0.006, 0.143, 0.143, BK, 14, 3); }
+      return q.build(); }
+    M.hForeL = fore(false); M.hForeR = fore(false); M.hForeRB = fore(true);
+    /* ноги */
+    function thigh(side) { var q = smb(); q.lmb([0, 0, 0], [0, -0.5, 0], 0.175, 0.128, PN, 12, true, 1.05); q.lmb([side * 0.175, -0.02, 0], [side * 0.133, -0.48, 0], 0.013, 0.013, WH, 5, true);
+      for (i = 0; i < 3; i++) { var yy = -0.13 - i * 0.11; q.lmb([side * 0.168, yy, 0.05], [side * 0.176, yy - 0.04, 0], 0.011, 0.011, WH, 5, true); q.lmb([side * 0.168, yy, -0.05], [side * 0.176, yy - 0.04, 0], 0.011, 0.011, WH, 5, true); }
+      if (side > 0) digit8(q, surfF(0, -0.2, 0, 0.16, 0.24, 0.16, "z", -1), 0.12, 0.16, 0.026, null);
+      return q.build(); }
+    M.hThiR = thigh(1); M.hThiL = thigh(-1);
+    function shin() { var q = smb(); q.ell(0, 0, 0, 0.128, 0.128, 0.128, PN, 8, 12); q.lmb([0, 0, 0], [0, -0.4, 0], 0.128, 0.085, PN, 12, false, 1.04); q.lmb([0.126, 0, 0], [0.09, -0.4, 0], 0.012, 0.012, WH, 5, true); q.lmb([-0.126, 0, 0], [-0.09, -0.4, 0], 0.012, 0.012, WH, 5, true);
+      q.ell(0, -0.46, -0.07, 0.105, 0.07, 0.195, SH, 8, 12); q.ell(0, -0.52, -0.07, 0.11, 0.028, 0.205, WH, 5, 12); q.ell(0, -0.44, 0.1, 0.055, 0.04, 0.03, WH, 4, 8);
+      for (s = -1; s <= 1; s += 2) for (i = 0; i < 3; i++) q.lmb([s * 0.1, -0.4 - i * 0.012, -0.12 + i * 0.06 - 0.0], [s * 0.104, -0.47 - i * 0.012, -0.04 + i * 0.06 - 0.0], 0.008, 0.008, WH, 4, false);
+      return q.build(); }
+    M.hShin = shin();
+    /* руки від першого обличчя (рука лежить уздовж +z, кулак біля початку координат) */
+    function fp(whistle) { var q = smb(); q.lmb([0, 0, 1.0], [0, 0, 0.12], 0.1, 0.07, SK, 12, false, 1.1); q.lmb([0, 0, 1.3], [0, 0, 0.85], 0.14, 0.12, GR, 12, false); q.lmb([0, 0, 0.36], [0, 0, 0.27], 0.083, 0.083, PU, 12);
+      q.ell(0, 0, 0, 0.085, 0.075, 0.105, SK, 7, 10); q.ell(0.07, -0.01, -0.03, 0.03, 0.03, 0.06, SK, 5, 8); for (i = 0; i < 4; i++) q.ell(-0.045 + i * 0.03, 0.045, -0.09, 0.018, 0.022, 0.05, SK, 4, 6);
+      if (whistle) { q.ell(0, 0.075, -0.11, 0.032, 0.026, 0.055, BK, 5, 8); q.ell(0, 0.09, -0.15, 0.02, 0.018, 0.03, [0.8, 0.8, 0.85], 4, 6); q.lmb([0, 0.07, -0.05], [0.05, 0.3, 0.6], 0.008, 0.008, BK, 5, false); }
+      return q.build(); }
+    M.handR = fp(false); M.handL = fp(true);
+    M.ballH = (function () { var q = smb(); q.ell(0, 0.1, -0.13, 0.15, 0.15, 0.15, [0.96, 0.5, 0.12], 8, 12); q.ell(0, 0.1, -0.13, 0.153, 0.006, 0.153, BK, 3, 14); q.ell(0, 0.1, -0.13, 0.006, 0.153, 0.153, BK, 14, 3); return q.build(); })();
+  }
+  buildHero();
 
-  var view = 1; try { view = localStorage.getItem(P + "view") === "2" ? 2 : 1; } catch (e) {}
+  var dbgCam = null, view = 1; try { view = localStorage.getItem(P + "view") === "2" ? 2 : 1; } catch (e) {}
   function setView(v) { view = v; try { localStorage.setItem(P + "view", String(v)); } catch (e) {} $("bv").textContent = "👁️ Вид " + v; }
   $("bv").addEventListener("click", function () { setView(view === 1 ? 2 : 1); }); setView(view);
   /* ---------- старт / рівні ---------- */
@@ -822,6 +923,7 @@
       camP = [px * 0.8 + skx, hy + py * 0.45 + sky - (slideT > 0 && onG ? 0.3 : 0) - (dying > 0 ? (1.1 - dying) * 0.5 : 0), -dist + hz];
       camQ = Q.mul(Q.look(V.sub([px * 0.95, 1.1 + py * 0.3, -dist - 10], camP), [0, 1, 0]), Q.axis([0, 0, 1], roll));
     }
+    if (dbgCam) { camP = dbgCam.p; camQ = Q.look(V.sub(dbgCam.t, dbgCam.p), [0, 1, 0]); }
     fovNow = (innerWidth < innerHeight ? 1.5 : 1.25) + (boost > 0 ? 0.14 : 0) + Math.min(0.1, (spd - 15) * 0.004);
   }
   function drawTel(e) {
@@ -916,21 +1018,31 @@
     if (view === 1) drawHands();
   }
   function drawPlayer() {
-    var S = 1.12, run = onG && slideT <= 0 && dying <= 0 ? 1 : 0, ph = stepPh * 2, sw = Math.sin(ph), yo = run ? Math.abs(Math.cos(ph)) * 0.07 : 0, pitch = 0, zo = 0;
-    var lL = sw * 0.9 * run, lR = -sw * 0.9 * run, aL = -sw * 0.8 * run, aR = sw * 0.8 * run;
+    var S = 0.92, run = onG && slideT <= 0 && dying <= 0 ? 1 : 0, ph = stepPh * 2, sw = Math.sin(ph), cw = Math.cos(ph), yo = run ? Math.abs(cw) * 0.06 : 0, pitch = 0, zo = 0, lean = 0.1 * run;
+    var hL = sw * 0.95 * run, hR = -sw * 0.95 * run, kL = run * (0.2 + 0.95 * Math.max(0, cw)), kR = run * (0.2 + 0.95 * Math.max(0, -cw));
+    var sL = -sw * 0.9 * run, sR = sw * 0.9 * run, eL = run * 1.25, eR = run * 1.25, spr = 0.1;
     var fk = cl(recoil / 0.12, 0, 1), wk = cl(whisT / 0.5, 0, 1), sliding = slideT > 0 && onG, dashing = dashT > 0 || boost > 0;
-    if (!onG) { lL = 0.9; lR = -0.5; aL = 2.2; aR = 1.8; }
-    if (sliding) { pitch = 1.1; yo = -0.3; zo = -0.8; lL = 0.1; lR = 0.1; aL = -0.4; aR = -0.4; }
-    else if (dashing) { pitch = -0.4; aL = -1.3; aR = -1.3; lL = sw * 1.1; lR = -sw * 1.1; }
-    aR = lerp(aR, 1.6, fk); aL = lerp(aL, 2.8, wk);
-    if (dying > 0) { var f = cl(1.1 - dying, 0, 1.1); pitch = -f * 1.35; yo = -f * 0.45; zo = -f * 0.5; lL = lR = 0.3 * f; aL = aR = 2.2 * f; }
+    if (!onG) { hL = 1.0; hR = -0.35; kL = 1.1; kR = 0.5; sL = 2.0; sR = 1.7; eL = 0.5; eR = 0.5; spr = 0.35; lean = 0.05; }
+    if (sliding) { pitch = 1.15; yo = -0.28; zo = -0.7; hL = 0.15; hR = 0.1; kL = 0.1; kR = 0.1; sL = -0.5; sR = -0.5; eL = 0.3; eR = 0.3; lean = 0; }
+    else if (dashing) { pitch = -0.35; sL = -1.5; sR = -1.5; eL = 0.5; eR = 0.5; hL = sw * 1.2; hR = -sw * 1.2; kL = 0.3 + 0.9 * Math.max(0, cw); kR = 0.3 + 0.9 * Math.max(0, -cw); lean = 0.1; }
+    sR = lerp(sR, 1.75, fk); eR = lerp(eR, 0.15, fk); sL = lerp(sL, 1.05, wk); eL = lerp(eL, 2.35, wk);
+    if (dying > 0) { var f = cl(1.1 - dying, 0, 1.1); pitch = -f * 1.35; yo = -f * 0.45; zo = -f * 0.5; hL = hR = 0.3 * f; kL = kR = 0.4 * f; sL = sR = 2.2 * f; eL = eR = 0.3; lean = 0; }
     var B = [px, py + yo, -dist + zo], bq = Q.axis([1, 0, 0], pitch), blink = inv > 0 && dying <= 0 && Math.sin(t * 40) > 0, col = blink ? [1.8, 1.8, 1.8] : [1, 1, 1];
-    function part(m, lp, lq) { E.draw(m, G3.mTRS(V.add(B, Q.rot(bq, V.mul(lp, S))), Q.mul(bq, lq), [S, S, S]), col, { em: 0.04 }); }
+    function at(lp) { return V.add(B, Q.rot(bq, V.mul(lp, S))); }
+    function part(m, pos, q) { E.draw(m, G3.mTRS(pos, q, [S, S, S]), col, { em: 0.04 }); }
     put(E.shapes.cyl, px, 0.08, -dist, 0, 1.1, 0.02, 1.1, [0, 0, 0], 0, 0.3);
-    part(M.pTorso, [0, 0, 0], QI);
-    part(M.pLeg, [-0.17, 0.85, 0], Q.axis([1, 0, 0], lL)); part(M.pLeg, [0.17, 0.85, 0], Q.axis([1, 0, 0], lR));
-    part(M.pArm, [-0.4, 1.45, 0], Q.axis([1, 0, 0], aL)); part(fireCd < 0.15 ? M.pArmB : M.pArm, [0.4, 1.45, 0], Q.axis([1, 0, 0], aR));
-    if (wk > 0) { var wp = V.add(B, Q.rot(bq, V.mul([-0.4, 1.45 + 0.76 * Math.cos(2.8), -0.76 * Math.sin(2.8)], S))); put(E.shapes.box, wp[0], wp[1], wp[2], 0, 0.1, 0.07, 0.16, [1, 1, 1], 0.6); }
+    var tq = Q.mul(bq, Q.mul(Q.axis([1, 0, 0], -lean), Q.axis([0, 1, 0], sw * 0.12 * run))), hip = at([0, 0.97, 0]);
+    part(M.hTorso, V.sub(hip, Q.rot(tq, [0, 0.97 * S, 0])), tq);
+    function leg(side, th, kn, mesh) {
+      var p0 = at([side * 0.14, 0.97, 0]), q1 = Q.mul(bq, Q.axis([1, 0, 0], th)); part(mesh, p0, q1);
+      var p1 = V.add(p0, Q.rot(q1, [0, -0.5 * S, 0])); part(M.hShin, p1, Q.mul(q1, Q.axis([1, 0, 0], -kn)));
+    }
+    leg(-1, hL, kL, M.hThiL); leg(1, hR, kR, M.hThiR);
+    function arm(side, sh, el, up, fore) {
+      var p0 = V.add(hip, Q.rot(tq, V.mul([side * 0.43, 0.53, 0], S))), q1 = Q.mul(tq, Q.mul(Q.axis([1, 0, 0], sh), Q.axis([0, 0, 1], side * spr))); part(up, p0, q1);
+      var p1 = V.add(p0, Q.rot(q1, [0, -0.3 * S, 0])); part(fore, p1, Q.mul(q1, Q.axis([1, 0, 0], el)));
+    }
+    arm(-1, sL, eL, M.hUpL, M.hForeL); arm(1, sR, eR, M.hUpR, fireCd < 0.15 ? M.hForeRB : M.hForeR);
     if (shield) put(E.shapes.sphere, px, py + 1.0, -dist, 0, 2.8, 2.8, 2.8, [0.4, 0.8, 1], 1, 0.25 + 0.08 * Math.sin(t * 12));
     if (dashing) halo([px, py + 1, -dist + 0.8], 2.6, [0.6, 0.9, 1], 0.35);
   }
@@ -940,7 +1052,7 @@
     gl.clear(gl.DEPTH_BUFFER_BIT);
     var run = onG && slideT <= 0 ? 1 : 0.25, bob = Math.sin(stepPh * 2) * 0.03 * run, sw = Math.cos(stepPh * 2) * 0.05 * run, rc = cl(recoil / 0.12, 0, 1), lift = slideT > 0 ? -0.12 : py > 0 ? 0.05 : 0;
     var wh = cl(whisT / 0.5, 0, 1), c = inv > 0 && Math.sin(t * 40) > 0 ? [1.5, 1.5, 1.5] : [1, 1, 1];
-    var rp = [0.26, -0.27 + bob + lift, -0.7 + sw - rc * 0.28], rq = Q.mul(Q.axis([1, 0, 0], 0.5 - rc * 0.25), Q.axis([0, 1, 0], 0.12));
+    var rp = [0.27, -0.3 + bob + lift, -0.72 + sw - rc * 0.28], rq = Q.mul(Q.axis([1, 0, 0], 0.45 - rc * 0.3), Q.axis([0, 1, 0], 0.14));
     place(M.handR, rp, rq, c); if (fireCd < 0.15) place(M.ballH, rp, rq, c);
     var lp = [-0.26 + wh * 0.2, -0.3 - bob + lift + wh * 0.3, -0.7 - sw - wh * 0.15], lq = Q.mul(Q.axis([1, 0, 0], 0.5 + wh * 0.5), Q.axis([0, 1, 0], -0.12 - wh * 0.3));
     place(M.handL, lp, lq, c);
@@ -1011,7 +1123,7 @@
   __hooks.draw = draw; __hooks.next = function () { $("go").click(); };
   __hooks.warp = function (p) { dist = Math.min(dist + p, LV[L].len - 1); };
   __hooks.warpEnd = function () { dist = LV[L].len - 0.5; };
-  __hooks.view = function (v) { setView(v); }; __hooks.levels = function () { return LV.length; };
+  __hooks.cam = function (p, tg) { dbgCam = p ? { p: p, t: tg } : null; }; __hooks.view = function (v) { setView(v); }; __hooks.levels = function () { return LV.length; };
   __hooks.state = function () { return { mode: mode, view: view, level: L, hp: hp, hpMax: hpMax, score: Math.round(score), kills: kills, combo: combo, dist: Math.round(dist), len: LV[L].len, py: py, lane: lane, px: px, onG: onG, slide: slideT > 0, spd: Math.round(spd * 10) / 10, shield: shield, boost: boost, power: power, whisCd: whisCd, dashCd: dashCd, azart: azart, azT: azT, near: lvNear, lvKills: lvKills, lost: lvHpLost, stars: stars.slice(), unl: unl, boss: boss ? { bt: boss.bt, hp: boss.hp, max: boss.max, st: boss.st, ph: boss.ph, x: boss.x, ah: boss.ah } : null, key: key ? { d: key.d, x: key.x } : null, quiz: quizQ ? { ok: quizQ.ok } : null, inv: inv, dying: dying, calls: E.calls, heat: heat, nobs: obs.length, nens: ens.length, neps: eps.length }; };
   __hooks.obstacles = function () { return obs.filter(function (o) { return !o.dead; }).map(function (o) { return { t: o.t, x: o.x, vx: o.vx || 0, a: o.d - dist, hw: o.hw, dl: o.dl, y0: o.y0, y1: o.y1, used: o.used, beam: !!o.beam, mine: !!o.mine, pit: !!o.pit }; }); };
   __hooks.enemies = function () { return ens.filter(function (e) { return !e.dead; }).map(function (e) { return { x: e.x, a: e.d - dist, hp: e.hp, tank: !!e.tank, rush: !!e.rush, sn: !!e.sn, fly: !!e.fly, aim: e.aim || 0, tx: e.tx || 0, tel: e.tel, stun: e.stun }; }); };
