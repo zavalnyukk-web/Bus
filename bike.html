@@ -42,6 +42,7 @@
     <canvas id="hero" width="260" height="110" style="position:static;inset:auto;width:130px;height:55px;background:none;border-radius:0"></canvas>
     <h1>Велосипед на роботу</h1>
     <p>Артурович запізнюється до ліцею! Слідкуй за <b>водою</b> 💧 — збирай пляшки. Тримай <b>ПЕДАЛЬ</b> праворуч — їдеш, <b>ГАЛЬМО</b> ліворуч, <b>СТРИБОК</b> — перестрибнути колоду чи камінь. У повітрі педаль нахиляє велосипед вперед, гальмо — назад: приземляйся на колеса, а сальто дають бонус. Збирай монети!<br><small>Клавіатура: → педаль, ← гальмо, ↑ / пробіл — стрибок.</small></p>
+    <button id="asb" type="button" style="font:inherit;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer"></button>
     <div id="dm"></div>
     <button class="go" id="go" type="button">Поїхали</button>
   </div>
@@ -61,13 +62,19 @@
   SFXLIB.bind($("snd"));
   var KEY = "bike", started = false, run = null;
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  var AS = 2, AM = 1;
+  try { var _a = localStorage.getItem("bus.bike.assist"); if (_a !== null) AS = Math.max(0, Math.min(2, +_a)); } catch (e) {}
+  function lerp(a, b, m) { return a + (b - a) * m; }
+  function setAs() { AM = [0, 0.5, 1][AS]; $("asb").textContent = "Допомога балансу: " + ["вимкнена", "слабка", "сильна"][AS]; try { localStorage.setItem("bus.bike.assist", String(AS)); } catch (e) {} }
+  $("asb").addEventListener("click", function () { AS = (AS + 1) % 3; setAs(); });
+  setAs();
   function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
   function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
   DIFF.mount($("dm"));
   var head = new Image(); head.src = "art-head-thumb.png";
   var __hooks = {}; window.__g = __hooks;
 
-  var GV = 620, Z = 0.85, lives = 3, cp = 0, cpN = 0, pads = [], dustT = 0, shk = 0, slow = 1, spdL = [];
+  var hintT = 0, GV = 620, Z = 0.85, lives = 3, cp = 0, cpN = 0, pads = [], dustT = 0, shk = 0, slow = 1, spdL = [];
   var level = 1, water = 100, LEN, K, ST, A, feats, coins, B, st, t, ctl = { l: 0, r: 0, g: 0, b: 0, h: 0 }, camX, camY, parts, msgT, msgS, coinN, flips, over_t;
 
   /* ----- рельєф ----- */
@@ -160,31 +167,35 @@
           /* баланс */
           var curv = (s - (B.ps || 0)) / dt; B.ps = s;
           
-          B.bv += (-ST * B.b + cl(curv, -3, 3) * 0.55 * Math.min(1, B.vx / 90)) * dt;
-          B.bv *= 1 - 1.3 * dt; B.b += B.bv * dt;
-          if (gas) B.bv -= 0.5 * dt;
+          B.bv += (-ST * lerp(1, 1.15, AM) * B.b + cl(curv, -3, 3) * lerp(0.55, 0.3, AM) * Math.min(1, B.vx / 90)) * dt;
+          B.bv *= 1 - lerp(1.3, 1.75 * Math.sqrt(ST * 1.15) * 0.5, AM) * dt; B.b = cl(B.b + B.bv * dt, -1.6, 1.6); if (AM > 0 && Math.abs(B.b) < 0.5) B.bv *= 1 - 2 * AM * dt;
+          if (gas) B.bv -= lerp(0.5, 0.15, AM) * dt;
           if (Math.abs(ta) > 1.3 && B.vx > 40) crash("wall");
           B.crank += B.vx * dt * 0.09;
         }
       } else {
         B.vy += GV * dt; B.x += B.vx * dt; B.y += B.vy * dt;
-        B.w += steer * 13 * dt; B.w *= 1 - (steer ? 0.25 : DIFF.pick(1.6, 0.7, 0.25)) * dt; B.ang += B.w * dt; B.airTot += B.w * dt;
+        B.w += steer * 13 * dt; B.w *= 1 - (steer ? 0.25 : DIFF.pick(2.2, 1.2, 0.6)) * dt;
+        var hAbove = gy(B.x) - B.y, taA = Math.atan2(gy(B.x + 14) - gy(B.x - 14), 28);
+        if (AM > 0 && !steer && B.vy > 0 && hAbove < 90 && hAbove > 0) { var dd = B.ang - taA; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); if (Math.abs(B.airTot) < 4.5 || Math.abs(dd) < 1.6) { var kk = (1 - hAbove / 90) * 7 * AM; B.w -= dd * kk * dt * 3; B.w *= 1 - 3 * (1 - hAbove / 90) * dt; } }
+        B.ang += B.w * dt; B.airTot += B.w * dt;
         B.b *= 1 - 2 * dt; B.bv *= 1 - 2 * dt;
         var gyy = gy(B.x);
         if (B.y >= gyy) {
           var ta2 = Math.atan2(gy(B.x + 14) - gy(B.x - 14), 28);
           var d = B.ang - ta2; d = Math.atan2(Math.sin(d), Math.cos(d));
           var fl = Math.floor(Math.abs(B.airTot) / 5.6);
-          if (Math.abs(d) > 0.9 || B.vy > 760) { B.y = gyy; crash("land"); }
+          if (Math.abs(d) > lerp(0.9, 1.15, AM) || B.vy > lerp(760, 820, AM)) { B.y = gyy; crash("land"); }
           else {
-            B.air = false; B.y = gyy; B.vyp = 0; B.ang = ta2 + d * 0.9; B.b += d * 0.9; B.bv += d * 0.6 + (B.vy > 380 ? 0.4 : 0);
+            B.air = false; B.y = gyy; B.vyp = 0; B.ang = ta2 + d * 0.9; B.b += d * lerp(0.9, 0.35, AM); B.bv += d * lerp(0.6, 0.2, AM) + (B.vy > 380 ? lerp(0.4, 0.15, AM) : 0);
             B.vx *= 1 - 0.35 * Math.abs(d); B.ps = slope(B.x);
             SFXLIB.noise(0.08, 0.14); burst(B.x, B.y, "#c8a070", 5 + Math.round(B.vy / 80)); if (B.vy > 260) shk = Math.min(1, B.vy / 600); if (Math.abs(d) < 0.14 && B.airTot !== 0 && Math.abs(B.airTot) > 0.1 || (Math.abs(d) < 0.12 && B.vy > 300)) { coinN += 2; say("ІДЕАЛЬНО! +2 🪙"); SFXLIB.seq([784, 1047], 0.06, "triangle", 0.15); }
             if (fl > 0 && st === "play") { flips += fl; coinN += fl * 3; say(fl + "× СПЛЬОТ! +" + fl * 3 + " 🪙"); SFXLIB.seq([600, 800, 1000, 1300], 0.07, "triangle", 0.2); }
           }
         }
       }
-      if (st === "play" && Math.abs(B.b) > 1.05) crash("fall");
+      hintT -= dt; if (st === "play" && !B.air && hintT <= 0 && slope(B.x + 110) > 0.55 && B.vx > 60) { hintT = 8; say("Крутий спуск! Не гальмуй різко ⛰"); }
+      if (st === "play" && Math.abs(B.b) > lerp(1.05, 1.3, AM)) crash("fall");
       /* монети */
       for (var i = 0; i < coins.length; i++) { var c = coins[i]; if (!c.got && Math.abs(c.x - B.x) < 20 && Math.abs(c.y - (B.y - 18)) < 24) { c.got = 1; if (c.w) { water = Math.min(100, water + 40); B.tw = 0; SFXLIB.seq([700, 900], 0.07, "triangle", 0.14); say("+ВОДА 💧"); burst(c.x, c.y, "#2fd0e8", 6); continue; } coinN++; SFXLIB.tone(1100 + (coinN % 5) * 80, 0.09, "square", 0.1); SFXLIB.tone(1650, 0.1, "square", 0.08, 0.06); burst(c.x, c.y, "#ffd23f", 4); } }
       if (st === "play" || st === "win") {
@@ -298,9 +309,13 @@
     g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(34, 62, 130, 14); g.fillStyle = wv > 0.3 ? "#2adf3a" : (Math.floor(t * 6) % 2 ? "#ff4d3d" : "#ffb02e"); g.fillRect(36, 64, 126 * wv, 10);
     g.fillStyle = "#fff"; g.font = "700 9px system-ui"; g.fillText("ВОДА", 40, 72.5);
     g.textAlign = "left"; g.font = "15px system-ui"; g.fillText("❤".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives)), 12, 98);
+    if (st === "play" && !B.air) { var bw = Math.min(150, W * 0.22), bx = W / 2 - bw / 2, by = 10, bb = cl(B.b / 1.2, -1, 1), lim = lerp(1.05, 1.3, AM) / 1.2;
+      g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(bx - 2, by - 2, bw + 4, 12); g.fillStyle = "rgba(255,70,50,.55)"; g.fillRect(bx, by, bw * (1 - lim) / 2 + 0, 8); g.fillRect(bx + bw - bw * (1 - lim) / 2, by, bw * (1 - lim) / 2, 8);
+      g.fillStyle = "rgba(60,220,90,.45)"; g.fillRect(bx + bw * 0.35, by, bw * 0.3, 8);
+      var mc = Math.abs(bb) > 0.65 ? "#ff4d3d" : Math.abs(bb) > 0.35 ? "#ffd23f" : "#fff"; g.fillStyle = mc; g.fillRect(bx + bw / 2 + bb * bw / 2 - 2, by - 3, 4, 14); }
     g.textAlign = "center"; g.font = "900 38px system-ui"; g.globalAlpha = cl(2.6 - t, 0, 1) * 0.5; g.fillStyle = "#fff"; g.fillText("РІВЕНЬ " + level, W / 2, H * 0.3); g.globalAlpha = 1;
     if (msgT > 0) { g.globalAlpha = cl(msgT * 2, 0, 1); g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 4; g.font = "800 22px system-ui"; g.strokeText(msgS, W / 2, H * 0.22); g.fillText(msgS, W / 2, H * 0.22); g.globalAlpha = 1; }
-    if (Math.abs(B.b) > 0.65 && st === "play") { g.fillStyle = "rgba(255,40,20," + (0.12 + 0.1 * Math.sin(t * 20)) + ")"; g.fillRect(0, 0, W, H); }
+    if (Math.abs(B.b) > lerp(0.65, 0.85, AM) && st === "play") { g.fillStyle = "rgba(255,40,20," + (0.12 + 0.1 * Math.sin(t * 20)) + ")"; g.fillRect(0, 0, W, H); }
     if (tut && st === "play" && t < 9) { g.globalAlpha = cl((9 - t) / 1.5, 0, 1); var bw0 = Math.min(190, W * 0.28), by0 = H - 175;
       bubble(12, by0, bw0, 44, ["ГАЛЬМО. У повітрі:", "нахил назад ↺"], 60, H - 100);
       bubble(W / 2 - 70, by0 + 20, 140, 30, ["СТРИБОК"], W * 0.5 - 30, H - 105);
