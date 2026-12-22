@@ -3,56 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0c0f1c">
-<title>Шкільний дзвінок</title>
+<meta name="theme-color" content="#04080c">
+<title>🎹 Шкільний дзвінок — піаніно</title>
 <style>
-  :root { --y:#ffd23f; --ink:#fff; }
+  :root { --y:#ffd23f; --ink:#fff; --cy:#27f0e0; --ye:#ffe94a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-  html, body { margin:0; height:100%; background:#05060d; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
-  body { display:flex; flex-direction:column; align-items:center; padding:8px 12px 10px; gap:8px; }
-  header { width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  html, body { margin:0; height:100%; background:#03060a; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; touch-action:none; }
+  body { display:flex; flex-direction:column; align-items:center; padding:6px 8px 8px; gap:6px; height:100vh; }
+  @supports (height:100dvh) { body { height:100dvh; } }
+  header { width:100%; max-width:960px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; font-weight:700; flex:none; }
   header a { color:var(--y); text-decoration:none; white-space:nowrap; padding:6px 0; }
-  header span { font-size:13px; text-align:center; }
-  .wrap { position:relative; width:min(100%, 440px, calc((100vh - 70px) * 360 / 480)); aspect-ratio:360/480; min-width:240px; }
-  @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 70px) * 360 / 480)); } }
-  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#000; }
-  .ov { position:absolute; inset:0; z-index:5; display:grid; place-content:safe center; justify-items:center; gap:6px; text-align:center; padding:12px; border-radius:14px; background:linear-gradient(rgba(8,9,20,.92),rgba(8,9,20,.96)); overflow:auto; touch-action:pan-y; }
+  header span { font-size:13px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  header .hb { display:flex; gap:6px; flex:none; }
+  .wrap { position:relative; flex:1; min-height:0; width:100%; max-width:960px; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:14px; display:block; touch-action:none; background:#02060a; }
+  .ov { position:absolute; inset:0; z-index:5; display:grid; align-content:start; justify-items:center; gap:8px; text-align:center; padding:12px 10px 10px; border-radius:14px; background:linear-gradient(rgba(3,8,12,.94),rgba(3,8,12,.97)); overflow:auto; touch-action:pan-y; }
   .ov[hidden] { display:none; }
-  .ov img.hero { width:auto; height:48px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
-  .ov h1 { margin:0; font-size:21px; color:var(--y); } .ov p { margin:0; font-size:13px; line-height:1.35; max-width:320px; }
-  .go { position:sticky; bottom:2px; box-shadow:0 0 0 6px rgba(8,9,20,.95); font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 26px; font-size:16px; background:var(--y); color:#2a2200; min-height:46px; }
-  .snd { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
-  #cls[hidden], #res[hidden], #ctog[hidden] { display:none; }
-  #res { display:grid; gap:2px; justify-items:center; }
-  #res .big { font-size:54px; font-weight:900; line-height:1; text-shadow:0 0 18px currentColor; }
-  #res .acc { font-size:15px; font-weight:800; }
-  #res small { font-size:12px; opacity:.85; }
-  #res .unl { color:#4ee1a0; font-weight:800; font-size:13px; }
-  #tl, #cls { display:grid; gap:5px; width:100%; max-width:340px; }
-  #tl button, #cls button, #ctog { position:relative; font:inherit; font-weight:700; font-size:13px; text-align:left; padding:6px 40px 6px 10px; border-radius:10px; border:1.5px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; line-height:1.25; min-height:44px; }
-  #tl button small, #cls button small { display:block; font-weight:500; opacity:.75; font-size:11px; }
-  #tl button[aria-pressed=true], #cls button[aria-pressed=true] { background:var(--y); color:#2a2200; border-color:transparent; }
-  #tl button:disabled { opacity:.45; cursor:default; }
-  #ctog { text-align:center; padding:6px 10px; min-height:38px; font-size:12px; }
-  #ctog:disabled { opacity:.45; }
-  .gb { position:absolute; right:9px; top:50%; transform:translateY(-50%); font-style:normal; font-weight:900; font-size:18px; width:26px; text-align:center; }
-  .gS { color:#ffd23f; } .gA { color:#4ee1a0; } .gB { color:#4aa8ff; } .gC { color:#aab; }
-  button[aria-pressed=true] .gb { color:#2a2200; }
-  @media (max-height:460px) { body { padding:4px 10px 4px; gap:4px; } .wrap { width:min(100%, 440px, calc((100vh - 44px) * 360 / 480)); } @supports (height:100dvh) { .wrap { width:min(100%, 440px, calc((100dvh - 44px) * 360 / 480)); } } .ov img.hero { display:none; } .ov p { font-size:12px; } #res .big { font-size:36px; } }
+  .ov h1 { margin:0; font-size:20px; color:var(--y); padding:0 36px; } .ov p { margin:0; font-size:12.5px; line-height:1.35; max-width:380px; opacity:.9; }
+  .go { position:sticky; bottom:2px; box-shadow:0 0 0 8px rgba(3,8,12,.96); font:inherit; font-weight:800; border:0; border-radius:12px; cursor:pointer; padding:12px 30px; font-size:16px; background:var(--y); color:#2a2200; min-height:46px; }
+  .snd, .hb button { font:inherit; font-size:12px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; }
+  #res[hidden] { display:none; } #res { display:grid; gap:3px; justify-items:center; }
+  #res .stars { font-size:44px; letter-spacing:4px; line-height:1; text-shadow:0 0 16px currentColor; }
+  #res .acc { font-size:15px; font-weight:800; } #res small { font-size:12px; opacity:.85; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; width:100%; }
+  .row b { flex-basis:100%; font-size:11.5px; opacity:.7; font-weight:700; }
+  .tg { font:inherit; font-weight:700; font-size:12.5px; padding:8px 11px; border-radius:999px; border:1.5px solid rgba(255,255,255,.35); background:transparent; color:#fff; cursor:pointer; min-height:36px; }
+  .tg[aria-pressed=true] { background:var(--cy); color:#022; border-color:transparent; }
+  #sl { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:6px; width:100%; }
+  .cw { position:relative; }
+  .sc { width:100%; text-align:left; font:inherit; color:#fff; padding:7px 40px 7px 10px; border-radius:11px; border:1.5px solid rgba(255,255,255,.22); background:rgba(255,255,255,.04); cursor:pointer; display:grid; gap:1px; min-height:56px; }
+  .sc b { font-size:13.5px; } .sc small { font-size:11px; opacity:.75; } .sc .m { font-size:11px; display:flex; gap:8px; align-items:center; }
+  .sc[aria-pressed=true] { border-color:var(--cy); background:rgba(39,240,224,.12); box-shadow:0 0 12px rgba(39,240,224,.3); }
+  .lv0 { color:#4ee1a0; } .lv1 { color:#ffd23f; } .lv2 { color:#ff6b81; }
+  .st { color:#ffd23f; letter-spacing:1px; } .st i { font-style:normal; color:#445; }
+  .dl { position:absolute; right:6px; top:6px; width:30px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; cursor:pointer; font-size:13px; padding:0; }
+  .sec { font-size:11.5px; opacity:.7; font-weight:700; width:100%; text-align:left; margin-top:2px; }
+  #mst { font-size:12px; min-height:16px; max-width:380px; }
+  #midib { font:inherit; font-weight:700; font-size:13px; padding:9px 14px; border-radius:10px; border:1.5px dashed rgba(255,255,255,.5); background:transparent; color:#fff; cursor:pointer; }
+  @media (max-height:460px) { body { padding:3px 6px 4px; gap:3px; } .ov { padding:6px; gap:6px; } .ov h1 { font-size:17px; } #res .stars { font-size:32px; } }
 </style>
 </head>
 <body>
-<header><a href="./">← На сайт</a><span id="ttl">Шкільний дзвінок</span><button class="snd" id="snd" type="button" aria-label="Звук"></button></header>
+<header><a href="./">← На сайт</a><span id="ttl">🎹 Шкільний дзвінок — піаніно</span><div class="hb"><button id="mn" type="button" aria-label="Меню">☰</button><button class="snd" id="snd" type="button" aria-label="Звук"></button></div></header>
 <div class="wrap" id="wrap">
-  <canvas id="c" width="720" height="960" aria-label="Шкільний дзвінок"></canvas>
+  <canvas id="c" aria-label="Піаніно: падаючі ноти"></canvas>
   <div class="ov" id="ov">
-    <img class="hero" src="art-head-win.png" alt="Артурович">
-    <h1>Шкільний дзвінок</h1>
-    <p>Тисни доріжку, коли нота торкається лінії. Тримай комбо й енергію класу — і пройди всі треки!</p>
+    <h1>🎹 Шкільний дзвінок — піаніно</h1>
+    <p>Ноти падають на лінію. Тисни клавіші піаніно, коли смуга торкається лінії, і зіграй відому мелодію сам!</p>
     <div id="res" hidden></div>
-    <div id="tl"></div>
-    <button id="ctog" type="button">🎻 Класика (бонус)</button>
-    <div id="cls" hidden></div>
+    <div class="row" id="rm"><b>Режим</b><button class="tg" data-m="learn" type="button">🎓 Навчання</button><button class="tg" data-m="rhythm" type="button">🎵 Ритм</button></div>
+    <div class="row" id="rs"><b>Швидкість</b><button class="tg" data-s="0.6" type="button">0.6×</button><button class="tg" data-s="0.8" type="button">0.8×</button><button class="tg" data-s="1" type="button">1×</button></div>
+    <div class="row" id="rl"><b>Підказки</b><button class="tg" id="tlab" type="button"></button><button class="tg" id="tsol" type="button"></button></div>
+    <div class="sec">Світова класика та народні</div>
+    <div id="sl"></div>
+    <div class="sec" id="usec" hidden>Мої MIDI</div>
+    <div id="ul" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;width:100%"></div>
+    <button id="midib" type="button">📂 Завантажити MIDI (.mid)</button>
+    <input type="file" id="midif" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+    <div id="mst"></div>
     <div id="dm"></div>
     <button class="go" id="go" type="button">Грати</button>
   </div>
@@ -65,239 +73,489 @@
 <script src="meta.js"></script>
 <script>
 (function () {
+  "use strict";
   var $ = function (i) { return document.getElementById(i); };
-  var cv = $("c"), g = cv.getContext("2d"), W = 360, H = 480;
-  g.scale(2, 2);
-  SFXLIB.bind($("snd"));
-  var KEY = "rhythm", started = false, run = null;
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  function bestGet() { try { return +localStorage.getItem("bus." + KEY + ".best") || 0; } catch (e) { return 0; } }
-  function bestSet(v) { try { localStorage.setItem("bus." + KEY + ".best", String(Math.round(v))); } catch (e) {} }
   function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-  function lss(k, v) { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} }
-  function vib(ms) { try { if (localStorage.getItem("bus.game.vib") !== "0" && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
-  DIFF.mount($("dm"));
-  var __hooks = {}; window.__g = __hooks;
-
-  var LX = [0, 90, 180, 270], LW = 90, HY = 400, COL = ["#ff5d73", "#ffd23f", "#4ee1a0", "#4aa8ff"], KEYS = { d: 0, f: 1, j: 2, k: 3, a: 0, s: 1, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
-  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var x = a; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
-  function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-  var head = new Image(); head.src = "art-head-win.png";
-
-  /* ТРЕКИ школи (процедурні). rh — ритми такту з 8 вісімок: 3 = завжди, 2 = нормально+складно, 1 = лише складно */
-  var TR = [
-    { id: "bell", t: "Перший дзвінок", sub: "розігрів · повільно", bpm: 96, bars: 20, tonic: 60, sc: [0, 2, 4, 7, 9], prog: [0, 3, 4, 0], seed: 11, mult: 1, bg: ["#1c1245", "#0a0a1f"], form: [0, 1, 0, 2, 0, 1, 0, 3],
-      rh: ["30302020", "30203021", "30303020", "30203222"], dbl: 0 },
-    { id: "break", t: "Велика перерва", sub: "жваво · синкопи", bpm: 112, bars: 24, tonic: 62, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], seed: 23, mult: 1.1, bg: ["#12363f", "#071420"], form: [0, 1, 0, 2, 1, 0, 3, 2],
-      rh: ["30203121", "30213020", "31203021", "30223022"], dbl: 0 },
-    { id: "pe", t: "Фізкультура", sub: "швидко · мінор", bpm: 128, bars: 28, tonic: 57, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], seed: 37, mult: 1.2, bg: ["#401818", "#150808"], form: [0, 1, 0, 2, 0, 1, 3, 2],
-      rh: ["32213221", "32223122", "32123212", "33223322"], dbl: 0.5 },
-    { id: "grad", t: "Випускний", sub: "урочисто · акорди", bpm: 104, bars: 24, tonic: 55, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], seed: 53, mult: 1.3, bg: ["#3b2a05", "#120d02"], form: [0, 1, 2, 1, 0, 1, 2, 3],
-      rh: ["30203020", "30213022", "30203120", "30223030"], dbl: 1 },
-    { id: "night", t: "Нічна зміна", sub: "максимум · швидко й густо", bpm: 140, bars: 32, tonic: 57, sc: [0, 2, 3, 5, 7, 8, 11], prog: [0, 0, 5, 4], seed: 71, mult: 1.5, bg: ["#0a1a3a", "#02030a"], form: [0, 1, 0, 2, 1, 3, 0, 2],
-      rh: ["32223222", "32323232", "23223223", "32233232"], dbl: 1 }
-  ];
-  /* бонус: класика (твори суспільного надбання) */
-  var NN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  function midi(n) { if (n === "-") return null; var m = /^([A-G])([#b]?)(\d)$/.exec(n), v = NN[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); return 12 * (+m[3] + 1) + v; }
-  function P(str) { return str.trim().split(/\s+/).map(function (x) { var a = x.split(":"); return [a[0], +(a[1] || 1)]; }); }
-  var SONGS = [
-    { id: "ode", t: "Ода до радості", a: "Л. ван Бетховен", bpm: 108, loops: [1], mel: P("E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2") },
-    { id: "elise", t: "Для Елізи", a: "Л. ван Бетховен", bpm: 150, loops: [1], mel: P("E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 -:.5 C4:.5 E4:.5 A4:.5 B4:1.5 -:.5 E4:.5 G#4:.5 B4:.5 C5:1.5 -:.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 -:.5 C4:.5 E4:.5 A4:.5 B4:1.5 -:.5 E4:.5 C5:.5 B4:.5 A4:2") },
-    { id: "shed", t: "Щедрик", a: "М. Леонтович · українська класика", bpm: 132, loops: [1, 1.15], mel: P("B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 D5:.5 C5:.5 D5:.5 B4:.5 G4:.5 A4:.5 B4:.5 G4:.5 G4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 G4:2") },
-    { id: "king", t: "У печері гірського короля", a: "Е. Гріг · пришвидшується!", bpm: 96, loops: [1, 1.25, 1.55], mel: P("B3 C#4 D4 E4 F#4 D4 F#4:2 F4 C#4 F4:2 E4 C4 E4:2 B3 C#4 D4 E4 F#4 D4 F#4 B4 A4 F#4 D4 F#4 A4:2") },
-    { id: "nacht", t: "Маленька нічна серенада", a: "В. А. Моцарт", bpm: 126, loops: [1], mel: P("G4 D4:.5 G4 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2 C5 A4:.5 C5 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:2 G4 D4:.5 G4 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2") },
-    { id: "turk", t: "Турецький марш", a: "В. А. Моцарт", bpm: 150, loops: [1, 1.15], mel: P("B4:.5 A4:.5 G#4:.5 A4:.5 C5:2 D5:.5 C5:.5 B4:.5 C5:.5 E5:2 F5:.5 E5:.5 D#5:.5 E5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 C6:2") },
-    { id: "twinkle", t: "Ah! vous dirai-je, maman", a: "В. А. Моцарт · проста, для розігріву", bpm: 112, loops: [1], mel: P("C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2") },
-    { id: "fifth", t: "Симфонія № 5", a: "Л. ван Бетховен", bpm: 100, loops: [1, 1.2], mel: P("G4:.5 G4:.5 G4:.5 Eb4:3 -:1 F4:.5 F4:.5 F4:.5 D4:3 -:1 G4:.5 G4:.5 G4:.5 Eb4:2 G4:.5 G4:.5 G4:.5 Eb4:2 F4:.5 F4:.5 F4:.5 D4:3") },
-    { id: "canon", t: "Канон ре мажор", a: "Й. Пахельбель", bpm: 90, loops: [1, 1.15], mel: P("F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 F#5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:4") },
-    { id: "minuet", t: "Менует соль мажор", a: "Й. С. Бах (Петцольд)", bpm: 132, loops: [1], mel: P("D5:2 G4:1 A4:1 B4:1 C5:1 D5:2 G4:2 G4:2 E5:2 C5:1 D5:1 E5:1 F#5:1 G5:2 G4:2 G4:2 C5:2 D5:1 C5:1 B4:1 A4:1 B4:2 C5:1 B4:1 A4:1 G4:1 F#4:2 G4:1 A4:1 B4:1 G4:1 B4:3") },
-    { id: "toccata", t: "Токата і фуга ре мінор", a: "Й. С. Бах", bpm: 120, loops: [1, 1.2], mel: P("A5:.5 G5:.5 A5:3 G5:.5 F5:.5 E5:.5 D5:.5 C#5:3 D5:3 -:1 A5:.5 G5:.5 A5:3 G5:.5 F5:.5 E5:.5 D5:.5 C#5:3 D5:3") },
-    { id: "brahms", t: "Колискова", a: "Й. Брамс", bpm: 100, loops: [1], mel: P("E4 E4 G4:2 E4 E4 G4:2 E4 G4 C5:2 B4 A4 A4 G4:2 D4 E4 F4:2 D4 D4 E4 F4:2 D4 F4 B4:2 A4 G4 B4 C5:3") },
-  ];
-
-  SONGS.forEach(function (s) { s.id = "c:" + s.id; s.sub = s.a; s.classic = true; s.mult = 1; s.bg = ["#1c1245", "#0a0a1f"]; });
-  var ALL = TR.concat(SONGS);
-  function byId(id) { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === id) return ALL[i]; return null; }
-
-  /* прогрес */
-  var UNL = lsj("bus.rhythm.unl", []), GR = lsj("bus.rhythm.gr", {}), RANK = { C: 1, B: 2, A: 3, S: 4 };
-  if (!Array.isArray(UNL)) UNL = []; if (UNL.indexOf("bell") < 0) UNL.push("bell");
-  function isUn(id) { return !!(byId(id) && (byId(id).classic ? UNL.indexOf("night") >= 0 : UNL.indexOf(id) >= 0)); }
-  var cur = byId(lsj("bus.rhythm.track", "bell")) || TR[0]; if (!isUn(cur.id)) cur = TR[0];
-
-  function paintTracks() {
-    var box = $("tl"), cb = $("cls"); box.innerHTML = ""; cb.innerHTML = "";
-    function mk(x, i, host) {
-      var ok = isUn(x.id), b = document.createElement("button"), gr = GR[x.id];
-      b.type = "button"; b.disabled = !ok; b.setAttribute("aria-pressed", cur === x ? "true" : "false");
-      b.innerHTML = (ok ? "🎵 " : "🔒 ") + x.t + "<small>" + (ok || x.classic ? x.sub : "відкриється: оцінка B+ на «" + TR[i - 1].t + "»") + "</small>" + (gr ? '<i class="gb g' + gr + '">' + gr + "</i>" : "");
-      b.onclick = function () { cur = x; lss("bus.rhythm.track", x.id); paintTracks(); };
-      host.appendChild(b);
-    }
-    TR.forEach(function (x, i) { mk(x, i, box); });
-    SONGS.forEach(function (x, i) { mk(x, i, cb); });
-    $("ctog").disabled = !isUn("c:ode");
-    $("ctog").textContent = isUn("c:ode") ? "🎻 Класика (бонус)" : "🔒 Класика — відкриється разом із «Нічна зміна»";
-    if (cur.classic) $("cls").hidden = false;
+  function lss(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  var KEY = "rhythm", hooks = { manual: false }; window.__g = hooks;
+  /* ===== РЕПЕРТУАР: суспільне надбання й народні. Рядок нот: «Нота+октава/тривалість у долях», «-» пауза, «C4+E4» акорд.
+     Без тривалості = 1 доля. Права рука (1, бірюзові), ліва (0, жовті). ===== */
+  var PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function pm(s) { var m = /^([A-G])([#b]?)(\d)$/.exec(s); if (!m) return -1; return 12 * (+m[3] + 1) + PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); }
+  function comp(str, h) {
+    var out = [], t = 0;
+    str.trim().split(/\s+/).forEach(function (tok) {
+      if (!tok) return; var p = tok.split("/"), d = p[1] === undefined ? 1 : parseFloat(p[1]);
+      if (p[0] !== "-") p[0].split("+").forEach(function (n) { var m = pm(n); if (m < 0) throw new Error("нота " + n); out.push([m, t, d, h]); });
+      t += d;
+    });
+    return out;
   }
-  $("ctog").onclick = function () { $("cls").hidden = !$("cls").hidden; };
+  function rep(s, n) { var a = []; for (var i = 0; i < n; i++) a.push(s); return a.join(" "); }
+  function tri(a, b, c, n) { var s = []; for (var i = 0; i < n; i++) s.push(a + "/.3333", b + "/.3333", c + "/.3334"); return s.join(" "); }
+  function sh(str, k) { return str.replace(/\b([A-G][#b]?)(\d)\b/g, function (x, a, o) { return a + (+o + k); }); }
 
-  /* стан гри */
-  var notes = [], t = 0, score = 0, combo = 0, maxCombo = 0, energy = 70, playing = false, cnt = { p: 0, g: 0, l: 0, m: 0 }, total = 0;
-  var parts = [], rings = [], flash = [0, 0, 0, 0], beams = [0, 0, 0, 0], pressed = [0, 0, 0, 0], kp = [0, 0, 0, 0];
-  var msg = "", msgT = 0, msgC = "#fff", shake = 0, bpm = 120, bt = 0.5, LEAD = 2, eN = 0, endT = 0, TRAVEL = 1.5, WP = .075, WG = .14, WM = .25, curT = TR[0], lastMiss = 0, pulseK = 0;
+  var ODE1 = "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4/1.5 D4/.5 D4/2", ODE2 = "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4/1.5 C4/.5 C4/2";
+  var JB1 = "E4 E4 E4/2 E4 E4 E4/2 E4 G4 C4/1.5 D4/.5 E4/4 F4 F4 F4/1.5 F4/.5 F4 E4 E4 E4/.5 E4/.5";
+  var SH = "F5 E5 F5 D5", SH2 = "E5 D5 E5 C5";
+  var MK1 = "A3/.5 B3/.5 C4/.5 D4/.5 E4/.5 C4/.5 E4/1 D#4/.5 B3/.5 D#4/1 -/2 A3/.5 B3/.5 C4/.5 D4/.5 E4/.5 C4/.5 E4/1 A4/.5 E4/.5 C4/.5 E4/.5 A4/2";
+  var EK = "G4/1 -/.5 D4/.5 G4/1 -/.5 D4/.5 G4/.5 D4/.5 G4/.5 B4/.5 D5/2 C5/1 -/.5 A4/.5 C5/1 -/.5 A4/.5 C5/.5 A4/.5 F#4/.5 A4/.5 D4/2";
+  var FE1 = "E5/.25 D#5/.25 E5/.25 D#5/.25 E5/.25 B4/.25 D5/.25 C5/.25 A4/.5 -/.25 C4/.25 E4/.25 A4/.25 B4/.5 -/.25 E4/.25 G#4/.25 B4/.25 C5/.5 -/.25 E4/.25 E5/.25 D#5/.25";
+  var FE2 = "E5/.25 D#5/.25 E5/.25 B4/.25 D5/.25 C5/.25 A4/.5 -/.25 C4/.25 E4/.25 A4/.25 B4/.5 -/.25 E4/.25 C5/.25 B4/.25 A4/1.5";
+  var TM = ["B4/.25 A4/.25 G#4/.25 A4/.25 C5/1", "D5/.25 C5/.25 B4/.25 C5/.25 E5/1", "F5/.25 E5/.25 D#5/.25 E5/.25 B5/.25 A5/.25 G#5/.25 A5/.25", "B5/.25 A5/.25 G#5/.25 A5/.25 C6/1", "A5/.5 C6/.5 B5/.5 A5/.5", "A5/1 -/1"].join(" ");
+  var TA = "C4/1 E4+A4/1", TE = "D4/1 G#4+B4/1", TL = [TA, TA, TE, TA, TA, TA].join(" ");
+  var CL = "D3/2 A2/2 B2/2 F#3/2 G3/2 D3/2 G3/2 A2/2";
+  var CR1 = "F#4/2 E4/2 D4/2 C#4/2 B3/2 A3/2 B3/2 C#4/2";
+  var CR2 = ["D4","F#4","A4","F#4"].map(function (n) { return n + "/.5"; }).join(" ") + " " + ["C#4","E4","A4","E4"].map(function (n) { return n + "/.5"; }).join(" ") + " " +
+    ["D4","F#4","B4","F#4"].map(function (n) { return n + "/.5"; }).join(" ") + " " + ["C#4","F#4","A4","F#4"].map(function (n) { return n + "/.5"; }).join(" ") + " " +
+    ["B3","D4","G4","D4"].map(function (n) { return n + "/.5"; }).join(" ") + " " + ["A3","D4","F#4","D4"].map(function (n) { return n + "/.5"; }).join(" ") + " " +
+    ["B3","D4","G4","D4"].map(function (n) { return n + "/.5"; }).join(" ") + " " + ["C#4","E4","A4","E4"].map(function (n) { return n + "/.5"; }).join(" ");
+  var CR3 = "F#4 D4 E4 C#4 D4 B3 C#4 A3 B3 D4 A3 F#4 B3 D4 C#4 E4";
+  var MB = tri("G#3", "C#4", "E4", 4), MLR = MB + " " + MB + " " + tri("A3", "C#4", "E4", 2) + " " + tri("A3", "D4", "F#4", 2) + " " + tri("G#3", "C4", "D#4", 2) + " " + tri("G#3", "C#4", "E4", 2);
+  var MLL = "C#3/4 B2/4 A2/4 G#2/4";
 
-  function build(tr) {
-    var f = DIFF.pick(0.9, 1, 1.08); notes = [];
-    if (tr.mel) {
-      var ff = DIFF.pick(0.82, 1, 1.18); bpm = tr.bpm * ff; bt = 60 / bpm; LEAD = 2.2;
-      var tm = LEAD, ms = tr.mel.map(function (m) { return midi(m[0]); }).filter(function (v) { return v !== null; }), u = ms.filter(function (v, i) { return ms.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-      tr.loops.forEach(function (k) { var beat = 60 / (tr.bpm * ff * k); tr.mel.forEach(function (m) { var mv = midi(m[0]); if (mv !== null) { var rank = u.indexOf(mv), ln = Math.min(3, Math.floor(rank / u.length * 4)); notes.push({ t: tm, l: ln, st: 0, n: mf(mv), d: m[1] * beat }); } tm += m[1] * beat; }); tm += 0.5; });
-      total = notes.length; eN = 0; return tm + 0.6;
+  var DEFS = [
+    { id: "ode", t: "Ода до радості", au: "Л. ван Бетховен", lv: 0, bpm: 96, p: [[1, [ODE1, ODE2, "D4 D4 E4 C4 D4 E4/.5 F4/.5 E4 C4 D4 E4/.5 F4/.5 E4 D4 C4 D4 G3/2", ODE2].join(" ")]] },
+    { id: "twinkle", t: "Ah! vous dirai-je, maman", au: "В. А. Моцарт (тема, нар.)", lv: 0, bpm: 100, p: [[1, "C4 C4 G4 G4 A4 A4 G4/2 F4 F4 E4 E4 D4 D4 C4/2 G4 G4 F4 F4 E4 E4 D4/2 G4 G4 F4 F4 E4 E4 D4/2 C4 C4 G4 G4 A4 A4 G4/2 F4 F4 E4 E4 D4 D4 C4/2"]] },
+    { id: "frere", t: "Брате Якове", au: "народна (Франція)", lv: 0, bpm: 100, p: [[1, "C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4/2 E4 F4 G4/2 G4/.5 A4/.5 G4/.5 F4/.5 E4 C4 G4/.5 A4/.5 G4/.5 F4/.5 E4 C4 C4 G3 C4/2 C4 G3 C4/2"]] },
+    { id: "mary", t: "Маленьке ягня", au: "народна (США)", lv: 0, bpm: 104, p: [[1, "E4 D4 C4 D4 E4 E4 E4/2 D4 D4 D4/2 E4 G4 G4/2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4/4"]] },
+    { id: "jingle", t: "Jingle Bells", au: "Дж. Пірпонт", lv: 0, bpm: 108, p: [[1, JB1 + " E4 D4 D4 E4 D4/2 G4/2 " + JB1 + " G4 G4 F4 D4 C4/4"]] },
+    { id: "shchedryk", t: "Щедрик", au: "М. Леонтович", lv: 0, bpm: 96, p: [[1, [rep(SH, 4), rep(SH2, 4), rep(SH, 4), "D5/4"].join(" ")]] },
+    { id: "green", t: "Greensleeves", au: "народна (Англія)", lv: 1, bpm: 104, p: [[1, "A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/2 A4/1 A4/1.5 G#4/.5 A4/1 B4/2 G#4/1 E4/3 A4/1 C5/2 D5/1 E5/1.5 F5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/1.5 B4/.5 A4/1 G#4/1.5 F#4/.5 G#4/1 A4/3 G5/3 G5/1.5 F#5/.5 E5/1 D5/2 B4/1 G4/1.5 A4/.5 B4/1 C5/2 A4/1 A4/1.5 G#4/.5 A4/1 B4/2 G#4/1 E4/3"]] },
+    { id: "eine", t: "Маленька нічна серенада (тема)", au: "В. А. Моцарт", lv: 1, bpm: 126, p: [[1, EK + " " + EK + " G4/4"]] },
+    { id: "king", t: "У печері гірського короля", au: "Е. Гріг", lv: 1, bpm: 112, p: [[1, MK1 + " " + MK1 + " " + sh(MK1, 1)]] },
+    { id: "fifth", t: "Симфонія №5 (тема)", au: "Л. ван Бетховен", lv: 1, bpm: 100, p: [[1, "-/.5 G4/.5 G4/.5 G4/.5 Eb4/4 -/.5 F4/.5 F4/.5 F4/.5 D4/4 -/.5 G4/.5 G4/.5 G4/.5 Eb4/4 -/.5 F4/.5 F4/.5 F4/.5 D4/4"]] },
+    { id: "elise", t: "Для Елізи (тема)", au: "Л. ван Бетховен", lv: 2, bpm: 84, p: [[1, FE1 + " " + FE2], [0, "-/2 A3/.25 E4/.25 A4/.25 -/.75 E3/.25 E4/.25 G#4/.25 -/.75 A3/.25 E4/.25 A4/.25 -/2.25 A3/.25 E4/.25 A4/.25 -/.75 E3/.25 E4/.25 G#4/.25 -/.75 A3/.25 E4/.25"]] },
+    { id: "canon", t: "Канон ре мажор", au: "Й. Пахельбель", lv: 2, bpm: 76, p: [[1, "-/16 " + CR1 + " " + CR2 + " " + CR3 + " D4/4"], [0, [CL, CL, CL, CL, "D3/4"].join(" ")]] },
+    { id: "moon", t: "Місячна соната (1 ч.)", au: "Л. ван Бетховен", lv: 2, bpm: 54, p: [[1, [MLR, MLR, MLR, tri("G#3", "C#4", "E4", 2), "C#4/4"].join(" ")], [0, [MLL, MLL, MLL, "C#3/6"].join(" ")]] },
+    { id: "turk", t: "Турецький марш", au: "В. А. Моцарт", lv: 2, bpm: 100, p: [[1, TM + " " + TM], [0, TL + " " + TL]] }
+  ];
+  var LV = ["Легка · одна рука", "Середня", "Складна · дві руки"];
+
+  function mkSong(o) {
+    var spb = 60 / o.bpm, nn = [];
+    o.p.forEach(function (pt) { comp(pt[1], pt[0]).forEach(function (n) { nn.push({ m: n[0], ts: n[1] * spb, ds: n[2] * spb, h: n[3], st: 0 }); }); });
+    return fin({ id: o.id, t: o.t, au: o.au, lv: o.lv, bpm: o.bpm, notes: nn, user: !!o.user });
+  }
+  function fin(s) {
+    s.notes.sort(function (a, b) { return a.ts - b.ts || a.m - b.m; });
+    var lo = 999, hi = 0, end = 0; s.notes.forEach(function (n) { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); end = Math.max(end, n.ts + n.ds); });
+    s.lo = lo; s.hi = hi; s.end = end; return s;
+  }
+  var SONGS = DEFS.map(mkSong);
+  hooks.songs = SONGS;
+  /* ===== Імпорт MIDI (Standard MIDI File, формати 0 і 1) ===== */
+  function parseMidi(buf) {
+    var d = buf instanceof Uint8Array ? buf : new Uint8Array(buf), p = 0, n = d.length;
+    if (n > 3 * 1024 * 1024) throw new Error("файл завеликий");
+    var i0 = -1; for (var k = 0; k < Math.min(n - 4, 128); k++) if (d[k] === 77 && d[k + 1] === 84 && d[k + 2] === 104 && d[k + 3] === 100) { i0 = k; break; }
+    if (i0 < 0) throw new Error("це не MIDI-файл");
+    p = i0 + 4;
+    function u32() { var v = ((d[p] << 24) | (d[p + 1] << 16) | (d[p + 2] << 8) | d[p + 3]) >>> 0; p += 4; return v; }
+    function u16() { var v = (d[p] << 8) | d[p + 1]; p += 2; return v; }
+    var hl = u32(), fmt = u16(), ntr = u16(), div = u16(); p = i0 + 8 + hl;
+    var tpq = div & 0x8000 ? (256 - (div >> 8)) * (div & 255) / 2 : div; if (!(tpq > 0)) tpq = 480;
+    var tempos = [], notes = [], tn = 0;
+    while (p + 8 <= n && tn < 64) {
+      var id = String.fromCharCode(d[p], d[p + 1], d[p + 2], d[p + 3]); p += 4; var len = u32(), end = Math.min(n, p + len);
+      if (id !== "MTrk") { p = end; continue; }
+      var q = p, tick = 0, run = 0, open = {}, trk = tn++;
+      while (q < end) {
+        var dl = 0, b; do { b = d[q++]; dl = (dl << 7) | (b & 127); } while ((b & 128) && q < end); tick += dl;
+        var s = d[q]; if (s === undefined) break;
+        if (s < 128) { s = run; } else { q++; if (s < 240) run = s; }
+        if (s === 255) {
+          var ty = d[q++], l = 0; do { b = d[q++]; l = (l << 7) | (b & 127); } while ((b & 128) && q < end);
+          if (ty === 0x51 && l === 3) tempos.push({ tick: tick, us: (d[q] << 16) | (d[q + 1] << 8) | d[q + 2] });
+          q += l; if (ty === 0x2F) break;
+        } else if (s === 240 || s === 247) {
+          var l2 = 0; do { b = d[q++]; l2 = (l2 << 7) | (b & 127); } while ((b & 128) && q < end); q += l2;
+        } else {
+          var hi = s & 240, ch = s & 15, a = d[q++], v = (hi === 192 || hi === 208) ? 0 : d[q++];
+          if (hi === 144 && v > 0) { (open[ch * 128 + a] = open[ch * 128 + a] || []).push(tick); }
+          else if (hi === 128 || (hi === 144 && v === 0)) { var st = open[ch * 128 + a]; if (st && st.length) { var t0 = st.shift(); notes.push({ m: a, a: t0, b: tick, ch: ch, trk: trk }); } }
+        }
+      }
+      for (var key in open) open[key].forEach(function (t0) { notes.push({ m: +key % 128, a: t0, b: Math.max(tick, t0 + tpq / 4), ch: Math.floor(+key / 128), trk: trk }); });
+      p = end;
     }
-    bpm = tr.bpm * f; bt = 60 / bpm; LEAD = 4 * bt; eN = -8;
-    var lvl = DIFF.pick(3, 2, 1), R = rng(tr.seed), n = tr.sc.length, motif = tr.rh.map(function () { var ln = Math.floor(R() * 4), arr = []; for (var s = 0; s < 8; s++) { var r = R(); ln += r < .3 ? -1 : r < .6 ? 1 : r < .75 ? 2 : r < .9 ? -2 : 0; if (ln < 0) ln = -ln; if (ln > 3) ln = 6 - ln; ln = cl(ln, 0, 3); arr.push(ln); } return arr; });
-    function pitch(root, lane) { var d = root + [0, 1, 2, 4][lane]; return mf(tr.tonic + 12 + tr.sc[d % n] + 12 * Math.floor(d / n)); }
-    for (var b = 0; b < tr.bars; b++) {
-      var ti = tr.form[b % tr.form.length], tp = tr.rh[ti], root = tr.prog[(b >> 1) % tr.prog.length];
-      for (var s = 0; s < 8; s++) {
-        var dg = +tp[s]; if (dg < lvl) continue;
-        var tt = LEAD + (b * 4 + s / 2) * bt, ln = motif[ti][s];
-        notes.push({ t: tt, l: ln, st: 0, n: pitch(root, ln), d: bt * 0.9 });
-        var dbl = DIFF.i >= 1 && tr.dbl && s % 4 === 0 && dg >= 2 && ((s === 0 && b % 2 === 1) || (DIFF.i === 2 && s === 4 && b % 4 === 3) || (tr.dbl >= 1 && DIFF.i === 2 && s === 0 && b % 2 === 0));
-        if (dbl) { var l2 = (ln + 2) % 4; notes.push({ t: tt, l: l2, st: 0, n: pitch(root + 2, l2), d: bt * 0.9 }); }
+    return { fmt: fmt, tpq: tpq, tempos: tempos, notes: notes };
+  }
+  function tickSec(P) {
+    var tp = P.tempos.slice().sort(function (a, b) { return a.tick - b.tick; }), segs = [], cur = { tick: 0, sec: 0, us: 500000 };
+    tp.forEach(function (x) { if (x.us <= 0) return; if (x.tick <= cur.tick) { cur.us = x.us; return; } var s = cur.sec + (x.tick - cur.tick) * cur.us / 1e6 / P.tpq; segs.push(cur); cur = { tick: x.tick, sec: s, us: x.us }; });
+    segs.push(cur);
+    return { f: function (t) { var i = segs.length - 1; while (i > 0 && segs[i].tick > t) i--; var s = segs[i]; return s.sec + (t - s.tick) * s.us / 1e6 / P.tpq; }, us: segs[0].us };
+  }
+  function mono(arr, low) {
+    arr.sort(function (a, b) { return a.ts - b.ts || (low ? a.m - b.m : b.m - a.m); });
+    var o = [], prev = null;
+    arr.forEach(function (n) {
+      if (prev && n.ts - prev.ts < 0.14) return;   // акорд/надто густо: лишаємо одну ноту
+      if (prev && prev.ts + prev.ds > n.ts) prev.ds = Math.max(0.1, n.ts - prev.ts - 0.02);
+      o.push(n); prev = n;
+    });
+    return o;
+  }
+  function buildMidiSong(P, name) {
+    var ts = tickSec(P), groups = {};
+    P.notes.forEach(function (n) { if (n.ch === 9) return; var k = n.trk * 16 + n.ch; (groups[k] = groups[k] || []).push({ m: n.m, ts: ts.f(n.a), ds: Math.max(0.08, ts.f(n.b) - ts.f(n.a)), h: 1, st: 0 }); });
+    var info = [];
+    for (var k in groups) {
+      var g = groups[k]; g.sort(function (a, b) { return a.ts - b.ts; });
+      var sum = 0, ov = 0, e = -1; g.forEach(function (x) { sum += x.m; if (x.ts < e - 0.03) ov++; e = Math.max(e, x.ts + x.ds); });
+      var mean = sum / g.length, sc = g.length * (1 - 0.7 * ov / g.length) * (mean >= 55 && mean <= 88 ? 1 : 0.6);
+      info.push({ g: g, mean: mean, sc: sc });
+    }
+    if (!info.length) throw new Error("у файлі не знайдено нот");
+    info.sort(function (a, b) { return b.sc - a.sc; });
+    var main = info[0], bass = null;
+    for (var i = 1; i < info.length; i++) if (info[i].g.length >= 12 && info[i].mean <= main.mean - 8) { bass = info[i]; break; }
+    var R = mono(main.g.slice(), false), L = bass ? mono(bass.g.slice().map(function (x) { x.h = 0; return x; }), true) : [];
+    var all = R.concat(L); if (!all.length) throw new Error("у файлі не знайдено нот");
+    var t0 = Math.min.apply(null, all.map(function (x) { return x.ts; }));
+    all.forEach(function (x) { x.ts -= t0; });
+    all = all.filter(function (x) { return x.ts <= 180; });
+    var rs = all.filter(function (x) { return x.h === 1; }).map(function (x) { return x.m; }).sort(function (a, b) { return a - b; });
+    var med = rs.length ? rs[rs.length >> 1] : 64, W0 = cl(Math.round((med - 12) / 12) * 12, 36, 72);
+    all.forEach(function (x) { while (x.m < W0) x.m += 12; while (x.m > W0 + 24) x.m -= 12; });
+    all.sort(function (a, b) { return a.ts - b.ts || a.m - b.m; });
+    all = all.filter(function (x, i) { if (x.h === 1) return true; for (var j = i - 1; j >= 0 && all[j].ts > x.ts - 6; j--) { var y = all[j]; if (y.m === x.m && y.ts + y.ds > x.ts && y !== x) return false; } return true; });
+    all = all.filter(function (x, i) { if (x.h === 1) return true; for (var j = 0; j < all.length; j++) { var y = all[j]; if (y.h === 1 && y.m === x.m && y.ts < x.ts + x.ds && y.ts + y.ds > x.ts) return false; if (y.ts > x.ts + x.ds) break; } return true; });
+    all = all.slice(0, 900);
+    all.forEach(function (x) { x.ds = Math.min(x.ds, 4); });
+    var dur = all.length ? all[all.length - 1].ts : 1, nps = all.length / Math.max(5, dur);
+    var lv = nps < 1.6 ? 0 : nps < 2.6 ? 1 : 2; if (bass && lv < 1) lv = 1;
+    var bpm = cl(Math.round(60e6 / ts.us), 70, 150);
+    var nm = String(name || "MIDI").replace(/\.(mid|midi)$/i, "").replace(/[_]+/g, " ").slice(0, 40) || "MIDI";
+    return fin({ id: "u" + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36), t: nm, au: "Імпорт MIDI", lv: lv, bpm: bpm, notes: all, user: true });
+  }
+  function userLoad() {
+    var a = lsj("bus.rhythm.user", []); if (!Array.isArray(a)) a = [];
+    return a.map(function (u) {
+      try { return fin({ id: u.id, t: u.t, au: "Імпорт MIDI", lv: u.lv, bpm: u.bpm, user: true, notes: u.n.map(function (x) { return { m: x[0], ts: x[1] / 1000, ds: x[2] / 1000, h: x[3], st: 0 }; }) }); } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+  function userSave() {
+    var arr = USERS.filter(function (s) { return !s.tmp; }).map(function (s) { return { id: s.id, t: s.t, lv: s.lv, bpm: s.bpm, n: s.notes.map(function (x) { return [x.m, Math.round(x.ts * 1000), Math.round(x.ds * 1000), x.h]; }) }; });
+    var js = JSON.stringify(arr); if (js.length > 300000) return false;
+    try { localStorage.setItem("bus.rhythm.user", js); return true; } catch (e) { return false; }
+  }
+  var USERS = userLoad();
+  hooks.users = USERS; hooks.parseMidi = parseMidi; hooks.buildMidiSong = buildMidiSong;
+  function allSongs() { return SONGS.concat(USERS); }
+  function byId(id) { var a = allSongs(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  /* ===== Налаштування й прогрес ===== */
+  var opt = lsj("bus.rhythm.opt", {}); if (typeof opt !== "object" || !opt) opt = {};
+  opt.mode = opt.mode === "rhythm" ? "rhythm" : "learn"; opt.spd = [0.6, 0.8, 1].indexOf(+opt.spd) >= 0 ? +opt.spd : 0.8; opt.lab = opt.lab === 0 ? 0 : 1; opt.solf = opt.solf ? 1 : 0;
+  function obj(k) { var v = lsj(k, {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  var ST = obj("bus.rhythm.st"), BEST = obj("bus.rhythm.best"), FB = obj("bus.rhythm.fb"), TB = obj("bus.rhythm.tb");
+  var sel = SONGS[0].id, started = false, run = null;
+  var NE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], NU = ["До", "До#", "Ре", "Ре#", "Мі", "Фа", "Фа#", "Соль", "Соль#", "Ля", "Ля#", "Сі"];
+  function nm(m) { return (opt.solf ? NU : NE)[m % 12]; }
+  function isW(m) { return [1, 3, 6, 8, 10].indexOf(m % 12) < 0; }
+
+  /* ===== Звук фортепіано (синтез через SFXLIB: кілька гармонік, швидка атака, спад) ===== */
+  function piano(m, v) {
+    try {
+      var f = 440 * Math.pow(2, (m - 69) / 12), d = cl(2.5 - (m - 48) / 36, 0.8, 2.5); v = v || 1;
+      SFXLIB.ac(); SFXLIB.tone(f, d, "sine", 0.17 * v, 0);
+      SFXLIB.tone(f, d * 0.8, "triangle", 0.05 * v, 0);
+      SFXLIB.tone(f * 2, d * 0.6, "sine", 0.06 * v, 0);
+      SFXLIB.tone(f * 3, d * 0.4, "sine", 0.028 * v, 0);
+      SFXLIB.tone(f * 4.01, d * 0.25, "sine", 0.014 * v, 0);
+    } catch (e) {}
+  }
+
+  /* ===== Стан гри ===== */
+  var S = null, W = 360, H = 600, DPR = 1, HY = 400, KH = 200, PXS = 150;
+  var kb = { lo: 48, hi: 72, whites: [], widx: {}, ww: 30, keys: [], bkh: 120 };
+  var parts = [], pops = [], kg = {}, kdown = {}, kcol = {}, ex = [], exh = [], clock = 0, lastFrame = 0, shake = 0;
+  function setKb(lo, hi) {
+    if (lo > hi) { var tt = lo; lo = hi; hi = tt; }
+    while (!isW(lo) && lo > 21) lo--; while (!isW(hi) && hi < 108) hi++;
+    function cnt() { var c = 0; for (var m = lo; m <= hi; m++) if (isW(m)) c++; return c; }
+    var flip = 0; while (cnt() < 10) { if (flip++ % 2 === 0 && hi < 108) { hi++; while (!isW(hi) && hi < 108) hi++; } else if (lo > 21) { lo--; while (!isW(lo) && lo > 21) lo--; } else if (hi < 108) { hi++; } else break; }
+    kb.lo = lo; kb.hi = hi; kb.whites = []; kb.widx = {};
+    for (var m = lo; m <= hi; m++) if (isW(m)) { kb.widx[m] = kb.whites.length; kb.whites.push(m); }
+    geom();
+  }
+  function geom() {
+    var nW = kb.whites.length; kb.ww = W / nW; kb.keys = []; kb.bkh = KH * 0.62; var bw = kb.ww * 0.62;
+    kb.whites.forEach(function (m, i) { kb.keys.push({ m: m, x: i * kb.ww, w: kb.ww, black: false }); });
+    for (var m = kb.lo; m <= kb.hi; m++) if (!isW(m) && kb.widx[m - 1] !== undefined && kb.widx[m + 1] !== undefined) kb.keys.push({ m: m, x: (kb.widx[m - 1] + 1) * kb.ww - bw / 2, w: bw, black: true });
+  }
+  function keyRect(m) { for (var i = 0; i < kb.keys.length; i++) if (kb.keys[i].m === m) return kb.keys[i]; return null; }
+  function lane(m) { var k = keyRect(m); if (!k) return { x: 0, w: 0 }; var cx = k.x + k.w / 2, w = k.black ? k.w * 0.92 : k.w * 0.72; return { x: cx - w / 2, w: w, cx: cx }; }
+  function keyAt(x, y) {
+    if (y < HY || y > H) return -1;
+    if (y < HY + kb.bkh) for (var i = 0; i < kb.keys.length; i++) { var k = kb.keys[i]; if (k.black && x >= k.x && x <= k.x + k.w) return k.m; }
+    var idx = Math.floor(x / kb.ww); return idx >= 0 && idx < kb.whites.length ? kb.whites[idx] : -1;
+  }
+
+  function wins() { return { p: DIFF.pick(0.1, 0.085, 0.07), g: DIFF.pick(0.26, 0.21, 0.17) }; }
+  function mult() { return 1 + Math.min(3, Math.floor(S.combo / 10)); }
+  function start(id, mode, spd) {
+    var song = byId(id) || SONGS[0]; mode = mode || opt.mode; spd = spd || opt.spd;
+    var notes = song.notes.map(function (n) { return { m: n.m, ts: n.ts, ds: n.ds, h: n.h, st: 0 }; });
+    S = { song: song, mode: mode, sp: spd, notes: notes, tS: -1.6, pi: 0, score: 0, combo: 0, maxCombo: 0, conf: 100, cnt: { p: 0, g: 0, m: 0, stray: 0, wrong: 0 }, playing: true, over: false, win: false, wait: false, endT: song.end, t0: 0, cur: 0 };
+    setKb(song.lo, song.hi); parts = []; pops = []; kg = {}; kdown = {}; kcol = {}; ex = []; exh = []; ptr = {};
+    $("ov").hidden = true; $("res").hidden = true;
+    SFXLIB.ac(); META.clear($("ov")); run = META.begin(KEY);
+    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
+    return S;
+  }
+  function firstPend() { while (S.pi < S.notes.length && S.notes[S.pi].st !== 0) S.pi++; return S.pi < S.notes.length ? S.notes[S.pi] : null; }
+  function update(dt) {
+    var i; clock += dt;
+    for (var k in kg) { kg[k] -= dt * 2.4; if (kg[k] <= 0) delete kg[k]; }
+    for (i = 0; i < ex.length; i++) if (ex[i] > 0) ex[i] = Math.max(0, ex[i] - dt * 2.2);
+    for (i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; } p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    for (i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > 0.7) pops.splice(i, 1); }
+    if (shake > 0) shake -= dt;
+    if (!S || !S.playing) return;
+    var sp = S.sp, w = wins(), n = firstPend();
+    if (S.mode === "learn") {
+      var tg = S.tS + dt * sp; S.wait = false;
+      if (n && tg >= n.ts) { S.tS = n.ts; S.wait = true; } else S.tS = tg;
+    } else {
+      S.tS += dt * sp;
+      for (i = S.pi; i < S.notes.length && S.notes[i].ts < S.tS - w.g * sp; i++) if (S.notes[i].st === 0) miss(S.notes[i]);
+    }
+    n = firstPend();
+    if (S.mode === "rhythm" && S.conf <= 0) return finish(false);
+    if (!n && S.tS > S.endT + 0.7) finish(true);
+  }
+  function miss(n) {
+    n.st = 2; S.cnt.m++; S.combo = 0; S.conf = Math.max(0, S.conf - DIFF.pick(9, 11, 14));
+    var l = lane(n.m); pops.push({ t: 0, x: l.cx, txt: "ПРОМАХ", col: "#ff6b81" });
+  }
+  function down(m) {
+    kdown[m] = true; kg[m] = 1;
+    if (!S || !S.playing) { piano(m, 0.8); return; }
+    var i, best = null, bd = 1e9, sp = S.sp, tn = S.tS;
+    if (hooks.manual === false && S.mode === "rhythm" && lastFrame) tn += Math.min(0.05, (performance.now() - lastFrame) / 1000) * sp;
+    var w = wins();
+    for (i = S.pi; i < S.notes.length; i++) {
+      var n = S.notes[i]; if (n.ts - tn > (S.mode === "learn" ? 0.7 : w.g * sp)) break;
+      if (n.st !== 0 || n.m !== m) continue;
+      var df = Math.abs(n.ts - tn); if (S.mode === "rhythm" && df > w.g * sp) continue;
+      if (df < bd) { bd = df; best = n; }
+    }
+    if (!best) {
+      if (S.mode === "learn") { S.cnt.wrong++; piano(m, 0.7); kcol[m] = 2; return; }
+      S.cnt.stray++; S.conf = Math.max(0, S.conf - 2); piano(m, 0.3); kcol[m] = 2; return;
+    }
+    best.st = 1; kcol[m] = best.h ? 1 : 0; piano(m, 1);
+    var perfect = S.mode === "learn" ? true : bd <= w.p * sp, pt = perfect ? 100 : 60;
+    if (perfect) S.cnt.p++; else S.cnt.g++;
+    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); S.score += pt * mult();
+    if (S.mode === "rhythm") S.conf = Math.min(100, S.conf + (perfect ? 2.5 : 1.2));
+    var l = lane(m), col = best.h ? "#27f0e0" : "#ffe94a";
+    pops.push({ t: 0, x: l.cx, txt: perfect ? "ІДЕАЛЬНО" : "ДОБРЕ", col: perfect ? col : "#9fd" });
+    burst(l.cx, col, perfect ? 16 : 9); bump(l.cx, best.h);
+  }
+  function up(m) { kdown[m] = false; }
+  function burst(x, col, n) { for (var i = 0; i < n && parts.length < 260; i++) { var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 80 + Math.random() * 220; parts.push({ x: x + (Math.random() - 0.5) * 10, y: HY - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.4 + Math.random() * 0.5, m: 0.9, col: col, r: 1 + Math.random() * 2.2 }); } }
+  function bump(x, h) { var c = Math.round(x / 4), nc = Math.ceil(W / 4); for (var i = -14; i <= 14; i++) { var j = c + i; if (j < 0 || j >= nc) continue; ex[j] = Math.min(1, (ex[j] || 0) + Math.exp(-i * i / 40)); exh[j] = h ? 1 : 0; } }
+
+  function stars(acc) { return acc >= 0.93 ? 3 : acc >= 0.8 ? 2 : acc >= 0.55 ? 1 : 0; }
+  function finish(win) {
+    if (!S || S.over) return; S.over = true; S.playing = false; S.win = win;
+    var song = S.song, N = S.notes.length, c = S.cnt, acc = N ? (c.p + 0.7 * c.g) / N : 0, ap = Math.round(acc * 100), us = song.user, lv = song.lv;
+    var dm = DIFF.pick(0.85, 1, 1.2), coins = 0, pts = 0, stN = 0, bonusTxt = "", learn = S.mode === "learn";
+    if (learn) {
+      if (win) {
+        stN = 1; if (!TB[song.id] && !us) { TB[song.id] = 1; lss("bus.rhythm.tb", TB); coins = [4, 7, 10][lv]; bonusTxt = "Бонус за перше розучування: +" + coins + " 🪙"; }
+      }
+    } else {
+      stN = win ? stars(acc) : 0; pts = Math.round(S.score / 10);
+      if (win) {
+        coins = Math.round(acc * acc * (12 + 10 * lv) * dm);
+        if (stN === 3 && !FB[song.id] && !us) { FB[song.id] = 1; lss("bus.rhythm.fb", FB); coins += 15; bonusTxt = "Перші 3 зірки в цій пісні: +15 🪙"; }
+      } else coins = Math.round(2 * Math.min(1, S.tS / Math.max(1, S.endT)));
+      if (us) { pts = Math.round(pts * 0.5); coins = Math.min(20, Math.round(coins * Math.min(1, N / 80))); }
+      coins = Math.min(60, coins);
+    }
+    if (stN > (ST[song.id] || 0)) { ST[song.id] = stN; lss("bus.rhythm.st", ST); }
+    var old = BEST[song.id] || 0, nb = pts > old; if (nb) { BEST[song.id] = pts; lss("bus.rhythm.best", BEST); }
+    SFXLIB.seq(win ? [523, 659, 784, 1047] : [300, 250, 200], 0.14, "triangle", 0.2);
+    var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
+    S.result = { acc: ap, stars: stN, coins: coins, pts: pts, win: win, learn: learn };
+    var h = '<div class="stars" style="color:' + (stN ? "#ffd23f" : "#667") + '">' + "★★★".slice(0, stN) + '<span style="color:#445">' + "★★★".slice(stN) + "</span></div>";
+    h += '<div class="acc">' + (learn ? (win ? "Пісню розучено!" : "Зупинено") : win ? "Пісню зіграно!" : "Не вистачило впевненості") + " · точність " + ap + "%</div>";
+    h += "<small>" + (learn ? "Помилкових натискань: " + c.wrong : "ІДЕАЛЬНО " + c.p + " · ДОБРЕ " + c.g + " · ПРОМАХ " + c.m + " · зайвих " + c.stray) + "</small>";
+    h += "<small>Найдовше комбо: " + S.maxCombo + (learn ? "" : " · рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old)) + "</small>";
+    if (learn) h += "<small>У «Навчанні» монети не нараховуються — спробуй режим «Ритм»!</small>";
+    if (bonusTxt) h += '<small style="color:#4ee1a0;font-weight:800">' + bonusTxt + "</small>";
+    $("res").innerHTML = h; $("res").hidden = false; $("ov").hidden = false; $("ov").scrollTop = 0;
+    buildMenu(); try { META.gain(r, $("ov")); } catch (e) {}
+  }
+  /* ===== Малювання ===== */
+  var cv = $("c"), g = cv.getContext("2d"), wrap = $("wrap"), ptr = {};
+  function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function lay() {
+    var w = wrap.clientWidth, h = wrap.clientHeight; if (w < 50 || h < 50) return;
+    W = w; H = h; DPR = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    var port = H > W * 0.9; KH = port ? cl(H * 0.3, 120, 250) : cl(H * 0.37, 90, 200); HY = H - KH; PXS = HY / 2.6;
+    setKb(kb.lo, kb.hi);
+  }
+  function hexA(c, a) { var r = parseInt(c.slice(1, 3), 16), gg = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16); return "rgba(" + r + "," + gg + "," + b + "," + a + ")"; }
+  var CY = "#27f0e0", YE = "#ffe94a";
+  function render() {
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#02070a"); bg.addColorStop(1, "#06161a"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.save(); if (shake > 0) g.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+    // тонкі лінії між доріжками
+    g.strokeStyle = "rgba(180,255,250,.07)"; g.lineWidth = 1; g.beginPath(); for (var i = 1; i < kb.whites.length; i++) { g.moveTo(Math.round(i * kb.ww) + 0.5, 0); g.lineTo(Math.round(i * kb.ww) + 0.5, HY); } g.stroke();
+    // промені від натиснутих клавіш
+    for (var m in kg) { var k = keyRect(+m); if (!k) continue; var col = kcol[m] === 0 ? YE : kcol[m] === 2 ? "#ff6b81" : CY, gr = g.createLinearGradient(0, HY, 0, HY - 230); gr.addColorStop(0, hexA(col, 0.55 * kg[m])); gr.addColorStop(1, hexA(col, 0)); g.fillStyle = gr; var l = lane(+m); g.fillRect(l.x, HY - 230, l.w, 230); }
+    if (S) drawNotes();
+    drawKeys(); drawLine();
+    g.globalCompositeOperation = "lighter";
+    parts.forEach(function (p) { g.fillStyle = hexA(p.col, Math.max(0, p.l / p.m)); g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.3); g.fill(); });
+    g.globalCompositeOperation = "source-over";
+    g.restore(); hud();
+  }
+  function drawNotes() {
+    g.save(); g.beginPath(); g.rect(0, 0, W, HY); g.clip();
+    var pulse = 0.5 + 0.5 * Math.sin(clock * 9), px = PXS;
+    for (var i = Math.max(0, S.pi - 40); i < S.notes.length; i++) {
+      var n = S.notes[i], dtn = n.ts - S.tS; if (dtn > HY / px + 0.1) break;
+      var hh = Math.max(16, n.ds * px - 4), yb = HY - dtn * px, yt = yb - hh; if (yt > HY) continue;
+      var l = lane(n.m); if (!l.w) continue;
+      var col = n.st === 2 ? "#6b7480" : n.h ? CY : YE, wait = S.mode === "learn" && n.st === 0 && dtn < 0.9;
+      var x = l.x, w = l.w;
+      g.globalCompositeOperation = "lighter"; g.lineWidth = 8; g.strokeStyle = hexA(col, n.st === 2 ? 0.05 : wait ? 0.2 + 0.25 * pulse : 0.16); rr(x, yt, w, hh, 7); g.stroke();
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = hexA(col, n.st === 1 ? 0.5 : 0.1); rr(x, yt, w, hh, 7); g.fill();
+      g.lineWidth = 2.5; g.strokeStyle = hexA(col, n.st === 2 ? 0.5 : 1); rr(x, yt, w, hh, 7); g.stroke();
+      if (opt.lab && w >= 14 && hh >= 18) {
+        var tx = nm(n.m), fs = Math.min(22, w * 0.62, hh - 4); g.font = "800 " + fs + "px system-ui,sans-serif"; var tw = g.measureText(tx).width;
+        if (tw > w - 4) { fs = Math.max(8, fs * (w - 4) / tw); g.font = "800 " + fs + "px system-ui,sans-serif"; }
+        g.fillStyle = hexA(col, n.st === 2 ? 0.5 : 1); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(tx, l.cx, Math.min(yb - 6, yb - (hh > fs + 12 ? 6 : (hh - fs) / 2 + 1)));
       }
     }
-    total = notes.length; return LEAD + tr.bars * 4 * bt + 1.2;
-  }
-
-  function startRun() {
-    curT = cur; endT = build(cur); TRAVEL = DIFF.pick(1.7, 1.5, 1.3); WP = DIFF.pick(.09, .075, .06); WG = DIFF.pick(.18, .14, .115); WM = DIFF.pick(.3, .25, .21);
-    t = 0; score = 0; combo = 0; maxCombo = 0; energy = 70; cnt = { p: 0, g: 0, l: 0, m: 0 }; parts = []; rings = []; flash = [0, 0, 0, 0]; beams = [0, 0, 0, 0]; playing = true; msg = "Приготуйся!"; msgT = 1.2; msgC = "#fff"; $("ttl").textContent = cur.t;
-  }
-  function mult() { return Math.min(4, 1 + Math.floor(combo / 10)); }
-  function say(m, c) { msg = m; msgC = c; msgT = 0.55; }
-  function burst(l, c, n, big) {
-    var x = LX[l] + 45, y = HY + 20;
-    for (var k = 0; k < n; k++) { var a = -Math.PI * (0.1 + Math.random() * 0.8), v = 80 + Math.random() * (big ? 240 : 160); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.35 + Math.random() * 0.35, m: 0.7, c: c, s: 2 + Math.random() * 3 }); }
-    rings.push({ x: x, y: y, r: 8, t: 0.3, c: c });
-  }
-  function judge(l) {
-    if (!playing) return; flash[l] = 0.18;
-    var best = null, bd = 9;
-    for (var i = 0; i < notes.length; i++) { var n = notes[i]; if (n.l === l && !n.st) { var d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } } }
-    if (!best || bd > WM) { combo = 0; energy = Math.max(0, energy - 1.5); return; }
-    var dt = t - best.t, tier = bd <= WP ? 0 : bd <= WG ? 1 : 2, m = mult(); best.st = tier + 1;
-    if (tier === 2) { cnt.l++; score += 20 * m; energy = Math.max(0, energy - 1.5); say(dt < 0 ? "РАНО" : "ПІЗНО", "#ff9f43"); combo++; SFXLIB.tone(best.n, 0.18, "triangle", 0.09); burst(l, "#ff9f43", 5); vib(8); }
-    else {
-      if (tier === 0) { cnt.p++; score += 100 * m; energy = Math.min(100, energy + 2.2); say("ІДЕАЛЬНО!", "#ffe066"); burst(l, "#ffe066", 16, true); vib(18); shake = Math.max(shake, 0.04); }
-      else { cnt.g++; score += 60 * m; energy = Math.min(100, energy + 1); say("ДОБРЕ", "#4ee1a0"); burst(l, COL[l], 9); vib(12); }
-      combo++; SFXLIB.tone(best.n, Math.min(1.1, Math.max(0.2, best.d * 0.95)), "triangle", 0.22); SFXLIB.tone(best.n * 2, Math.min(0.5, best.d * 0.5), "sine", 0.05);
-    }
-    maxCombo = Math.max(maxCombo, combo); beams[l] = 0.3;
-  }
-  function bassAt(b) { var tr = curT; if (tr.mel) return; var root = tr.prog[((b >> 2) >> 1) % tr.prog.length], d = root, n = tr.sc.length, semi = tr.sc[d % n] + 12 * Math.floor(d / n), bar = b >> 2;
-    if (b % 4 === 0 || b % 4 === 2) SFXLIB.tone(mf(tr.tonic - 12 + semi), bt * 0.9, "triangle", 0.26);
-    if (b % 4 === 0) { SFXLIB.tone(mf(tr.tonic + semi), bt * 3.6, "sine", 0.04); SFXLIB.tone(mf(tr.tonic + tr.sc[(d + 2) % n] + 12 * Math.floor((d + 2) / n)), bt * 3.6, "sine", 0.035); SFXLIB.tone(mf(tr.tonic + tr.sc[(d + 4) % n] + 12 * Math.floor((d + 4) / n)), bt * 3.6, "sine", 0.03); }
-  }
-  function update(dt) {
-    if (!playing) { fxStep(dt); return; } t += dt;
-    var e = Math.floor((t - LEAD + 0.0001) / (bt / 2));
-    if (curT.mel) { if (curT.loops.length === 1) while (eN <= Math.floor((t - LEAD + 0.0001) / bt) && t >= LEAD - 0.0001) { SFXLIB.tone(95, 0.16, "sine", 0.3, 0, 45); if (eN % 2 === 1) SFXLIB.noise(0.05, 0.12, 6000, "highpass"); eN++; pulseK = 1; } }
-    else while (eN <= e) {
-      var odd = eN & 1, b = eN >> 1;
-      if (!odd) { pulseK = 1; if (eN < 0) SFXLIB.tone(b === -1 ? 1500 : 1000, 0.05, "square", 0.08); else { SFXLIB.tone(95, 0.15, "sine", 0.3, 0, 45); if (b % 2 === 1) SFXLIB.noise(0.07, 0.1, 2500, "highpass"); bassAt(b); } }
-      else if (eN > 0) SFXLIB.noise(0.025, 0.06, 8000, "highpass");
-      eN++;
-    }
-    for (var i = 0; i < notes.length; i++) { var n = notes[i]; if (!n.st && t - n.t > WM) { n.st = -1; combo = 0; cnt.m++; energy = Math.max(0, energy - 8); shake = 0.18; say("ПРОМАХ", "#ff5d73"); SFXLIB.tone(120, 0.12, "sawtooth", 0.07, 0, 70); lastMiss = 0.25; } }
-    fxStep(dt);
-    if (energy <= 0) finish(false); else if (t > endT) finish(true);
-  }
-  function fxStep(dt) {
-    parts.forEach(function (f) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 520 * dt; }); parts = parts.filter(function (f) { return f.t > 0; });
-    rings.forEach(function (r) { r.t -= dt; r.r += 150 * dt; }); rings = rings.filter(function (r) { return r.t > 0; });
-    for (var i = 0; i < 4; i++) { flash[i] = Math.max(0, flash[i] - dt); beams[i] = Math.max(0, beams[i] - dt); }
-    msgT -= dt; shake = Math.max(0, shake - dt); lastMiss = Math.max(0, lastMiss - dt); pulseK = Math.max(0, pulseK - dt * 3.5);
-  }
-
-  /* підсумок */
-  function menu(res) {
-    $("ov").hidden = false; var r = $("res");
-    $("ov").querySelector("h1").textContent = res ? res.h : "Шкільний дзвінок";
-    $("ov").querySelector("p").textContent = res ? res.txt : "Тисни доріжку, коли нота торкається лінії. Тримай комбо й енергію класу — і пройди всі треки!";
-    r.hidden = !res; r.innerHTML = res ? res.html : ""; $("go").textContent = res ? "Ще раз" : "Грати"; paintTracks();
-  }
-  function finish(win) {
-    playing = false; var done = cnt.p + cnt.g + cnt.l, acc = total ? (cnt.p + cnt.g * 0.7 + cnt.l * 0.3) / total : 0, ap = Math.round(acc * 100);
-    var gr = !win ? "" : ap >= 95 ? "S" : ap >= 85 ? "A" : ap >= 70 ? "B" : "C";
-    var dm = DIFF.pick(0.8, 1, 1.3), pts = (score / 40 + maxCombo) * dm * (cur.mult || 1) * (win ? 1 : 0.6), bonus = { S: 12, A: 8, B: 5, C: 2 }[gr] || 0, coins = Math.round(done * 0.25 * dm + bonus);
-    SFXLIB.seq(win ? [523, 659, 784, 1047] : [300, 250, 200], 0.14, "triangle", 0.2);
-    var un = "";
-    if (gr) {
-      if (!GR[cur.id] || RANK[gr] > RANK[GR[cur.id]]) { GR[cur.id] = gr; lss("bus.rhythm.gr", GR); }
-      var i = TR.indexOf(cur);
-      if (i >= 0 && RANK[gr] >= 2 && i + 1 < TR.length && UNL.indexOf(TR[i + 1].id) < 0) { UNL.push(TR[i + 1].id); lss("bus.rhythm.unl", UNL); un = '<div class="unl">🔓 Відкрито трек: «' + TR[i + 1].t + '»' + (i + 1 === TR.length - 1 ? " і бонус «Класика»" : "") + "</div>"; }
-      else if (i >= 0 && RANK[gr] < 2 && i + 1 < TR.length && UNL.indexOf(TR[i + 1].id) < 0) un = "<small>Щоб відкрити наступний трек, потрібна оцінка B або краще (точність від 70%).</small>";
-    }
-    pts = Math.max(0, Math.round(pts)); var old = bestGet(), nb = pts > old; if (nb) bestSet(pts);
-    var r = null; try { r = META.end(KEY, { pts: pts, coins: coins }); } catch (e) {}
-    var html = (gr ? '<div class="big g' + gr + '">' + gr + "</div>" : '<div class="big" style="color:#ff5d73">✗</div>') + '<div class="acc">Точність: ' + ap + "%</div><small>ІДЕАЛЬНО " + cnt.p + " · ДОБРЕ " + cnt.g + " · ПІЗНО " + cnt.l + " · ПРОМАХ " + cnt.m + "</small><small>Найдовше комбо: " + maxCombo + " · рахунок: " + pts + (nb ? " 🏆 рекорд!" : " · рекорд " + old) + "</small>" + un;
-    menu({ h: win ? "Трек пройдено!" : "Клас не втримався", txt: win ? "«" + cur.t + "» — дзвінок прозвенів!" : "Енергія закінчилась. Спробуй легшу складність.", html: html });
-    try { META.gain(r, $("ov")); } catch (e) {}
-  }
-  $("go").addEventListener("click", function () {
-    SFXLIB.ac(); META.clear($("ov")); $("ov").hidden = true; run = META.begin(KEY);
-    if (!started) { started = true; try { if (window.trackPlay) window.trackPlay(KEY); } catch (e) {} }
-    startRun();
-  });
-
-  function render() {
-    g.save(); if (shake > 0) g.translate((Math.random() - 0.5) * 6 * Math.min(1, shake * 8), (Math.random() - 0.5) * 6 * Math.min(1, shake * 8));
-    var bg = curT.bg, gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); g.fillStyle = gr; g.fillRect(-10, -10, W + 20, H + 20);
-    g.fillStyle = "rgba(255,210,63," + (0.03 + pulseK * 0.07) + ")"; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.035)" : "rgba(255,255,255,.07)"; g.fillRect(LX[i], 70, LW, H - 70); if (flash[i] > 0 || pressed[i] > 0 || kp[i] > 0) { g.fillStyle = COL[i] + (pressed[i] > 0 || kp[i] > 0 ? "30" : "22"); g.fillRect(LX[i], 70, LW, H - 70); } if (beams[i] > 0) { var bm = g.createLinearGradient(0, HY + 20, 0, 90); bm.addColorStop(0, COL[i] + "aa"); bm.addColorStop(1, COL[i] + "00"); g.globalAlpha = beams[i] / 0.3; g.fillStyle = bm; g.fillRect(LX[i] + 12, 90, LW - 24, HY - 70); g.globalAlpha = 1; } }
-    // лінії такту, що біжать до лінії
-    if (playing) { var k0 = Math.ceil((t - 0.3) / bt - (LEAD / bt) % 1); for (var q = -1; q < TRAVEL / bt + 2; q++) { var bk = Math.floor((t - LEAD) / bt) + q, tb = LEAD + bk * bt, yy = HY + 20 - (tb - t) / TRAVEL * (HY - 60); if (yy < 70 || yy > HY + 20) continue; g.fillStyle = bk % 4 === 0 ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.08)"; g.fillRect(0, yy, W, bk % 4 === 0 ? 2 : 1); } }
-    for (i = 1; i < 4; i++) { g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(LX[i] - 0.5, 70, 1, H - 70); }
-    // дзвоник, Артурович
-    g.font = "26px serif"; g.textAlign = "center"; g.fillStyle = "#fff"; var ph = playing ? t * (bpm / 60) * Math.PI : 0, sw = playing ? Math.sin(ph) * 0.4 : 0; g.save(); g.translate(W - 36, 38); g.rotate(sw); g.fillText("🔔", 0, 8); g.restore();
-    if (head.complete && head.naturalWidth) { var bob = playing ? Math.abs(Math.sin(ph)) * 6 : 0; g.drawImage(head, 12, 6 - bob, 46, 56); }
-    // енергія
-    g.fillStyle = "#222"; rr(g, 70, 18, 170, 14, 7); g.fill(); g.fillStyle = energy > 50 ? "#4ee1a0" : energy > 25 ? "#ffd23f" : "#ff5d73"; if (energy > 0.5) { rr(g, 70, 18, Math.max(10, 1.7 * energy), 14, 7); g.fill(); }
-    g.fillStyle = "#fff"; g.font = "700 11px system-ui"; g.textAlign = "left"; g.fillText("енергія класу", 74, 44); g.textAlign = "right"; g.font = "800 20px system-ui"; g.fillText(Math.round(score), W - 70, 58);
-    // лінія влучання
-    g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(0, HY + 18, W, 3);
-    notes.forEach(function (n) {
-      if (n.st > 0 || n.st < 0 && t - n.t > 0.5) return; var y = HY + 20 - (n.t - t) / TRAVEL * (HY - 60); if (y < 60 || y > HY + 50) return;
-      g.globalAlpha = n.st < 0 ? 0.3 : cl((y - 60) / 40, 0.2, 1); g.fillStyle = COL[n.l]; rr(g, LX[n.l] + 8, y - 13, LW - 16, 26, 10); g.fill(); g.fillStyle = "rgba(255,255,255,.55)"; rr(g, LX[n.l] + 12, y - 10, LW - 24, 7, 4); g.fill(); g.globalAlpha = 1;
-    });
-    // педи
-    var keys = "DFJK";
-    for (i = 0; i < 4; i++) { var on = pressed[i] > 0 || kp[i] > 0; g.fillStyle = on ? COL[i] : COL[i] + "33"; rr(g, LX[i] + 6, HY + 26, LW - 12, 46, 12); g.fill(); g.strokeStyle = COL[i]; g.lineWidth = 3; rr(g, LX[i] + 6, HY + 26, LW - 12, 46, 12); g.stroke(); g.fillStyle = on ? "#1a1400" : "rgba(255,255,255,.75)"; g.font = "800 16px system-ui"; g.textAlign = "center"; g.fillText(keys[i], LX[i] + 45, HY + 55); }
-    rings.forEach(function (r) { g.globalAlpha = r.t / 0.3; g.strokeStyle = r.c; g.lineWidth = 3; g.beginPath(); g.arc(r.x, r.y, r.r, 0, 6.3); g.stroke(); }); g.globalAlpha = 1;
-    parts.forEach(function (f) { g.globalAlpha = Math.min(1, f.t / f.m * 1.5); g.fillStyle = f.c; g.fillRect(f.x, f.y, f.s, f.s); }); g.globalAlpha = 1;
-    if (combo > 2) { var mu = mult(); g.fillStyle = mu >= 3 ? "#ff9f43" : "#ffd23f"; g.font = "800 " + (26 + pulseK * 4) + "px system-ui"; g.textAlign = "center"; g.fillText(combo + " комбо", W / 2, 118); g.font = "800 14px system-ui"; g.fillText("множник ×" + mu, W / 2, 138); }
-    if (msgT > 0) { var sc = 1 + Math.max(0, msgT - 0.4) * 1.5; g.save(); g.translate(W / 2, 178); g.scale(sc, sc); g.fillStyle = msgC; g.font = "800 24px system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, msgT * 3); g.fillText(msg, 0, 0); g.restore(); g.globalAlpha = 1; }
-    if (playing && t < LEAD) { g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 12px system-ui"; g.textAlign = "center"; g.fillText("Тисни доріжку, коли нота торкнеться лінії", W / 2, 215); }
-    if (playing && energy < 25) { g.fillStyle = "rgba(255,40,60," + (0.1 + 0.08 * Math.sin(Date.now() / 120)) + ")"; g.fillRect(0, 0, W, H); }
-    g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(0, H - 6, W, 6); g.fillStyle = "#ffd23f"; g.fillRect(0, H - 6, W * cl(t / (endT || 1), 0, 1), 6);
     g.restore();
   }
-  var last = 0; function loop(ts) { var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; if (!document.hidden) update(dt); render(); requestAnimationFrame(loop); }
-  /* керування: мульти-тач, вся колонка — зона дотику */
-  var ptrs = {};
-  function laneOf(e) { var r = cv.getBoundingClientRect(); return cl(Math.floor((e.clientX - r.left) / r.width * 4), 0, 3); }
-  cv.addEventListener("pointerdown", function (e) { e.preventDefault(); var l = laneOf(e); ptrs[e.pointerId] = l; pressed[l]++; judge(l); });
-  function pup(e) { var l = ptrs[e.pointerId]; if (l !== undefined) { pressed[l] = Math.max(0, pressed[l] - 1); delete ptrs[e.pointerId]; } }
-  addEventListener("pointerup", pup); addEventListener("pointercancel", pup);
-  addEventListener("keydown", function (e) { if (e.repeat) return; var l = KEYS[e.key]; if (l !== undefined) { e.preventDefault(); kp[l] = 1; judge(l); } });
-  addEventListener("keyup", function (e) { var l = KEYS[e.key]; if (l !== undefined) kp[l] = 0; });
-  menu(); requestAnimationFrame(loop);
-  __hooks.tick = function (dt) { update(dt); render(); }; __hooks.hit = judge;
-  __hooks.s = function () { return { t: t, score: score, combo: combo, energy: energy, playing: playing, notes: notes.map(function (n) { return [n.t, n.l, n.st]; }), total: total, cnt: cnt }; };
+  function needKeys() {
+    var o = {}; if (!S || !S.playing || S.mode !== "learn") return o;
+    for (var i = S.pi; i < S.notes.length; i++) { var n = S.notes[i]; if (n.ts - S.tS > 0.9) break; if (n.st === 0) o[n.m] = n.h ? 1 : 0; }
+    return o;
+  }
+  function drawKeys() {
+    var need = needKeys(), pulse = 0.5 + 0.5 * Math.sin(clock * 9), ww = kb.ww, i, k, bk = [];
+    for (i = 0; i < kb.keys.length; i++) { k = kb.keys[i]; if (k.black) { bk.push(k); continue; }
+      var on = kdown[k.m] || kg[k.m] > 0.3, col = kcol[k.m] === 0 ? YE : kcol[k.m] === 2 ? "#ff6b81" : CY;
+      var gr = g.createLinearGradient(0, HY, 0, H); gr.addColorStop(0, "#f7fafb"); gr.addColorStop(1, "#c4ccd2"); g.fillStyle = gr; g.fillRect(k.x, HY, k.w, KH);
+      if (on) { var g2 = g.createLinearGradient(0, HY, 0, H); g2.addColorStop(0, hexA(col, 0.85)); g2.addColorStop(1, hexA(col, 0.25)); g.fillStyle = g2; g.fillRect(k.x, HY, k.w, KH); }
+      if (need[k.m] !== undefined) { g.fillStyle = hexA(need[k.m] ? CY : YE, 0.35 + 0.35 * pulse); g.fillRect(k.x, HY, k.w, KH); }
+      g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(k.x + k.w - 1, HY, 1, KH);
+      var isC = k.m % 12 === 0;
+      if (isC || (opt.lab && ww >= 26)) { g.fillStyle = isC ? "#46525a" : "#7b8790"; g.font = "700 " + Math.min(13, ww * 0.38) + "px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(nm(k.m) + (isC ? Math.floor(k.m / 12) - 1 : ""), k.x + k.w / 2, H - 8); }
+    }
+    for (i = 0; i < bk.length; i++) { k = bk[i]; var on2 = kdown[k.m] || kg[k.m] > 0.3, c2 = kcol[k.m] === 0 ? YE : kcol[k.m] === 2 ? "#ff6b81" : CY;
+      var gb = g.createLinearGradient(0, HY, 0, HY + kb.bkh); gb.addColorStop(0, "#222b33"); gb.addColorStop(1, "#05080b"); g.fillStyle = gb; rr(k.x, HY - 2, k.w, kb.bkh + 2, 4); g.fill();
+      if (on2) { g.fillStyle = hexA(c2, 0.75); rr(k.x, HY - 2, k.w, kb.bkh + 2, 4); g.fill(); }
+      if (need[k.m] !== undefined) { g.fillStyle = hexA(need[k.m] ? CY : YE, 0.4 + 0.4 * pulse); rr(k.x, HY - 2, k.w, kb.bkh + 2, 4); g.fill(); }
+      g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(k.x + 2, HY, k.w - 4, 3);
+    }
+  }
+  function drawLine() {
+    var nc = Math.ceil(W / 4), i, y;
+    g.globalCompositeOperation = "lighter";
+    for (i = 0; i < nc; i++) { var e = ex[i]; if (!e || e < 0.03) continue; var c = exh[i] ? CY : YE, gr = g.createLinearGradient(0, HY - 70 * e, 0, HY + 6); gr.addColorStop(0, hexA(c, 0)); gr.addColorStop(1, hexA(c, 0.75 * e)); g.fillStyle = gr; g.fillRect(i * 4, HY - 70 * e, 4, 76 * e); }
+    g.globalCompositeOperation = "source-over";
+    g.lineWidth = 3; g.beginPath();
+    for (i = 0; i <= nc; i++) { var ee = ex[i] || 0; y = HY + Math.sin(i * 0.55 + clock * 24) * ee * 4; if (i === 0) g.moveTo(0, y); else g.lineTo(i * 4, y); }
+    var lg = g.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, "rgba(255,240,150,.95)"); lg.addColorStop(0.5, "rgba(255,255,255,.95)"); lg.addColorStop(1, "rgba(150,255,245,.95)"); g.strokeStyle = lg; g.stroke();
+    g.globalCompositeOperation = "lighter"; g.lineWidth = 9; g.strokeStyle = "rgba(120,255,240,.14)"; g.beginPath(); g.moveTo(0, HY); g.lineTo(W, HY); g.stroke(); g.globalCompositeOperation = "source-over";
+  }
+  function hud() {
+    if (!S) return;
+    g.textBaseline = "alphabetic"; g.textAlign = "left"; g.fillStyle = "#fff"; g.font = "800 16px system-ui,sans-serif";
+    var learn = S.mode === "learn";
+    g.fillText(learn ? "🎓 Навчання" : String(S.score), 10, 22);
+    g.font = "700 12px system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.75)";
+    var N = S.notes.length, dn = S.cnt.p + S.cnt.g, ac = learn ? Math.round(100 * dn / Math.max(1, N)) : Math.round(100 * (S.cnt.p + 0.7 * S.cnt.g) / Math.max(1, dn + S.cnt.m));
+    g.fillText(learn ? "Нот: " + dn + "/" + N : "Точність " + (dn + S.cnt.m ? ac : 100) + "% · ×" + mult(), 10, 40);
+    // прогрес пісні
+    g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, 0, W, 3); g.fillStyle = CY; g.fillRect(0, 0, W * cl(S.tS / Math.max(1, S.endT), 0, 1), 3);
+    if (!learn) { var bx = W * 0.5, bw = W - 60 - bx; g.fillStyle = "rgba(255,255,255,.12)"; rr(bx, 12, bw, 9, 4); g.fill(); g.fillStyle = S.conf > 50 ? "#4ee1a0" : S.conf > 25 ? "#ffd23f" : "#ff6b81"; if (S.conf > 0) { rr(bx, 12, Math.max(6, bw * S.conf / 100), 9, 4); g.fill(); } g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(bx + bw / 3 - 1, 12, 2, 9); g.fillRect(bx + 2 * bw / 3 - 1, 12, 2, 9); g.fillStyle = "rgba(255,255,255,.7)"; g.font = "700 10px system-ui,sans-serif"; g.textAlign = "right"; g.fillText("впевненість", bx + bw, 34); }
+    if (S.combo >= 2) { g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.16)"; g.font = "900 " + Math.min(70, W * 0.18) + "px system-ui,sans-serif"; g.fillText(String(S.combo), W / 2, HY * 0.3); g.font = "700 11px system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.5)"; g.fillText("КОМБО", W / 2, HY * 0.3 + 16); }
+    if (learn && S.wait && S.tS > 0) { g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.8)"; g.font = "700 13px system-ui,sans-serif"; g.fillText("Натисни підсвічену клавішу", W / 2, HY - 14); }
+    if (S.tS < -0.2 && S.playing) { g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.font = "800 20px system-ui,sans-serif"; g.fillText(learn ? "Приготуйся…" : "Готуйся!", W / 2, HY * 0.5); }
+    pops.forEach(function (p) { var a = 1 - p.t / 0.7; g.globalAlpha = Math.max(0, a); g.fillStyle = p.col; g.font = "900 14px system-ui,sans-serif"; g.textAlign = "center"; g.fillText(p.txt, cl(p.x, 40, W - 40), HY - 28 - p.t * 60); g.globalAlpha = 1; });
+  }
+
+  /* ===== Введення: мультитач по клавішах ===== */
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; }
+  cv.addEventListener("pointerdown", function (e) { e.preventDefault(); var p = pos(e), m = keyAt(p.x, p.y); if (m < 0) return; ptr[e.pointerId] = m; try { cv.setPointerCapture(e.pointerId); } catch (x) {} down(m); });
+  cv.addEventListener("pointermove", function (e) { if (ptr[e.pointerId] === undefined) return; var p = pos(e), m = keyAt(p.x, p.y), o = ptr[e.pointerId]; if (m === o) return; if (o >= 0) up(o); ptr[e.pointerId] = m; if (m >= 0) down(m); });
+  function pend(e) { var o = ptr[e.pointerId]; if (o !== undefined) { if (o >= 0) up(o); delete ptr[e.pointerId]; } }
+  cv.addEventListener("pointerup", pend); cv.addEventListener("pointercancel", pend);
+  cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  /* ===== Меню ===== */
+  function starStr(n) { return "★★★".slice(0, n) + "<i>" + "★★★".slice(n) + "</i>"; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function card(s) {
+    return '<div class="cw"><button class="sc" type="button" data-id="' + s.id + '" aria-pressed="' + (s.id === sel) + '"><b>' + esc(s.t) + "</b><small>" + esc(s.au) + '</small><span class="m"><span class="lv' + s.lv + '">' + LV[s.lv] + '</span><span class="st">' + starStr(ST[s.id] || 0) + "</span>" + (BEST[s.id] ? "<span>🏆 " + BEST[s.id] + "</span>" : "") + "</span></button>" + (s.user ? '<button class="dl" type="button" data-del="' + s.id + '" aria-label="Видалити">✕</button>' : "") + "</div>";
+  }
+  function buildMenu() {
+    $("sl").innerHTML = SONGS.map(card).join(""); $("ul").innerHTML = USERS.map(card).join(""); $("usec").hidden = !USERS.length;
+    Array.prototype.forEach.call($("rm").querySelectorAll("[data-m]"), function (b) { b.setAttribute("aria-pressed", b.dataset.m === opt.mode); });
+    Array.prototype.forEach.call($("rs").querySelectorAll("[data-s]"), function (b) { b.setAttribute("aria-pressed", +b.dataset.s === opt.spd); });
+    $("tlab").textContent = opt.lab ? "🔤 Літери нот: так" : "🔤 Літери нот: ні"; $("tlab").setAttribute("aria-pressed", !!opt.lab);
+    $("tsol").textContent = opt.solf ? "🎼 До-Ре-Мі" : "🎼 C-D-E"; $("tsol").setAttribute("aria-pressed", !!opt.solf);
+    var s = byId(sel); if (s) setKb(s.lo, s.hi);
+  }
+  function saveOpt() { lss("bus.rhythm.opt", opt); }
+  $("ov").addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.id) { sel = t.dataset.id; buildMenu(); }
+    else if (t.dataset.del) { if (confirm("Видалити цю пісню?")) delUser(t.dataset.del); }
+    else if (t.dataset.m) { opt.mode = t.dataset.m; saveOpt(); buildMenu(); }
+    else if (t.dataset.s) { opt.spd = +t.dataset.s; saveOpt(); buildMenu(); }
+    else if (t.id === "tlab") { opt.lab = opt.lab ? 0 : 1; saveOpt(); buildMenu(); }
+    else if (t.id === "tsol") { opt.solf = opt.solf ? 0 : 1; saveOpt(); buildMenu(); }
+  });
+  function delUser(id) { for (var i = 0; i < USERS.length; i++) if (USERS[i].id === id) { USERS.splice(i, 1); break; } userSave(); if (sel === id) sel = SONGS[0].id; buildMenu(); }
+  $("go").addEventListener("click", function () { start(sel, opt.mode, opt.spd); });
+  $("mn").addEventListener("click", function () { if (S && S.playing) finish(false); else { $("ov").hidden = false; } });
+  $("midib").addEventListener("click", function () { $("midif").click(); });
+  function importBuf(buf, name) {
+    var s = buildMidiSong(parseMidi(buf), name); USERS.push(s); var ok = userSave();
+    if (!ok) s.tmp = true; sel = s.id; buildMenu();
+    $("mst").style.color = ok ? "#4ee1a0" : "#ffd23f";
+    $("mst").textContent = "Додано: «" + s.t + "» — " + s.notes.length + " нот" + (ok ? "." : ". Пісню не збережено (завелика), але її можна зіграти зараз.") + " За імпортовані пісні монет менше.";
+    return s;
+  }
+  $("midif").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return; var inp = this;
+    var fr = new FileReader();
+    fr.onload = function () { try { importBuf(fr.result, f.name); } catch (e) { $("mst").style.color = "#ff6b81"; $("mst").textContent = "Не вдалося прочитати MIDI: " + e.message; } inp.value = ""; };
+    fr.onerror = function () { $("mst").style.color = "#ff6b81"; $("mst").textContent = "Не вдалося відкрити файл."; };
+    fr.readAsArrayBuffer(f);
+  });
+
+  /* ===== Цикл і тест-хуки ===== */
+  var last = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016); last = ts; lastFrame = performance.now();
+    if (!hooks.manual) update(dt); render();
+  }
+  hooks.start = function (id, mode, spd) { return start(id, mode, spd) && true; };
+  hooks.tick = function (dt) { update(dt); render(); };
+  hooks.hit = function (m) { down(m); up(m); };
+  hooks.down = down; hooks.up = up; hooks.importBuf = importBuf; hooks.delUser = delUser; hooks.finish = finish;
+  hooks.state = function () { return S ? { mode: S.mode, tS: S.tS, score: S.score, combo: S.combo, conf: S.conf, playing: S.playing, over: S.over, win: S.win, wait: S.wait, cnt: S.cnt, n: S.notes.length, pending: S.notes.filter(function (n) { return n.st === 0; }).length, result: S.result || null, keys: kb.whites.length } : null; };
+  hooks.next = function () { var o = []; if (!S) return o; for (var i = S.pi; i < S.notes.length && o.length < 8; i++) if (S.notes[i].st === 0) o.push({ m: S.notes[i].m, ts: S.notes[i].ts }); return o; };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(lay).observe(wrap); window.addEventListener("resize", lay);
+  SFXLIB.bind($("snd")); DIFF.mount($("dm"));
+  lay(); buildMenu(); requestAnimationFrame(loop);
 })();
 </script>
 </body>
