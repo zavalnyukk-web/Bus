@@ -30,6 +30,16 @@
   .lvl { font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:#F5B800; font-weight:700; }
   .ghost { font:inherit; font-size:15px; font-weight:600; padding:10px 18px; border:1px solid rgba(255,255,255,.5); border-radius:10px; background:transparent; color:#fff; cursor:pointer; }
   .opts { width:100%; max-width:420px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opts .wide { grid-column:1 / -1; }
+  #map.map { display:block; overflow:auto; padding:14px 12px; background:#10201a; }
+  #map[hidden] { display:none; }
+  .map > * { margin-left:auto; margin-right:auto; } .map .ghost { margin-top:12px; }
+  .map h2 { margin:0; font-size:20px; } .map h3 { margin:6px 0 0; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:#F5B800; }
+  .mg5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:320px; }
+  .mg5 button { font:inherit; font-weight:700; font-size:15px; padding:6px 0 4px; border-radius:10px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:#fff; cursor:pointer; line-height:1.15; }
+  .mg5 button small { display:block; font-size:11px; color:#F5B800; letter-spacing:1px; min-height:13px; }
+  .mg5 button[disabled] { opacity:.45; cursor:default; }
+  .mg5 button.cur { border-color:#F5B800; background:rgba(245,184,0,.25); }
   .opts button { font:inherit; font-size:15px; font-weight:700; padding:10px; border-radius:10px; border:1px solid #d5dbd8; background:#fff; color:var(--ink); cursor:pointer; }
 </style>
 </head>
@@ -44,8 +54,9 @@
     <button class="go" id="go" type="button">Грати</button>
     <button class="ghost" id="go2" type="button" hidden>Почати спочатку</button>
   </div>
+  <div class="ov map" id="map" hidden><h2>Рівні</h2><div id="mapbox" style="width:100%;display:grid;gap:6px;justify-items:center"></div><button class="ghost" id="mapx" type="button">Закрити</button></div>
 </div>
-<div class="opts"><button id="vw" type="button" aria-label="Перемкнути вигляд 2D або 3D">Вигляд: 3D</button><button id="snd" type="button" aria-label="Звук">🔊 Звук увімк.</button></div>
+<div class="opts"><button id="vw" type="button" aria-label="Перемкнути вигляд 2D або 3D">Вигляд: 3D</button><button id="snd" type="button" aria-label="Звук">🔊 Звук увімк.</button><button id="mp" class="wide" type="button" aria-label="Вибір рівня">🗺 Рівні</button></div>
 <div class="ctl"><button id="bl" type="button" aria-label="Вліво">◀</button><button id="br" type="button" aria-label="Вправо">▶</button></div>
 <script src="qol.js"></script>
 <script src="diff.js"></script>
@@ -87,7 +98,44 @@
     { stop: "Нічна гроза", goal: 28, speed: 5.3, kinds: ["cone", "rock", "car", "moto", "ice", "cow"], gap: 140, gate: 0.25, th: "storm", who: "A",
       say: "Гроза! Блискавки засліплюють, дощ заливає дорогу. Тримайте кермо міцно, я рахую дітей." },
     { stop: "Свято в ліцеї", goal: 32, speed: 5.5, kinds: ["cone", "rock", "car", "cow", "tractor", "moto", "ice", "pothole"], gap: 130, gate: 0.3, th: "feast", who: "S",
-      say: "Фінал серії: усі перешкоди разом і ворота з двох смуг. Збирайте дітей, монети й вигравайте звання «Водій року»!" }
+      say: "Фінал серії: усі перешкоди разом і ворота з двох смуг. Збирайте дітей, монети й вигравайте звання «Водій року»!" },
+    /* ===== третя серія: «Подільська мандрівка» (екскурсія до Кам’янця) ===== */
+    { stop: "Дунаївці: переїзд", goal: 20, speed: 4.4, kinds: ["cone", "car", "pothole"], gap: 170, bon: 1, gate: 0.15, th: "dawn", who: "S", ev: ["rail"], evGap: 900,
+      say: "Нова мандрівка до Кам’янця! У Дунаївцях залізничний переїзд: мигалки й сирена — шлагбаум зараз опуститься. Або проскочіть одразу, або чекайте потяга.",
+      chat: [["S", "Потяг у Дунаївцях ходить за розкладом. Я теж, тільки з запізненням на борщ."], ["A", "Рахую вагони... Ой, учнів треба рахувати, не вагони!"], ["S", "Шлагбаум опустився, а чай ще гарячий. Збіг обставин."]] },
+    { stop: "Збруч: старий міст", goal: 22, speed: 4.5, kinds: ["cone", "car", "rock"], gap: 170, bon: 1, th: "river", who: "A", ev: ["bridge"], evGap: 760,
+      say: "Міст через Збруч вузький: тільки дві смуги, а збоку вода. І глядіть, дошки подекуди провалюються!",
+      chat: [["A", "Збруч глибокий? Перевіряти не будемо, діти й так з мокрими шкарпетками."], ["S", "Міст пам’ятає ще мого дідуся. Їдьмо обережно, не будимо його."], ["A", "Діти, не плюйте у Збруч, це державний кордон з рибою!"]] },
+    { stop: "Шарівка: паводок", goal: 24, speed: 4.6, kinds: ["flood", "cone", "car", "puddle", "flood"], gap: 165, bon: 1, th: "flood", who: "S",
+      say: "У Шарівці після зливи паводок. Великі калюжі на дві смуги зносять автобус у сусідню смугу та гальмують.",
+      chat: [["S", "Шарівка: тут кораблі потрібні, а не автобуси. Я ж водій, а не капітан."], ["A", "Спокійно! Гребти нікому не треба, просто перестроюємось."], ["S", "Вода в Шарівці тепла. Це я перевірив ногою вчора."]] },
+    { stop: "Карпатський серпантин", goal: 24, speed: 4.7, kinds: ["rfall", "rock", "cone", "car", "rfall"], gap: 160, bon: 1, curve: 1, th: "mount", who: "A", sub: "rock",
+      say: "Гірська дорога з поворотами. Перед обвалом на дорозі блимає знак ⚠: за мить із скелі впаде камінь. Не стійте під ним!",
+      chat: [["A", "Дивіться, які гори! Хоча на Хмельниччині вони називаються «горби»."], ["S", "Серпантин: кермо туди, кермо сюди. Артуровичу, тримай свій сніданок."], ["A", "Камінь! Ні, це просто Степанович гальмує."]] },
+    { stop: "Сатанів: ліс", goal: 26, speed: 4.8, kinds: ["deer", "rfall", "cone", "car", "deer"], gap: 160, bon: 1, th: "forest", who: "S", sub: "log",
+      say: "Сатанівський ліс. З узбіччя вибігають олені, а сухі дерева падають упоперек дороги. Знак ⚠ попереджає про дерево.",
+      chat: [["S", "Олені у Сатанові ввічливі: переходять тільки по зебрі. Інколи без неї."], ["A", "Гриби, діти! Ні, не зупиняємось. Потім."], ["S", "Дерево впало! Ну чого ж воно саме сьогодні."]] },
+    { stop: "Волочиськ: ярмарок", goal: 28, speed: 4.9, kinds: ["walker", "cart", "obus", "cone", "walker"], gap: 155, bon: 1, th: "fair", who: "A",
+      say: "Ярмарок у Волочиську! Пішоходи перебігають дорогу, візки з кавунами ледь повзуть, а назустріч мчать інші автобуси.",
+      chat: [["A", "Купую кавун для всіх. Ой, ні, я на роботі."], ["S", "Назустріч автобус моргає фарами. Він теж хоче на ярмарок."], ["A", "Бабуся з візком вийшла на дорогу. Бабусю не об’їжджаємо — їй вклоняємось."]] },
+    { stop: "Пшеничне поле", goal: 28, speed: 5.0, kinds: ["combine", "cow", "cone", "pothole", "combine"], gap: 160, bon: 1, wind: 1, th: "field", who: "S",
+      say: "Жнива біля Кам’янця! Комбайн займає дві смуги й повзе повільно. Ще й вітер зносить автобус: перед поривом гнуться колоски.",
+      chat: [["S", "Комбайн тут головний. Він і з поля, і з дороги збирає врожай."], ["A", "Вітер такий, що в мене капелюх уже у Сатанові."], ["S", "Зерно золоте, а діти золоті. Тримаємося!"]] },
+    { stop: "Аварія під Старокостянтиновом", goal: 30, speed: 5.1, kinds: ["crash", "car", "cone", "rock", "crash"], gap: 150, bon: 1, th: "dusk", who: "A", ev: ["police"], evGap: 800,
+      say: "ДТП на дорозі: тягач і поліція займають дві смуги. А ззаду лунає сирена: поліція мчить на виклик. Дайте їй дорогу, зійдіть зі смуги!",
+      chat: [["A", "Поліція з мигалкою. Я чесно нічого не порушував. Лише учнів рахував."], ["S", "Тягач на дорозі, як на екскурсії: усі дивляться."], ["A", "Нема чого роздивлятись, діти, їдьмо далі!"]] },
+    { stop: "Хмельницький: школа", goal: 28, speed: 5.0, kinds: ["cone", "car", "cow", "moto", "pothole"], gap: 150, bon: 1, th: "school", who: "S", ev: ["mission"], evGap: 650,
+      say: "Хмельницький, знак «Школа». Місія на знаку: візьміть 3 учнів поспіль без жодного удару, і матимете бонус. Ціль рівня звичайна: зібрати всіх.",
+      chat: [["S", "Школа! Тут діти рвуться в автобус, як на каруселі."], ["A", "Три учні без удару? Для Степановича це як борщ без сметани: просто."], ["S", "Мене тут колись вчила математика. Кермо я так і не поділив."]] },
+    { stop: "Нічний рейс", goal: 30, speed: 5.2, kinds: ["cone", "car", "rock", "cow", "deer"], gap: 145, bon: 1, wind: 1, th: "night2", who: "A",
+      say: "Нічна траса: світять ліхтарі, довкола них метелики. Видимість поганіша, а вітер підступно штовхає автобус.",
+      chat: [["A", "Метелики літають, як маленькі літаки. Вони теж на екскурсію?"], ["S", "Фари на повну! Кермо тримаю. Артуровичу, не спи."], ["A", "Я не сплю, я рахую зірки. Одну, дві... ой, учнів теж!"]] },
+    { stop: "Волочиськ: траса і фура", goal: 32, speed: 5.3, kinds: ["cone", "car", "rock", "pothole", "cow"], gap: 150, bon: 1, boss: 1, th: "sunset", who: "S",
+      say: "Міні-бос: величезна фура їде поруч і міняє смугу! Перед маневром блимає поворотник і підсвічується смуга. Не потрапте їй під колеса.",
+      chat: [["S", "Фура — як свекруха на дорозі: нікуди не дінешся, головне передбачати."], ["A", "Поворотник! Вона вирішила перестроїтися. Зміщуємось!"], ["S", "Он вона знову. Ну і розмір, наче цілий Хмельницький везе."]] },
+    { stop: "Кам’янець-Подільський", goal: 34, speed: 5.4, kinds: ["combine", "crash", "deer", "rfall", "flood", "cone", "car", "obus", "cart"], gap: 135, bon: 1, curve: 1, wind: 1, boss: 1, th: "castle", who: "A", sub: "log", ev: ["rail", "mission", "police"], evGap: 900,
+      say: "Фінал мандрівки до Кам’янця! Фортеця вже видніється. Тут усе разом: переїзд, комбайн, олені, паводок і фура. Покажіть клас!",
+      chat: [["A", "Кам’янець-Подільський! Фортеця, каньйон і ми на жовтому автобусі."], ["S", "Приїхали майже. Гальма не просять, нерви просять."], ["A", "Діти, фоткаємося біля фортеці, а потім додому, у Кунів!"]] }
   ];
   var LEVELS = [];
   function applyDiff() {
@@ -99,6 +147,7 @@
   applyDiff();
   function startLives() { return DIFF.pick(5, 3, 2); }
   var M3 = [0.6, 0.68, 0.76, 0.84, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+  function m3(i) { return M3[i] === undefined ? 1 : M3[i]; }
   var THEMES = {
     day:      { sky: ["#6fb7ea", "#d9f0fb"], hill: "#8fbf84", ground: "#58a04a", ta: "#2f7a3a", tb: "#3a9246" },
     cloudy:   { sky: ["#8fa7b8", "#d5dde3"], hill: "#7fa077", ground: "#5c8f4f", ta: "#2f6a3a", tb: "#3a8246", cloud: 1 },
@@ -110,7 +159,18 @@
     snow:     { sky: ["#aac4de", "#eef4fa"], hill: "#dfe9f2", ground: "#f1f5f8", ta: "#2b6a52", tb: "#3f8a6e", snow: 1, cap: 1, road: "#4a5456" },
     blizzard: { sky: ["#1b2640", "#47557a"], hill: "#6f7d98", ground: "#cfd9e6", ta: "#1f5646", tb: "#2c6e5a", snow: 1, cap: 1, night: 0.4, road: "#3a4244", fog: 0.35 },
     storm:    { sky: ["#232a3a", "#4a5568"], hill: "#2d3646", ground: "#1d3a2a", ta: "#123a22", tb: "#18502e", rain: 1, night: 0.35, road: "#262d2f", lightning: 1, fog: 0.25 },
-    feast:    { sky: ["#6fb7ea", "#fff2c9"], hill: "#8fbf84", ground: "#58a04a", ta: "#2f7a3a", tb: "#3a9246", confetti: 1 }
+    feast:    { sky: ["#6fb7ea", "#fff2c9"], hill: "#8fbf84", ground: "#58a04a", ta: "#2f7a3a", tb: "#3a9246", confetti: 1 },
+    dawn:     { sky: ["#f2a0a0", "#ffe6b8"], hill: "#8a8fb0", ground: "#6a9a5a", ta: "#2f6a3a", tb: "#3f8648", warm: 1 },
+    river:    { sky: ["#7cc0ee", "#e0f3fb"], hill: "#7fb08a", ground: "#3f86b8", ta: "#2f7a3a", tb: "#3a9246" },
+    flood:    { sky: ["#6c7b86", "#b6c3cb"], hill: "#6f8a7c", ground: "#5b8aa0", ta: "#2a6a46", tb: "#357c55", rain: 1, road: "#38423f" },
+    mount:    { sky: ["#8fb3d6", "#e9f1f7"], hill: "#8d9aa8", ground: "#5d8f5a", ta: "#1f5a3a", tb: "#2c7550", cap: 1, fog: 0.4 },
+    forest:   { sky: ["#7fb49a", "#d7ead9"], hill: "#2f6a4a", ground: "#2f6b3a", ta: "#14472a", tb: "#1d5c36", fog: 0.2 },
+    fair:     { sky: ["#74c0f0", "#fff0c4"], hill: "#9cc48a", ground: "#6aab52", ta: "#2f7a3a", tb: "#e0a020", confetti: 1 },
+    field:    { sky: ["#7dbdf0", "#fde9b0"], hill: "#d8b455", ground: "#d9b648", ta: "#b88a1e", tb: "#d4a62c" },
+    dusk:     { sky: ["#3a3f7a", "#f09a6a"], hill: "#4d4a6e", ground: "#3f6a45", ta: "#1f4a30", tb: "#2a5f3c", warm: 1, night: 0.18 },
+    school:   { sky: ["#74b9ec", "#e6f5fd"], hill: "#97c58e", ground: "#62a850", ta: "#2f7a3a", tb: "#3a9246" },
+    night2:   { sky: ["#070d26", "#1a2650"], hill: "#121c34", ground: "#12331f", ta: "#0c3018", tb: "#114424", night: 0.5, stars: 1, road: "#272e2f", lamps: 1 },
+    castle:   { sky: ["#6aa8e0", "#f7e4b8"], hill: "#a89a82", ground: "#6f9a56", ta: "#2f6a3a", tb: "#3a8646", confetti: 1 }
   };
 
   var TIPS_HIT = [["A", "Обережно! Стежте за дорогою."], ["S", "Спокійно, трасу тримаю разом із вами."], ["A", "Діти, тримайтесь за поручні!"], ["S", "Різко не гальмуємо, об’їжджаймо."]];
@@ -156,16 +216,19 @@
   function engineOff() { if (!eng) return; try { eng.o.stop(); } catch (e) {} eng = null; }
   function engineSpeed(sp) { if (eng && AC) eng.o.frequency.setTargetAtTime(48 + sp * 13, AC.currentTime, 0.1); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) engineOff(); else if (run) engineOn(); });
+  var turbo = 0, mag = 0, clk = 0, hitsLv = 0, bonusLv = 0, mission = null, cur = 0, wnd = { c: 300, w: 0, d: 1, p: 0 }, evd = 0, evi = 0, frozen = false, bridgeOn = false, replay = false, stars = {}, maxU = 0;
   var shield = false, dbl = 0, coinsLv = 0, perk = { life: 0 }, perkOn = false, lastR = null, slow = 0, lvl, lane, x, lives, kids, total, speed, objs, spawn, t, run, off, hit, bubble, bubT, saved = 0, best = 0, flash;
-  try { best = +localStorage.getItem("bus.game.best") || 0; saved = +localStorage.getItem("bus.game.level") || 0; } catch (e) {}
-  function hud() { $("hud").textContent = "Рівень " + (lvl + 1) + " · " + kids + "/" + LEVELS[lvl].goal + " · ♥ " + lives + (shield ? " · ⭐" : "") + (dbl > 0 ? " · ×2" : "") + " · 🪙 " + coinsLv; $("best").textContent = "Усього: " + total; }
+  try { best = +localStorage.getItem("bus.game.best") || 0; saved = +localStorage.getItem("bus.game.level") || 0; stars = JSON.parse(localStorage.getItem("bus.game.stars") || "{}") || {}; maxU = +localStorage.getItem("bus.game.max") || 0; } catch (e) { stars = {}; }
+  if (maxU < saved) maxU = saved;
+  function saveStars() { try { localStorage.setItem("bus.game.stars", JSON.stringify(stars)); localStorage.setItem("bus.game.max", String(maxU)); } catch (e) {} }
+  function hud() { $("hud").textContent = "Рівень " + (lvl + 1) + " · " + kids + "/" + LEVELS[lvl].goal + " · ♥ " + lives + (shield ? " · ⭐" : "") + (dbl > 0 ? " · ×2" : "") + (turbo > 0 ? " · ⚡" : "") + " · 🪙 " + coinsLv; $("best").textContent = "Усього: " + total; }
   function save() { try { localStorage.setItem("bus.game.best", String(best)); localStorage.setItem("bus.game.level", String(saved)); } catch (e) {} }
   function say(w, txt) { bubble = { w: w, t: txt }; bubT = 150; }
   function say2(w, txt, head, btn) {
     $("avbox").innerHTML = AVC[w]; $("who").textContent = NAME[w]; $("ovtxt").textContent = txt; $("ovh").textContent = head;
     $("go").textContent = btn; if (lastR) { META.gain(lastR, $("ov")); lastR = null; } else META.clear($("ov")); $("ov").hidden = false;
   }
-  function begin(l) { slow = 0; shield = false; dbl = 0; coinsLv = 0; lvl = l; lane = 1; x = lane * LW + LW / 2; kids = 0; objs = []; spawn = 40; t = 0; off = 0; hit = 0; bubble = null; bubT = 0; speed = LEVELS[l].speed; hud(); draw(); }
+  function begin(l) { turbo = 0; mag = 0; clk = 0; hitsLv = 0; bonusLv = 0; mission = null; cur = 0; wnd = { c: 300, w: 0, d: 1, p: 0 }; evd = (LEVELS[l].evGap || 800) * 0.5; evi = 0; frozen = false; replay = !!stars[l]; slow = 0; shield = false; dbl = 0; coinsLv = 0; lvl = l; lane = 1; x = lane * LW + LW / 2; kids = 0; objs = []; spawn = 40; t = 0; off = 0; hit = 0; bubble = null; bubT = 0; speed = LEVELS[l].speed; if (LEVELS[l].boss) objs.push({ k: "boss", l: 1, fx: 1, tl: 1, y: H - 80, ph: 0, wait: 120, sig: 0, go: false, cool: 60 }); hud(); draw(); }
   function intro(l, keep) {
     if (!keep) { lives = startLives(); if (l === 0) total = 0; }
     begin(l); run = false;
@@ -188,6 +251,10 @@
   }
   function drawObj(o) {
     var cx = (o.l + (o.l2 !== undefined ? 0.5 : 0)) * LW + LW / 2, y = o.y;
+    if (NEWK[o.k]) {
+      if (o.k === "bridge") { g.fillStyle = "#2f78a8"; g.fillRect(0, y - o.len, W, o.len); g.fillStyle = "#8a6a40"; g.fillRect(o.l * LW, y - o.len, LW * 2, o.len); g.fillStyle = "#6b4f2b"; for (var by3 = y; by3 > y - o.len; by3 -= 44) g.fillRect(o.l * LW, by3, LW * 2, 3); g.fillStyle = "#d9d9d9"; g.fillRect(o.l * LW - 4, y - o.len, 5, o.len); g.fillRect((o.l + 2) * LW - 1, y - o.len, 5, o.len); return; }
+      g.save(); g.translate(cx, y + 20); g.scale(1.15, 1.15); sprite(o.k, o.c, false, o); g.restore(); return;
+    }
     if (o.k === "coin") { g.fillStyle = "#f5c400"; g.beginPath(); g.arc(cx, y, 13, 0, 7); g.fill(); g.strokeStyle = "#a07800"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#a07800"; g.font = "bold 14px system-ui"; g.textAlign = "center"; g.fillText("₴", cx, y + 5); }
     else if (o.k === "shield") { g.fillStyle = "#2d7dd2"; g.beginPath(); g.arc(cx, y, 15, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 18px system-ui"; g.textAlign = "center"; g.fillText("★", cx, y + 6); }
     else if (o.k === "dbl") { g.fillStyle = "#1B7F5C"; g.beginPath(); g.arc(cx, y, 15, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 13px system-ui"; g.textAlign = "center"; g.fillText("×2", cx, y + 5); }
@@ -221,53 +288,154 @@
       g.fillStyle = "#222"; g.fillRect(cx - 26, y - 24, 5, 14); g.fillRect(cx + 21, y - 24, 5, 14); g.fillRect(cx - 26, y + 12, 5, 14); g.fillRect(cx + 21, y + 12, 5, 14);
     }
   }
+  var SIMPLE = { cone: 1, rock: 1, car: 1, cow: 1, snow: 1, puddle: 1, pothole: 1, ice: 1 };
+  var TALL = { car: 58, tractor: 58, combine: 66, crash: 66, obus: 58, cart: 50 };
+  function inLane(o) { return o.l2 !== undefined ? (lane >= o.l - 0.05 && lane <= o.l2 + 0.05) : Math.abs(o.l - lane) < 0.56; }
+  function csh(s) { return cur ? cur * Math.max(0, 0.82 - s) / 0.72 : 0; }
+  function chat() { var L = LEVELS[lvl]; if (L.chat && !bubT) { var q = L.chat[Math.floor(Math.random() * L.chat.length)]; say(q[0], q[1]); } }
+  function damage(why) {
+    if (turbo > 0) return false;
+    hitsLv++; if (mission) failMission();
+    if (shield) { shield = false; SFX.heart(); say("A", "Щит врятував!"); hud(); return false; }
+    SFX.hit(); lives--; hit = 20; var h = why ? [why[0], why[1]] : TIPS_HIT[Math.floor(Math.random() * TIPS_HIT.length)]; say(h[0], h[1]); hud();
+    if (lives <= 0) { over(); return true; } return false;
+  }
+  function failMission() { mission = null; say("S", "Місія зірвана, але нічого страшного. Їдемо далі."); }
+  function bonus(n) { bonusLv += n || 1; }
+  function spawnEvent(L, ev) {
+    var l = Math.floor(Math.random() * LANES), i;
+    if (ev === "rail") { objs.push({ k: "rail", l: 1, y: -50, rt: 0, p0: 30 + Math.floor(Math.random() * 40), tr: Math.random() < 0.5 ? 1 : -1 }); spawn = Math.max(spawn, 330); }
+    else if (ev === "bridge") {
+      var bl = Math.random() < 0.5 ? 0 : 1, len = 520;
+      objs.push({ k: "bridge", l: bl, l2: bl + 1, y: -50, len: len });
+      for (i = 0; i < 3; i++) objs.push({ k: "plank", l: bl + Math.floor(Math.random() * 2), y: -50 - 150 - i * 175, c: 0 });
+      for (i = 0; i < 4; i++) objs.push({ k: i % 2 ? "coin" : "kid", l: bl + Math.floor(Math.random() * 2), y: -50 - 70 - i * 125 });
+      spawn = Math.max(spawn, len + 120); say("S", "Міст вузький, тримаємось двох смуг.");
+    } else if (ev === "police") { var busy = objs.some(function (q) { return q.k !== "kid" && q.k !== "coin" && q.y > H - 80 - 420 && q.y < H; }); if (busy) { evd = 50; return; } objs.push({ k: "police", l: lane, y: H + 70, up: 1 }); say("A", "Позаду сирена! Поліція мчить, зійдіть зі смуги!"); SFX.horn(); spawn = Math.max(spawn, 260); }
+    else if (ev === "mission") { objs.push({ k: "school", l: 1, y: -50 }); spawn = Math.max(spawn, 80); }
+  }
+  function spawnOne(L) {
+    var r = Math.random(), k, l = Math.floor(Math.random() * LANES), col = ["#c0392b", "#2d7dd2", "#7b4fb0", "#e8e8e8"][Math.floor(Math.random() * 4)];
+    var haz = L.kinds.filter(function (q) { return SIMPLE[q]; }); if (!haz.length) haz = ["cone"];
+    if (L.gate && Math.random() < L.gate) {
+      for (var q = 0; q < LANES; q++) if (q !== l) objs.push({ k: haz[Math.floor(Math.random() * haz.length)], l: q, y: -50, c: col });
+      objs.push({ k: "kid", l: l, y: -50 }); objs.push({ k: "coin", l: l, y: -120 }); objs.push({ k: "coin", l: l, y: -190 });
+      spawn = L.gap * 1.35; return;
+    }
+    if (L.bon) {
+      if (r < 0.36) k = "kid"; else if (r < 0.48) k = "coin"; else if (r < 0.505 && lives < 5) k = "repair"; else if (r < 0.52 && !shield) k = "shield"; else if (r < 0.535 && dbl <= 0) k = "dbl";
+      else if (r < 0.56) k = "turbo"; else if (r < 0.585) k = "magnet"; else if (r < 0.61) k = "clock"; else k = L.kinds[Math.floor(Math.random() * L.kinds.length)];
+    } else {
+      if (r < 0.40) k = "kid"; else if (L.heart && r < 0.44 && lives < 5) k = "heart"; else if (r < 0.58) k = "coin"; else if (r < 0.605 && !shield) k = "shield"; else if (r < 0.625 && dbl <= 0) k = "dbl"; else k = L.kinds[Math.floor(Math.random() * L.kinds.length)];
+    }
+    var ob = { k: k, l: l, y: -50, c: col };
+    if (k === "tractor" || k === "combine" || k === "crash" || k === "flood") { ob.l = Math.min(l, LANES - 2); ob.l2 = ob.l + 1; if (k === "combine") ob.v = -1.3; if (k === "flood") ob.dir = Math.random() < 0.5 ? -1 : 1; }
+    else if (k === "moto") ob.v = 2.6; else if (k === "obus") ob.v = 3.2; else if (k === "cart") ob.v = -1.4;
+    else if (k === "deer" || k === "walker") { var from = Math.random() < 0.5 ? 0 : LANES - 1; ob.fx = from; ob.l = from; ob.dx = (from === 0 ? 1 : -1) * (k === "deer" ? 0.024 : 0.018); ob.y = -50; }
+    else if (k === "rfall") { ob.sub = L.sub || "rock"; if (ob.sub === "log") { ob.l = Math.min(l, LANES - 2); ob.l2 = ob.l + 1; } ob.fl = 0; ob.landed = false; }
+    objs.push(ob);
+    if (k === "coin") { objs.push({ k: "coin", l: l, y: -110 }); objs.push({ k: "coin", l: l, y: -170 }); }
+    if (Math.random() < 0.3) objs.push({ k: "kid", l: (l + 1 + Math.floor(Math.random() * 2)) % LANES, y: -50 });
+    spawn = L.gap + Math.random() * 90;
+  }
+  function pickup(o) {
+    var k = o.k;
+    if (k === "coin") { SFX.kid(); coinsLv++; hud(); }
+    else if (k === "shield") { SFX.heart(); shield = true; bonus(); say("A", "Щит! Один удар не страшний."); hud(); }
+    else if (k === "dbl") { SFX.heart(); dbl = 600; bonus(); say("S", "Подвійна посадка! Діти рахуються за двох."); hud(); }
+    else if (k === "turbo") { SFX.heart(); turbo = 130; bonus(); say("S", "Турбо! Нічого не страшно, їдемо навпростець!"); }
+    else if (k === "magnet") { SFX.heart(); mag = 360; bonus(); say("A", "Магніт! Діти самі біжать до автобуса."); }
+    else if (k === "clock") { SFX.heart(); clk = 360; bonus(); say("S", "Час сповільнився. Саме час усе роздивитись."); }
+    else if (k === "repair") { SFX.heart(); lives = Math.min(5, lives + 1); bonus(); say("A", "Ремонтна майстерня! Додаю життя."); hud(); }
+    else if (k === "heart") { SFX.heart(); lives = Math.min(5, lives + 1); say("A", "Тримайте! Додаю життя."); hud(); }
+  }
   function frame() {
     if (!run) return;
     var L = LEVELS[lvl]; t++;
-    if (dbl > 0) dbl--; speed = (L.speed + Math.min(1.2, t / 3000)) * (view3d ? M3[lvl] : 1) * (slow > 0 ? 0.55 : 1); if (slow > 0) slow--;
+    var by = H - 80, i, o;
+    if (dbl > 0) dbl--; if (turbo > 0) turbo--; if (mag > 0) mag--; if (clk > 0) clk--;
+    var frz = false;
+    for (i = 0; i < objs.length; i++) { o = objs[i]; if (o.k === "rail" && o.y > by - 135 && o.y < by - 46) { var rp0 = railPh(o); if (rp0 === 2 || (rp0 === 1 && o.rt > o.p0 + 25)) frz = true; } }
+    speed = (L.speed + Math.min(1.2, t / 3000)) * (view3d ? m3(lvl) : 1) * (slow > 0 ? 0.55 : 1) * (clk > 0 ? 0.65 : 1) * (turbo > 0 ? 1.5 : 1); if (slow > 0) slow--;
+    if (frz) { speed = 0; if (!frozen) { say("S", "Стоїмо, поки потяг не пройде."); } frozen = true; } else frozen = false;
     x += (lane * LW + LW / 2 - x) * 0.25;
-    off = (off + speed) % 56; treeOff = (treeOff + speed) % 140; spawn -= speed; engineSpeed(speed);
-    if (spawn <= 0) {
-      var r = Math.random(), k, l = Math.floor(Math.random() * LANES), col = ["#c0392b", "#2d7dd2", "#7b4fb0", "#e8e8e8"][Math.floor(Math.random() * 4)];
-      var haz = L.kinds.filter(function (q) { return q !== "tractor" && q !== "moto"; }); if (!haz.length) haz = ["cone"];
-      if (L.gate && Math.random() < L.gate) {
-        for (var q = 0; q < LANES; q++) if (q !== l) objs.push({ k: haz[Math.floor(Math.random() * haz.length)], l: q, y: -50, c: col });
-        objs.push({ k: "kid", l: l, y: -50 }); objs.push({ k: "coin", l: l, y: -120 }); objs.push({ k: "coin", l: l, y: -190 });
-        spawn = L.gap * 1.35;
-      } else {
-        if (r < 0.40) k = "kid"; else if (L.heart && r < 0.44 && lives < 5) k = "heart"; else if (r < 0.58) k = "coin"; else if (r < 0.605 && !shield) k = "shield"; else if (r < 0.625 && dbl <= 0) k = "dbl"; else k = L.kinds[Math.floor(Math.random() * L.kinds.length)];
-        var ob = { k: k, l: l, y: -50, c: col };
-        if (k === "tractor") { ob.l = Math.min(l, LANES - 2); ob.l2 = ob.l + 1; } else if (k === "moto") ob.v = 2.6;
-        objs.push(ob);
-        if (k === "coin") { objs.push({ k: "coin", l: l, y: -110 }); objs.push({ k: "coin", l: l, y: -170 }); }
-        if (Math.random() < 0.3) objs.push({ k: "kid", l: (l + 1 + Math.floor(Math.random() * 2)) % LANES, y: -50 });
-        spawn = L.gap + Math.random() * 90;
-      }
+    off = (off + speed) % 56; treeOff = (treeOff + speed) % 140; spawn -= speed; evd -= speed; engineSpeed(speed);
+    if (L.curve) cur = Math.sin(t / 170) * 60; else cur = 0;
+    if (L.wind) {
+      wnd.c--; if (wnd.c <= 0 && !wnd.w) { wnd.w = 55; wnd.d = Math.random() < 0.5 ? -1 : 1; say("A", "Порив вітру " + (wnd.d > 0 ? "справа" : "зліва") + "! Тримайтесь!"); }
+      if (wnd.w > 0) { wnd.w--; if (wnd.w === 0) { lane = Math.max(0, Math.min(LANES - 1, lane + wnd.d)); wnd.c = 380 + Math.floor(Math.random() * 260); wnd.p = 25; SFXnoiseSplash(); } }
+      if (wnd.p > 0) wnd.p--;
     }
-    var by = H - 80;
-    for (var i = objs.length - 1; i >= 0; i--) {
-      var o = objs[i]; o.y += speed + (o.v || 0);
-      if ((o.l === lane || o.l2 === lane) && Math.abs(o.y - by) < (o.k === "car" || o.k === "tractor" ? 58 : 40)) {
+    if (spawn <= 0) spawnOne(L);
+    if (L.ev && evd <= 0) { evd = (L.evGap || 800) * (0.85 + Math.random() * 0.3); spawnEvent(L, L.ev[evi++ % L.ev.length]); }
+    if (L.chat && t % 620 === 400) chat();
+    if (mission) { mission.t--; if (mission.t <= 0) failMission(); }
+    var bridge = null;
+    for (i = objs.length - 1; i >= 0; i--) {
+      o = objs[i];
+      if (o.k === "boss") { if (updateBoss(o, by)) return; continue; }
+      var mv = speed > 0 ? speed + (o.v || 0) : 0;
+      o.y += mv;
+      if (o.up) { o.y -= (speed > 0 ? 7 : 0) + mv; }
+      if (mag > 0 && (o.k === "kid" || o.k === "coin") && o.y > by - 320 && o.y < by) o.l += Math.max(-0.09, Math.min(0.09, lane - o.l));
+      if (o.k === "bridge") {
+        if (o.y - o.len < by + 30 && o.y > by - 30) { bridge = o; if (lane < o.l) { lane = o.l; say("A", "Ой, там вода! На міст."); } else if (lane > o.l2) { lane = o.l2; say("A", "Ой, там вода! На міст."); } }
+        if (o.y - o.len > H + 60) objs.splice(i, 1); continue;
+      }
+      if (o.k === "rail") {
+        if (o.y > -30) o.rt++; var ph = railPh(o);
+        if (ph === 1 && !o.sn) { o.sn = 1; SFX.horn(); say("A", "Мигалки й сирена! Шлагбаум опускається."); }
+        if (ph === 2 && Math.abs(o.y - by) < 46 && o.rt > o.p0 + 60 && !o.hd) { o.hd = 1; if (damage(["S", "Потяг! Треба було чекати."])) return; }
+        if (o.y > H + 60) objs.splice(i, 1); continue;
+      }
+      if (o.k === "school") { if (o.y > by) { objs.splice(i, 1); mission = { got: 0, t: 520 }; say("A", "Школа! Візьміть 3 учнів без жодного удару."); for (var m = 0; m < 3; m++) objs.push({ k: "kid", l: Math.floor(Math.random() * LANES), y: -50 - m * 150, ms: 1 }); } continue; }
+      if (o.k === "deer" || o.k === "walker") { o.fx += o.dx; o.l = Math.max(0, Math.min(LANES - 1, o.fx)); if (o.fx <= -0.05 || o.fx >= LANES - 0.95) o.dx = (o.fx < 1 ? 1 : -1) * Math.abs(o.dx); }
+      if (o.k === "rfall") { if (o.y > by - 250 && !o.landed) { if (!o.fl) { SFX.horn(); say("A", o.sub === "log" ? "Дерево падає!" : "Камінь летить!"); } o.fl++; if (o.fl >= 22) { o.landed = true; noise(0.3, 0.3); } } }
+      if (o.k === "plank" && o.y > by - 230) o.c = 1;
+      if (o.k === "police") { if (Math.abs(o.y - by) < 50 && Math.abs(o.l - lane) < 0.56 && !o.hd) { o.hd = 1; if (damage(["A", "Дайте дорогу поліції!"])) return; } if (o.y < -140) objs.splice(i, 1); continue; }
+      var tol = TALL[o.k] || 40;
+      if (inLane(o) && Math.abs(o.y - by) < tol && !(o.k === "rfall" && !o.landed) && !(o.k === "plank" && !o.c)) {
+        if (o.k === "deer" || o.k === "walker") { if (Math.abs(o.fx - lane) >= 0.6) { continue; } }
         objs.splice(i, 1);
-        if (o.k === "coin") { SFX.kid(); coinsLv++; hud(); }
-        else if (o.k === "shield") { SFX.heart(); shield = true; say("A", "Щит! Один удар не страшний."); hud(); }
-        else if (o.k === "dbl") { SFX.heart(); dbl = 600; say("S", "Подвійна посадка! Діти рахуються за двох."); hud(); }
+        if (o.k === "coin" || o.k === "shield" || o.k === "dbl" || o.k === "turbo" || o.k === "magnet" || o.k === "clock" || o.k === "repair" || o.k === "heart") pickup(o);
         else if (o.k === "pothole") { slow = 45; hit = 10; SFX.hit(); say("S", "Яма! Пригальмуємо."); }
         else if (o.k === "ice") { slow = 30; lane = Math.max(0, Math.min(LANES - 1, lane + (Math.random() < 0.5 ? -1 : 1))); SFXnoiseSplash(); say("A", "Лід! Автобус занесло."); }
-        else if (o.k === "kid") { SFX.kid(); var kg = dbl > 0 ? 2 : 1; kids += kg; total += kg; if (total % 6 === 0) { var q = TIPS_OK[Math.floor(Math.random() * TIPS_OK.length)]; say(q[0], q[1]); } hud(); if (kids >= L.goal) { done(); return; } }
-        else if (o.k === "heart") { SFX.heart(); lives = Math.min(5, lives + 1); say("A", "Тримайте! Додаю життя."); hud(); }
+        else if (o.k === "flood") { slow = 40; lane = Math.max(0, Math.min(LANES - 1, lane + o.dir)); SFXnoiseSplash(); say("S", "Паводок зносить автобус!"); }
+        else if (o.k === "kid") { SFX.kid(); var kg = dbl > 0 ? 2 : 1; kids += kg; total += kg; if (o.ms && mission) { mission.got++; if (mission.got >= 3) { mission = null; bonus(); coinsLv += 5; SFX.heart(); say("S", "Місія виконана! Три учні без жодного удару: +5 монет."); } } else if (total % 6 === 0) { var q = TIPS_OK[Math.floor(Math.random() * TIPS_OK.length)]; say(q[0], q[1]); } hud(); if (kids >= L.goal) { done(); return; } }
         else if (o.k === "puddle") { slow = 55; SFXnoiseSplash(); say("S", "Калюжа! Трохи пригальмуємо."); }
-        else if (shield) { shield = false; SFX.heart(); say("A", "Щит врятував!"); hud(); }
-        else { SFX.hit(); lives--; hit = 20; var h = TIPS_HIT[Math.floor(Math.random() * TIPS_HIT.length)]; say(h[0], h[1]); hud(); if (lives <= 0) { over(); return; } }
+        else if (turbo > 0) { SFX.hit(); noise(0.2, 0.25); }
+        else if (o.k === "plank") { if (damage(["A", "Дошка провалилась!"])) return; }
+        else if (o.k === "deer") { if (damage(["S", "Олень! Не лякаємо тварин."])) return; }
+        else if (o.k === "walker") { if (damage(["A", "Обережно, пішохід на ярмарку!"])) return; }
+        else if (o.k === "obus") { if (damage(["S", "Зустрічний автобус! Роз’їхалися на мілі."])) return; }
+        else if (damage()) return;
       } else if (o.y > H + 60) objs.splice(i, 1);
     }
+    if (!bridge) bridgeOn = false;
     draw(); requestAnimationFrame(frame);
+  }
+  function railPh(o) { var r = o.rt; return r < o.p0 ? 0 : r < o.p0 + 50 ? 1 : r < o.p0 + 130 ? 2 : 3; }
+  function updateBoss(o, by) {
+    o.y = by; o.ph++;
+    if (o.cool > 0) o.cool--;
+    if (!o.go && o.sig === 0 && o.ph > o.wait) {
+      var cur0 = Math.round(o.fx), c = [];
+      if (cur0 === 1) { if (lane !== 0) c.push(0); if (lane !== 2) c.push(2); } else c.push(1);
+      o.tl = c[Math.floor(Math.random() * c.length)]; o.sig = 50; say("S", "Фура блимає поворотником!");
+    }
+    if (o.sig > 0) { o.sig--; if (o.sig === 0) o.go = true; }
+    else if (o.go) { var d = o.tl - o.fx; o.fx += Math.max(-0.045, Math.min(0.045, d)); if (Math.abs(o.tl - o.fx) < 0.02) { o.fx = o.tl; o.go = false; o.ph = 0; o.wait = 90 + Math.floor(Math.random() * 80); } }
+    o.l = o.fx;
+    o.ovl = Math.abs(o.fx - lane) < 0.62 ? (o.ovl || 0) + 1 : 0;
+    if (o.cool <= 0 && o.ovl >= 10 && turbo <= 0) { o.cool = 70; o.ovl = 0; return damage(["S", "Фура зачепила! Тримайте дистанцію."]); }
+    return false;
   }
   function draw2d() {
     g.fillStyle = "#3b4541"; g.fillRect(0, 0, W, H);
     var th2 = THEMES[LEVELS[lvl].th] || THEMES.day; g.fillStyle = th2.ground; g.fillRect(0, 0, 6, H); g.fillRect(W - 6, 0, 6, H);
     g.fillStyle = "#e9e9e9"; for (var i = 1; i < LANES; i++) for (var y = -56 + off; y < H; y += 56) g.fillRect(i * LW - 2, y, 4, 30);
-    (objs || []).forEach(drawObj);
+    (objs || []).forEach(function (o) { if (o.k === "bridge") drawObj(o); });
+    (objs || []).forEach(function (o) { if (o.k !== "bridge") drawObj(o); });
     if (hit > 0) hit--;
     drawBus(x, H - 80, hit > 0 && hit % 6 < 3); if (shield) { g.strokeStyle = "rgba(120,190,255,.9)"; g.lineWidth = 3; g.beginPath(); g.arc(x, H - 80, 52, 0, 7); g.stroke(); }
     if (th2.night) { g.fillStyle = "rgba(4,8,28," + th2.night * 0.8 + ")"; g.fillRect(0, 0, W, H); }
@@ -284,14 +452,111 @@
       g.fillStyle = "#17231F"; g.textAlign = "left"; g.font = "14px system-ui,sans-serif";
       var words = bubble.t, nm = bubble.w === "S" ? "Степанович" : "Артурович";
       g.font = "bold 12px system-ui,sans-serif"; g.fillStyle = "#1B7F5C"; g.fillText(nm, 60, 31);
-      g.font = "14px system-ui,sans-serif"; g.fillStyle = "#17231F"; g.fillText(words, 60, 50);
+      var fs0 = 14; g.font = fs0 + "px system-ui,sans-serif"; while (fs0 > 9 && g.measureText(words).width > W - 80) { fs0--; g.font = fs0 + "px system-ui,sans-serif"; } g.fillStyle = "#17231F"; g.fillText(words, 60, 50);
     }
   }
 
   var HZ = 140;
   function pr(y) { var p = Math.max(0, Math.min(1.2, (y + 50) / (H + 50))), f = Math.pow(p, 1.6); return { sy: HZ + (H - HZ) * f, s: 0.1 + 0.9 * f }; }
   function shadow(w) { g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 0, w, w * 0.28, 0, 0, 7); g.fill(); }
-  function sprite(k, c, fl) {
+  var NEWK = { rail: 1, plank: 1, flood: 1, combine: 1, crash: 1, obus: 1, cart: 1, deer: 1, walker: 1, rfall: 1, police: 1, school: 1, boss: 1, turbo: 1, magnet: 1, clock: 1, repair: 1, bridge: 1 };
+  function disc(col, sy2) { g.fillStyle = "rgba(255,255,255,.3)"; g.beginPath(); g.arc(0, sy2, 24, 0, 7); g.fill(); shadow(12); g.fillStyle = col; g.beginPath(); g.arc(0, sy2, 16, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+  function sprite2(k, c, o) {
+    var i, w;
+    if (k === "turbo") { var a = -28 + Math.sin(t / 8) * 4; disc("#e8590c", a); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(3, a - 11); g.lineTo(-7, a + 2); g.lineTo(-1, a + 2); g.lineTo(-4, a + 12); g.lineTo(7, a - 3); g.lineTo(1, a - 3); g.closePath(); g.fill(); return true; }
+    if (k === "magnet") { var b = -28 + Math.sin(t / 8) * 4; disc("#7b3fb0", b); g.strokeStyle = "#e23d3d"; g.lineWidth = 5; g.beginPath(); g.arc(0, b, 8, Math.PI, 0); g.stroke(); g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(-8, b); g.lineTo(-8, b + 7); g.moveTo(8, b); g.lineTo(8, b + 7); g.stroke(); return true; }
+    if (k === "clock") { var d = -28 + Math.sin(t / 8) * 4; disc("#2a8fa8", d); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, d, 10, 0, 7); g.fill(); g.strokeStyle = "#17231F"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, d); g.lineTo(0, d - 7); g.moveTo(0, d); g.lineTo(5, d + 2); g.stroke(); return true; }
+    if (k === "repair") { var e = -28 + Math.sin(t / 8) * 4; disc("#d94f4f", e); g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, e + 8); g.lineTo(6, e - 6); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(8, e - 8, 6, 0, 7); g.fill(); g.fillStyle = "#d94f4f"; g.fillRect(6, e - 15, 5, 7); return true; }
+    if (k === "plank") {
+      if (!o || !o.c) { g.fillStyle = "#8a5a2b"; g.fillRect(-48, -16, 96, 14); g.strokeStyle = "#3a2410"; g.lineWidth = 2; g.beginPath(); g.moveTo(-10, -16); g.lineTo(-2, -9); g.lineTo(-12, -2); g.moveTo(22, -16); g.lineTo(14, -8); g.stroke(); }
+      else { g.fillStyle = "#0b1a2a"; g.beginPath(); g.ellipse(0, -8, 46, 11, 0, 0, 7); g.fill(); g.fillStyle = "#8a5a2b"; g.fillRect(-48, -16, 16, 5); g.fillRect(34, -10, 14, 5); }
+      return true;
+    }
+    if (k === "flood") {
+      g.fillStyle = "#2d6fa8"; g.beginPath(); g.ellipse(0, -2, 100, 15, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(-20, -5, 44, 4, 0, 0, 7); g.fill();
+      var dr = o && o.dir || 1; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-18 * dr, -2); g.lineTo(18 * dr, -2); g.lineTo(10 * dr, -8); g.moveTo(18 * dr, -2); g.lineTo(10 * dr, 4); g.stroke(); return true;
+    }
+    if (k === "combine") {
+      shadow(90); g.fillStyle = "#111"; rr(-98, -30, 18, 30, 5); g.fill(); rr(80, -30, 18, 30, 5); g.fill();
+      g.fillStyle = "#d4a62c"; rr(-84, -76, 168, 56, 6); g.fill(); g.fillStyle = "#b8890f"; for (i = -78; i < 80; i += 14) g.fillRect(i, -26, 7, 8);
+      g.fillStyle = "#c0392b"; rr(-100, -92, 200, 18, 5); g.fill(); g.fillStyle = "#fff"; for (i = -96; i < 96; i += 16) g.fillRect(i, -90, 8, 4);
+      g.fillStyle = "#2e8b3d"; rr(-28, -122, 56, 40, 6); g.fill(); g.fillStyle = "#9ec9e8"; rr(-22, -117, 44, 22, 3); g.fill(); g.fillStyle = "#ffd23f"; if (t % 20 < 10) g.fillRect(-12, -128, 24, 6); return true;
+    }
+    if (k === "crash") {
+      shadow(90); g.save(); g.translate(-48, 0); g.rotate(-0.25); g.fillStyle = "#7b4fb0"; rr(-26, -36, 52, 30, 6); g.fill(); g.fillStyle = "#444"; rr(-18, -50, 36, 18, 5); g.fill(); g.restore();
+      g.fillStyle = "#222"; g.fillRect(28, -12, 12, 12); g.fillRect(70, -12, 12, 12); g.fillStyle = "#f08a00"; rr(24, -52, 62, 40, 5); g.fill(); g.fillStyle = "#c0392b"; rr(30, -70, 24, 22, 4); g.fill(); g.fillStyle = "#cfe8f7"; g.fillRect(34, -66, 16, 10);
+      g.strokeStyle = "#555"; g.lineWidth = 3; g.beginPath(); g.moveTo(78, -50); g.lineTo(90, -82); g.stroke();
+      g.fillStyle = (t % 16 < 8) ? "#ff3b3b" : "#3b6bff"; g.beginPath(); g.arc(42, -74, 5, 0, 7); g.fill(); g.fillStyle = "#ff7a1a"; g.beginPath(); g.moveTo(-90, 0); g.lineTo(-82, -22); g.lineTo(-74, 0); g.fill(); return true;
+    }
+    if (k === "obus") {
+      shadow(36); g.fillStyle = "#222"; g.fillRect(-34, -12, 10, 12); g.fillRect(24, -12, 10, 12); g.fillStyle = "#2d7dd2"; rr(-32, -68, 64, 58, 7); g.fill(); g.fillStyle = "#cfe8f7"; rr(-25, -62, 50, 24, 3); g.fill(); g.fillStyle = "#fff"; g.fillRect(-14, -34, 28, 8);
+      g.fillStyle = (t % 20 < 10) ? "#fff7b0" : "#ffe14d"; g.beginPath(); g.arc(-22, -20, 6, 0, 7); g.arc(22, -20, 6, 0, 7); g.fill(); return true;
+    }
+    if (k === "cart") {
+      shadow(40); g.fillStyle = "#6b4423"; rr(-34, -34, 68, 22, 4); g.fill(); g.fillStyle = "#222"; g.beginPath(); g.arc(-30, -8, 10, 0, 7); g.arc(30, -8, 10, 0, 7); g.fill();
+      var gc = ["#2f8f3a", "#3aa046"]; for (i = 0; i < 5; i++) { g.fillStyle = gc[i % 2]; g.beginPath(); g.arc(-24 + i * 12, -40, 8, 0, 7); g.fill(); }
+      g.fillStyle = "#e8c39e"; g.beginPath(); g.arc(0, -64, 7, 0, 7); g.fill(); g.fillStyle = "#c0392b"; rr(-8, -60, 16, 22, 4); g.fill(); return true;
+    }
+    if (k === "deer") {
+      var sg = o && o.dx < 0 ? -1 : 1; g.save(); g.scale(sg, 1); shadow(30);
+      g.fillStyle = "#8a5a2b"; var lg = Math.sin(t / 3) * 4; g.fillRect(-16, -22, 5, 22 + lg); g.fillRect(-6, -22, 5, 22 - lg); g.fillRect(8, -22, 5, 22 + lg); g.fillRect(18, -22, 5, 22 - lg);
+      rr(-24, -46, 52, 28, 12); g.fill(); g.fillStyle = "#f2e2c8"; rr(-12, -26, 30, 8, 4); g.fill();
+      g.fillStyle = "#8a5a2b"; rr(18, -66, 14, 28, 6); g.fill(); rr(20, -72, 22, 14, 6); g.fill(); g.fillStyle = "#222"; g.fillRect(34, -68, 3, 3);
+      g.strokeStyle = "#d9c3a0"; g.lineWidth = 3; g.beginPath(); g.moveTo(24, -72); g.lineTo(20, -88); g.lineTo(14, -84); g.moveTo(20, -88); g.lineTo(26, -94); g.moveTo(30, -72); g.lineTo(32, -90); g.lineTo(40, -88); g.stroke(); g.restore(); return true;
+    }
+    if (k === "walker") {
+      shadow(14); var wl = Math.sin(t / 4) * 4; g.fillStyle = "#2d4a6a"; g.fillRect(-7, -16, 5, 16 + wl); g.fillRect(2, -16, 5, 16 - wl);
+      g.fillStyle = "#c0392b"; rr(-10, -42, 20, 28, 4); g.fill(); g.fillStyle = "#ffd9b3"; g.beginPath(); g.arc(0, -50, 8, 0, 7); g.fill(); g.fillStyle = "#f5b800"; g.fillRect(-9, -58, 18, 5);
+      g.fillStyle = "#a0722a"; rr(10, -34, 16, 12, 3); g.fill(); g.fillStyle = "#e23d3d"; g.beginPath(); g.arc(15, -36, 3, 0, 7); g.arc(21, -36, 3, 0, 7); g.fill(); return true;
+    }
+    if (k === "rfall") {
+      var logk = o && o.sub === "log";
+      if (o && !o.fl && !o.landed) {
+        var bl = t % 20 < 10; shadow(20); g.fillStyle = bl ? "#e23d3d" : "#ffd23f"; g.beginPath(); g.moveTo(0, -46); g.lineTo(26, -4); g.lineTo(-26, -4); g.closePath(); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -38); g.lineTo(19, -8); g.lineTo(-19, -8); g.closePath(); g.fill();
+        g.fillStyle = "#17231F"; g.font = "bold 24px system-ui"; g.textAlign = "center"; g.fillText("!", 0, -14); return true;
+      }
+      var yo = 0; if (o && !o.landed) { yo = -(1 - o.fl / 22) * 300; g.fillStyle = "rgba(0,0,0," + (0.15 + o.fl / 60) + ")"; g.beginPath(); g.ellipse(0, -2, 14 + o.fl * (logk ? 4 : 1.2), 5 + o.fl * 0.3, 0, 0, 7); g.fill(); }
+      g.save(); g.translate(0, yo);
+      if (logk) { g.fillStyle = "#6b4423"; rr(-100, -32, 200, 30, 12); g.fill(); g.fillStyle = "#8a5a2b"; g.fillRect(-96, -28, 192, 6); g.fillStyle = "#d9b27a"; g.beginPath(); g.ellipse(-98, -17, 8, 14, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(98, -17, 8, 14, 0, 0, 7); g.fill(); }
+      else sprite("rock", c, false);
+      g.restore(); return true;
+    }
+    if (k === "police") {
+      shadow(30); g.fillStyle = "#222"; g.fillRect(-26, -12, 9, 12); g.fillRect(17, -12, 9, 12); g.fillStyle = "#f4f6f8"; rr(-26, -36, 52, 28, 6); g.fill(); rr(-19, -52, 38, 22, 6); g.fill(); g.fillStyle = "#2d7dd2"; g.fillRect(-26, -26, 52, 6); g.fillStyle = "#3b5870"; rr(-15, -48, 30, 14, 3); g.fill();
+      var f = t % 12 < 6; g.fillStyle = f ? "#ff2b2b" : "#2b5bff"; g.fillRect(-14, -58, 14, 7); g.fillStyle = f ? "#2b5bff" : "#ff2b2b"; g.fillRect(0, -58, 14, 7);
+      g.fillStyle = f ? "rgba(255,40,40,.25)" : "rgba(40,80,255,.25)"; g.beginPath(); g.arc(0, -56, 36, 0, 7); g.fill(); return true;
+    }
+    if (k === "school") {
+      g.fillStyle = "#555"; g.fillRect(-150, -140, 8, 140); g.fillRect(142, -140, 8, 140); g.fillStyle = "#1f5fae"; rr(-110, -150, 220, 46, 6); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke();
+      g.fillStyle = "#fff"; g.font = "bold 24px system-ui"; g.textAlign = "center"; g.fillText("ШКОЛА", 0, -116); g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(-90, -126, 7, 0, 7); g.arc(90, -126, 7, 0, 7); g.fill(); return true;
+    }
+    if (k === "boss") {
+      shadow(52); g.fillStyle = "#111"; g.fillRect(-52, -16, 14, 16); g.fillRect(38, -16, 14, 16);
+      g.fillStyle = "#e8eef2"; rr(-48, -130, 96, 112, 6); g.fill(); g.strokeStyle = "#8a97a0"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "#1f5fae"; g.fillRect(-48, -90, 96, 22); g.fillStyle = "#fff"; g.font = "bold 16px system-ui"; g.textAlign = "center"; g.fillText("ФУРА", 0, -73);
+      g.fillStyle = "#c0392b"; g.fillRect(-44, -30, 20, 8); g.fillRect(24, -30, 20, 8);
+      if (o && o.sig > 0 && t % 10 < 5) { var dd = o.tl > o.fx ? 1 : -1; g.fillStyle = "#ffa800"; g.beginPath(); g.arc(dd * 50, -26, 8, 0, 7); g.arc(dd * 50, -120, 8, 0, 7); g.fill(); g.fillStyle = "rgba(255,168,0,.35)"; g.beginPath(); g.arc(dd * 56, -26, 18, 0, 7); g.fill(); }
+      return true;
+    }
+    if (k === "rail") {
+      var ph = railPh(o), hw = 150; shadow(0);
+      g.fillStyle = "#6d6256"; g.fillRect(-hw - 10, -22, hw * 2 + 20, 22); g.fillStyle = "#3a3128"; for (i = -hw; i < hw; i += 16) g.fillRect(i, -22, 8, 22);
+      g.fillStyle = "#c9ced1"; g.fillRect(-hw - 10, -17, hw * 2 + 20, 3); g.fillRect(-hw - 10, -6, hw * 2 + 20, 3);
+      var fl = ph >= 1 && ph <= 2 && t % 14 < 7;
+      [-1, 1].forEach(function (sd) {
+        g.fillStyle = "#eee"; g.fillRect(sd * 150 - 3, -70, 6, 70); g.fillStyle = fl === (sd < 0) ? "#ff2b2b" : "#5a1010"; g.beginPath(); g.arc(sd * 150, -64, 6, 0, 7); g.fill(); g.fillStyle = fl !== (sd < 0) ? "#ff2b2b" : "#5a1010"; g.beginPath(); g.arc(sd * 150, -50, 6, 0, 7); g.fill();
+      });
+      if (ph === 0 || ph === 3) { g.strokeStyle = "#e23d3d"; g.lineWidth = 5; g.beginPath(); g.moveTo(-146, -36); g.lineTo(-106, -86); g.moveTo(146, -36); g.lineTo(106, -86); g.stroke(); }
+      else { var by2 = ph === 1 ? Math.min(1, (o.rt - o.p0) / 40) : 1, ay = -80 + 44 * by2; for (i = 0; i < 2; i++) { g.fillStyle = "#fff"; g.fillRect(-148 + i * 150, ay, 148, 8); g.fillStyle = "#e23d3d"; for (var q = 0; q < 8; q++) g.fillRect(-148 + i * 150 + q * 20, ay, 10, 8); } }
+      if (ph === 2 && o.rt > o.p0 + 60) {
+        var pr2 = Math.min(1, (o.rt - o.p0 - 60) / 70), tx = o.tr > 0 ? -420 + 840 * pr2 : 420 - 840 * pr2; g.fillStyle = "#2b5a8a"; rr(tx - 260, -64, 520, 56, 6); g.fill(); g.fillStyle = "#cfe8f7"; for (i = -250; i < 250; i += 50) g.fillRect(tx + i, -54, 34, 20); g.fillStyle = "#c0392b"; g.fillRect(tx - 260, -22, 520, 6); g.fillStyle = "#ffe14d"; g.beginPath(); g.arc(tx + o.tr * 262, -36, 6, 0, 7); g.fill();
+      }
+      return true;
+    }
+    return false;
+  }
+  function sprite(k, c, fl, o) {
+    if (NEWK[k] && sprite2(k, c, o)) return;
     if (k === "bus") {
       shadow(40); g.fillStyle = "#222"; g.fillRect(-34, -14, 10, 14); g.fillRect(24, -14, 10, 14);
       g.fillStyle = fl ? "#ff6b5e" : "#F5B800"; rr(-32, -66, 64, 56, 7); g.fill(); g.strokeStyle = "#8a6a00"; g.lineWidth = 2; g.stroke();
@@ -357,31 +622,44 @@
     g.fillStyle = th.ground; g.fillRect(-10, HZ, W + 20, H - HZ + 10);
     // дорога
     var half = 1.5 * LW, s0 = 0.1;
-    g.fillStyle = th.road || "#3b4541"; g.beginPath(); g.moveTo(W / 2 - half * s0, HZ); g.lineTo(W / 2 + half * s0, HZ); g.lineTo(W / 2 + half, H); g.lineTo(W / 2 - half, H); g.closePath(); g.fill();
-    g.strokeStyle = "#e9e9e9"; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - half * s0, HZ); g.lineTo(W / 2 - half, H); g.moveTo(W / 2 + half * s0, HZ); g.lineTo(W / 2 + half, H); g.stroke();
+    var Lp = [], Rp = [], ri; for (ri = 0; ri <= 26; ri++) { var ff = ri / 26, rs = 0.1 + 0.9 * ff, rcc = W / 2 + csh(rs); Lp.push([rcc - half * rs, HZ + (H - HZ) * ff]); Rp.push([rcc + half * rs, HZ + (H - HZ) * ff]); }
+    g.fillStyle = th.road || "#3b4541"; g.beginPath(); Lp.forEach(function (p2, j) { if (j) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); for (ri = 26; ri >= 0; ri--) g.lineTo(Rp[ri][0], Rp[ri][1]); g.closePath(); g.fill();
+    g.strokeStyle = "#e9e9e9"; g.lineWidth = 3; g.beginPath(); Lp.forEach(function (p2, j) { if (j) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); Rp.forEach(function (p2, j) { if (j) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); g.stroke();
     // розмітка
     g.fillStyle = "#e9e9e9";
     for (var b = 1; b < LANES; b++) for (var yy = -56 + off; yy < H + 60; yy += 56) {
-      var a = pr(yy), c = pr(yy + 30), xa = W / 2 + (b * LW - W / 2) * a.s, xc = W / 2 + (b * LW - W / 2) * c.s, wa = 2.5 * a.s, wc = 2.5 * c.s;
+      var a = pr(yy), c = pr(yy + 30), xa = W / 2 + (b * LW - W / 2) * a.s + csh(a.s), xc = W / 2 + (b * LW - W / 2) * c.s + csh(c.s), wa = 2.5 * a.s, wc = 2.5 * c.s;
       g.beginPath(); g.moveTo(xa - wa, a.sy); g.lineTo(xa + wa, a.sy); g.lineTo(xc + wc, c.sy); g.lineTo(xc - wc, c.sy); g.closePath(); g.fill();
     }
+    (objs || []).forEach(function (o) {
+      if (o.k !== "bridge") return;
+      var yt = Math.max(o.y - o.len, -50), yb = Math.min(o.y, H + 40); if (yb <= yt) return;
+      var pa = pr(yt), pc = pr(yb);
+      function qd(e0, e1, col) { var x00 = W / 2 + (e0 * LW - W / 2) * pa.s + csh(pa.s), x01 = W / 2 + (e1 * LW - W / 2) * pa.s + csh(pa.s), x10 = W / 2 + (e0 * LW - W / 2) * pc.s + csh(pc.s), x11 = W / 2 + (e1 * LW - W / 2) * pc.s + csh(pc.s); g.fillStyle = col; g.beginPath(); g.moveTo(x00, pa.sy); g.lineTo(x01, pa.sy); g.lineTo(x11, pc.sy); g.lineTo(x10, pc.sy); g.closePath(); g.fill(); }
+      qd(-0.05, 3.05, "#2f78a8"); qd(o.l, o.l + 2, "#8a6a40");
+      g.strokeStyle = "#5a4020"; g.lineWidth = 1.5;
+      for (var by4 = o.y; by4 > o.y - o.len; by4 -= 44) { if (by4 < -50 || by4 > H + 40) continue; var pp = pr(by4), xl = W / 2 + (o.l * LW - W / 2) * pp.s + csh(pp.s), xr = W / 2 + ((o.l + 2) * LW - W / 2) * pp.s + csh(pp.s); g.beginPath(); g.moveTo(xl, pp.sy); g.lineTo(xr, pp.sy); g.stroke(); }
+      qd(o.l - 0.04, o.l, "#e0e0e0"); qd(o.l + 2, o.l + 2.04, "#e0e0e0");
+    });
+    var glowsDummy = 0;
     // дерева та предмети, від далеких до близьких
     var items = [];
     for (var ty = -50 + treeOff; ty < H + 80; ty += 140) { items.push({ y: ty, tree: -1 }); items.push({ y: ty + 70, tree: 1 }); }
-    (objs || []).forEach(function (o) { items.push({ y: o.y, o: o }); });
+    (objs || []).forEach(function (o) { if (o.k !== "bridge") items.push({ y: o.y, o: o }); });
     items.sort(function (p1, p2) { return p1.y - p2.y; });
     items.forEach(function (it) {
       var q = pr(it.y); if (it.y < -60) return;
       g.save();
       if (it.tree) {
-        g.translate(W / 2 + it.tree * 235 * q.s, q.sy); g.scale(q.s * 1.4, q.s * 1.4);
+        g.translate(W / 2 + it.tree * 235 * q.s + csh(q.s), q.sy); g.scale(q.s * 1.4, q.s * 1.4);
+        if (th.lamps) { g.fillStyle = "#3a3f44"; g.fillRect(-3, -96, 6, 96); g.fillRect(-12 * it.tree * -1, -98, 12, 4); g.fillStyle = "#ffe9a0"; g.beginPath(); g.arc(0, -98, 6, 0, 7); g.fill(); g.restore(); return; }
         g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.ellipse(0, 0, 26, 7, 0, 0, 7); g.fill();
         g.fillStyle = "#6b4423"; g.fillRect(-5, -34, 10, 34);
         g.fillStyle = th.ta; g.beginPath(); g.moveTo(0, -110); g.lineTo(28, -36); g.lineTo(-28, -36); g.closePath(); g.fill();
         g.fillStyle = th.tb; g.beginPath(); g.moveTo(0, -84); g.lineTo(32, -20); g.lineTo(-32, -20); g.closePath(); g.fill();
         if (th.cap) { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -110); g.lineTo(14, -80); g.lineTo(-14, -80); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, -84); g.lineTo(18, -52); g.lineTo(-18, -52); g.closePath(); g.fill(); }
       } else {
-        var o = it.o; g.translate(W / 2 + ((o.l + (o.l2 !== undefined ? 0.5 : 0)) * LW + LW / 2 - W / 2) * q.s, q.sy); g.scale(q.s * 1.15, q.s * 1.15); sprite(o.k, o.c, false);
+        var o = it.o; g.translate(W / 2 + ((o.l + (o.l2 !== undefined ? 0.5 : 0)) * LW + LW / 2 - W / 2) * q.s + csh(q.s), q.sy); g.scale(q.s * 1.15, q.s * 1.15); sprite(o.k, o.c, false, o);
       }
       g.restore();
     });
@@ -405,21 +683,58 @@
     if (th.confetti) { var cols = ["#F5B800", "#e23d5a", "#2d7dd2", "#1B7F5C"]; for (k2 = 0; k2 < 40; k2++) { g.fillStyle = cols[k2 % 4]; g.fillRect(((k2 * 71) + Math.sin(t / 20 + k2) * 16 + W) % W, (k2 * 47 + t * 1.8) % H, 4, 6); } }
     if (hit > 0) { g.fillStyle = "rgba(220,40,30," + (hit / 60) + ")"; g.fillRect(0, 0, W, H); }
   }
-  function draw() { if (view3d) { if (hit > 0 && run === false) hit = 0; draw3d(); } else draw2d(); drawBubble(); }
-  function pay(final) { var r = META.end("bus", { pts: Math.round((total * 10 + lvl * 40 + (final ? 300 : 0)) * DIFF.pick(0.7, 1, 1.4)), coins: coinsLv + 4 + Math.floor(lvl / 2) + (final ? 20 : 0), keep: !final }); lastR = r; coinsLv = 0; if (final) perkOn = false; return r; }
+  function laneStrip(l, y0, y1, col) {
+    g.fillStyle = col;
+    if (!view3d) { g.fillRect(l * LW, y0, LW, y1 - y0); return; }
+    var a = pr(y0), c = pr(y1), xa0 = W / 2 + (l * LW - W / 2) * a.s + csh(a.s), xa1 = W / 2 + ((l + 1) * LW - W / 2) * a.s + csh(a.s), xc0 = W / 2 + (l * LW - W / 2) * c.s + csh(c.s), xc1 = W / 2 + ((l + 1) * LW - W / 2) * c.s + csh(c.s);
+    g.beginPath(); g.moveTo(xa0, a.sy); g.lineTo(xa1, a.sy); g.lineTo(xc1, c.sy); g.lineTo(xc0, c.sy); g.closePath(); g.fill();
+  }
+  function drawExtra() {
+    var L = LEVELS[lvl], k, i;
+    if (!L) return;
+    for (i = 0; i < (objs || []).length; i++) { var bo = objs[i]; if (bo.k === "boss" && bo.sig > 0 && t % 12 < 8) laneStrip(bo.tl, H - 230, H - 30, "rgba(255,80,40,.28)"); }
+    if (L.wind && (wnd.w > 0 || wnd.p > 0)) {
+      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.beginPath();
+      for (k = 0; k < 16; k++) { var wy = (k * 47 + t * 9) % H, wx = (((k * 83 + t * wnd.d * 22) % W) + W) % W; g.moveTo(wx, wy); g.lineTo(wx + wnd.d * 36, wy + 3); }
+      g.stroke();
+      if (wnd.w > 0 && t % 10 < 6) { g.fillStyle = "rgba(255,255,255,.9)"; g.font = "bold 22px system-ui"; g.textAlign = "center"; g.fillText(wnd.d > 0 ? "ВІТЕР ▶▶" : "◀◀ ВІТЕР", W / 2, 96); }
+    }
+    var bars = [["turbo", turbo, 130, "#e8590c", "ТУРБО"], ["mag", mag, 360, "#7b3fb0", "МАГНІТ"], ["clk", clk, 360, "#2a8fa8", "ЧАС"]], by0 = 74;
+    bars.forEach(function (b) { if (b[1] > 0) { g.fillStyle = "rgba(0,0,0,.45)"; rr(8, by0, 86, 16, 6); g.fill(); g.fillStyle = b[3]; rr(8, by0, 86 * b[1] / b[2], 16, 6); g.fill(); g.fillStyle = "#fff"; g.font = "bold 10px system-ui"; g.textAlign = "left"; g.fillText(b[4], 13, by0 + 12); by0 += 20; } });
+    if (mission) { g.fillStyle = "rgba(31,95,174,.9)"; rr(W - 160, 74, 152, 22, 8); g.fill(); g.fillStyle = "#fff"; g.font = "bold 12px system-ui"; g.textAlign = "left"; g.fillText("Місія: " + mission.got + "/3 без ударів", W - 152, 90); }
+    var th = THEMES[L.th] || THEMES.day;
+    if (th.lamps) {
+      var gl = [];
+      for (var ty = -50 + treeOff; ty < H + 80; ty += 140) gl.push([ty, -1], [ty + 70, 1]);
+      gl.forEach(function (e, j) {
+        var sx, sy, r;
+        if (view3d) { var q = pr(e[0]); sx = W / 2 + e[1] * 235 * q.s + csh(q.s); sy = q.sy - 96 * q.s * 1.4; r = 30 * q.s * 1.4 + 6; }
+        else { sx = e[1] < 0 ? 10 : W - 10; sy = e[0]; r = 30; }
+        var gr = g.createRadialGradient(sx, sy, 1, sx, sy, r); gr.addColorStop(0, "rgba(255,236,170,.85)"); gr.addColorStop(1, "rgba(255,236,170,0)"); g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill();
+        g.fillStyle = "#fff"; for (var m = 0; m < 3; m++) { var an = t / (7 + m) + j * 2 + m * 2.1; g.beginPath(); g.arc(sx + Math.cos(an) * r * 0.5, sy + Math.sin(an * 1.3) * r * 0.35, 1.4 + r / 40, 0, 7); g.fill(); }
+      });
+    }
+  }
+  function draw() { if (view3d) { if (hit > 0 && run === false) hit = 0; draw3d(); } else draw2d(); drawExtra(); drawBubble(); }
+  function pay(final) {
+    var c = replay ? Math.min(coinsLv, 5) + 1 : coinsLv + 4 + Math.floor(lvl / 2) + (final ? 20 : 0); c = Math.min(60, c);
+    var r = META.end("bus", { pts: Math.round((total * 10 + lvl * 40 + (final ? 300 : 0)) * DIFF.pick(0.7, 1, 1.4)), coins: c, keep: !final }); lastR = r; coinsLv = 0; if (final) perkOn = false; return r;
+  }
+  function calcStars() { var n = 1; if (hitsLv <= 1) n = 2; if (hitsLv === 0 && (bonusLv >= 2 || coinsLv >= 10)) n = 3; return n; }
+  function starTxt(n) { return "★★★".slice(0, n) + "☆☆☆".slice(0, 3 - n); }
   function done() {
-    run = false; engineOff(); pay(lvl + 1 >= LEVELS.length); if (lvl + 1 < LEVELS.length) SFX.level(); else SFX.win(); draw();
+    run = false; engineOff(); var st = calcStars(); if (!stars[lvl] || stars[lvl] < st) stars[lvl] = st; maxU = Math.max(maxU, Math.min(LEVELS.length - 1, lvl + 1)); saveStars(); pay(lvl + 1 >= LEVELS.length); if (lvl + 1 < LEVELS.length) SFX.level(); else SFX.win(); draw();
     if (total > best) best = total;
     if (lvl + 1 < LEVELS.length) {
       saved = Math.max(saved, lvl + 1); save();
       var w = LEVELS[lvl + 1].who === "S" ? "A" : "S";
-      $("lvl").textContent = "Рівень " + (lvl + 1) + " пройдено";
+      $("lvl").textContent = "Рівень " + (lvl + 1) + " пройдено · " + starTxt(st);
       say2(w, "Зупинка " + LEVELS[lvl].stop + " позаду, усі в автобусі! Їдемо далі: " + LEVELS[lvl + 1].stop + ".", "Молодець!", "Наступний рівень");
       $("go").dataset.next = "1"; $("go2").hidden = true;
     } else {
       saved = 0; save();
-      $("lvl").textContent = "Маршрут пройдено";
-      say2("S", "Приїхали до ліцею! Дякую за допомогу, ви справжній помічник водія. Усього учнів: " + total + ".", "Перемога!", "Грати ще раз");
+      $("lvl").textContent = "Маршрут пройдено · " + starTxt(st);
+      say2("S", "Приїхали до Кам’янця-Подільського! Дякую за допомогу, ви справжній помічник водія. Усього учнів: " + total + ".", "Перемога!", "Грати ще раз");
       $("go").dataset.next = "restart"; $("go2").hidden = true;
     }
   }
@@ -443,6 +758,26 @@
   $("vw").onclick = function () { view3d = !view3d; try { localStorage.setItem("bus.game.view", view3d ? "3d" : "2d"); } catch (e) {} btns(); draw(); };
   $("snd").onclick = function () { muted = !muted; try { localStorage.setItem("bus.game.mute", muted ? "1" : "0"); } catch (e) {} btns(); if (muted) engineOff(); else { ac(); if (run) engineOn(); SFX.kid(); } };
   btns();
+  var SERIES = [[0, 10, "Класична серія"], [10, 15, "Маршрут майстра"], [15, 99, "Подільська мандрівка"]], mapWas = false;
+  function renderMap() {
+    var box = $("mapbox"); box.innerHTML = "";
+    SERIES.forEach(function (sr) {
+      if (sr[0] >= LEVELS.length) return;
+      var h = document.createElement("h3"); h.textContent = sr[2]; box.appendChild(h);
+      var gr = document.createElement("div"); gr.className = "mg5"; box.appendChild(gr);
+      for (var i = sr[0]; i < Math.min(sr[1], LEVELS.length); i++) (function (i) {
+        var b = document.createElement("button"), un = i <= maxU; b.type = "button"; b.disabled = !un; b.title = LEVELS[i].stop;
+        if (i === lvl) b.className = "cur";
+        b.innerHTML = (un ? (i + 1) : "🔒") + "<small>" + (un ? starTxt(stars[i] || 0) : "") + "</small>";
+        b.setAttribute("aria-label", "Рівень " + (i + 1) + ", " + LEVELS[i].stop + (un ? ", зірок " + (stars[i] || 0) : ", закрито"));
+        b.onclick = function () { $("map").hidden = true; mapWas = false; engineOff(); $("go").dataset.next = ""; intro(i); };
+        gr.appendChild(b);
+      })(i);
+    });
+  }
+  function openMap() { mapWas = !!run; if (run) { run = false; engineOff(); } renderMap(); $("map").hidden = false; }
+  function closeMap() { $("map").hidden = true; if (mapWas) { mapWas = false; run = true; engineOn(); requestAnimationFrame(frame); } }
+  $("mp").onclick = openMap; $("mapx").onclick = closeMap;
   DIFF.mount($("ov"), $("go"));
   DIFF.on(function () { applyDiff(); if (!run && !$("ov").hidden && !$("go").dataset.next) intro(lvl); });
   $("bl").onclick = function () { move(-1); }; $("br").onclick = function () { move(1); };
@@ -454,7 +789,7 @@
   total = 0; lives = startLives();
   var startLvl = saved > 0 && saved < LEVELS.length ? saved : 0;
   intro(startLvl);
-  window.__g = { go: function (n) { intro(n); }, state: function () { return { lvl: lvl, lives: lives, kids: kids, total: total, run: run, n: objs.length }; }, cheat: function () { kids = LEVELS[lvl].goal - 1; }, lives: function (n) { lives = n; } };
+  window.__g = { snap: function () { return { lane: lane, by: H - 80, lvl: lvl, run: run, lives: lives, kids: kids, goal: LEVELS[lvl].goal, turbo: turbo, bub: bubble && bubble.t, objs: objs.map(function (o) { return { k: o.k, l: o.l, l2: o.l2, y: o.y, len: o.len, fx: o.fx, dx: o.dx, ph: o.k === "rail" ? railPh(o) : undefined, landed: o.landed, c: o.c, sig: o.sig, tl: o.tl, up: o.up }; }) }; }, move: move, stars: function () { return stars; }, maxU: function () { return maxU; }, n: function () { return LEVELS.length; }, go: function (n) { $("go").dataset.next = ""; intro(n); }, state: function () { return { lvl: lvl, lives: lives, kids: kids, total: total, run: run, n: objs.length }; }, cheat: function () { kids = LEVELS[lvl].goal - 1; }, lives: function (n) { lives = n; } };
 })();
 </script>
 </body>
