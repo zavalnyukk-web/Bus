@@ -303,6 +303,10 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
       <button id="tab-am" aria-pressed="true">Ранок</button>
       <button id="tab-pm" aria-pressed="false">Після уроків</button>
     </div>
+    <div class="seg" id="varseg" role="group" aria-label="Дорога до Вілії" title="Дорога до Вілії">
+      <button id="var-z" aria-pressed="true">До Вілії через Загреблю</button>
+      <button id="var-r" aria-pressed="false">До Вілії через Заріччя</button>
+    </div>
     <section class="card listcard"><ul class="list" id="list"></ul></section>
     <section class="card funcard" id="fun" hidden aria-label="Цікавинка дня">
       <h2>Цікавинка дня</h2>
@@ -427,12 +431,15 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
   try { cache = JSON.parse(localStorage.getItem(CKEY) || "{}"); } catch (e) { cache = {}; }
   function saveCache() { try { localStorage.setItem(CKEY, JSON.stringify(cache)); } catch (e) {} }
   var SERVERS = ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"];
+  var ZAHR = [50.180352, 26.293865], KARP = [50.183556, 26.309962];
+  var VAR = store("bus.var") === "r" ? "r" : "z";
   function fetchLeg(a, b) {
-    var k = a + ">" + b, rk = b + ">" + a;
+    var via = VAR === "z" && (a === "V" || b === "V") ? (b === "V" ? [KARP, ZAHR] : [ZAHR, KARP]) : null, sfx = via ? "@z2" : "";
+    var k = a + ">" + b + sfx, rk = b + ">" + a + sfx;
     if (cache[k]) return Promise.resolve(cache[k]);
     if (cache[rk]) return Promise.resolve(cache[rk].slice().reverse());
     var A = STOPS[a].ll, B = STOPS[b].ll;
-    var path = A[1] + "," + A[0] + ";" + B[1] + "," + B[0] + "?overview=full&geometries=geojson";
+    var path = A[1] + "," + A[0] + ";" + (via ? via.map(function (v) { return v[1] + "," + v[0] + ";"; }).join("") : "") + B[1] + "," + B[0] + "?overview=full&geometries=geojson";
     function tryServer(i) {
       if (i >= SERVERS.length) return Promise.resolve(null);
       return fetch(SERVERS[i] + path).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
@@ -867,6 +874,15 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
 
   $("tab-am").onclick = function () { st.key = "am"; demoT = null; drawRoute(); refresh(); if (DEMO) startDemoRestart(); };
   $("tab-pm").onclick = function () { st.key = "pm"; demoT = null; drawRoute(); refresh(); if (DEMO) startDemoRestart(); };
+  function setVar(v) {
+    VAR = v; store("bus.var", v);
+    $("var-z").setAttribute("aria-pressed", String(v === "z")); $("var-r").setAttribute("aria-pressed", String(v === "r"));
+    legsData.am = legsData.pm = null; routed.am = routed.pm = false;
+    loadKey(st.key).then(function () { drawRoute(); refresh(); return loadKey(st.key === "am" ? "pm" : "am"); }).then(function () { refresh(); });
+  }
+  $("var-z").onclick = function () { if (VAR !== "z") setVar("z"); };
+  $("var-r").onclick = function () { if (VAR !== "r") setVar("r"); };
+  $("var-z").setAttribute("aria-pressed", String(VAR === "z")); $("var-r").setAttribute("aria-pressed", String(VAR === "r"));
   function startDemoRestart() { demoT = toMin(SCHED[st.key][0][1]) + DEMO_LATE; }
 
   drawList(); refresh();
