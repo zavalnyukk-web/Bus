@@ -168,6 +168,10 @@ li:last-child .row .m::before { bottom:50%; }
 .rbar input { width:100%; accent-color:var(--green); }
 .rmsg { margin:0; font-size:13px; color:#B4560A; }
 .rlist { margin:0; padding:0; list-style:none; display:grid; }
+.rlist li { display:flex; align-items:stretch; }
+.rlist li button { flex:1; width:auto; min-width:0; }
+.rlist a.dl { flex:none; width:52px; display:flex; align-items:center; justify-content:center; border-top:1px solid var(--line); color:var(--green); text-decoration:none; font-size:19px; }
+.rdl { display:inline-flex; align-items:center; gap:6px; margin:6px 0 2px; padding:8px 14px; font:inherit; font-weight:700; font-size:14px; color:var(--green); border:1.5px solid var(--green); border-radius:999px; text-decoration:none; }
 .rlist button { width:100%; text-align:left; font:inherit; font-size:14px; color:var(--ink); background:transparent; border:0; border-top:1px solid var(--line); padding:10px 4px; cursor:pointer; display:flex; gap:10px; }
 .rlist button .n { color:var(--muted); width:22px; flex:none; font-variant-numeric:tabular-nums; }
 .rlist button[aria-current="true"] { font-weight:700; color:var(--green); }
@@ -362,6 +366,7 @@ body.playing .ibtn.main { animation:rpulse 1.6s ease-in-out infinite; }
         <button type="button" class="ibtn main" id="rplay" aria-label="Грати"><svg viewBox="0 0 24 24" id="rplayicon"><path d="M8 5v14l11-7z"/></svg></button>
         <button type="button" class="ibtn" id="rnext" aria-label="Наступний"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg></button>
       </div>
+      <div style="text-align:center"><a class="rdl" id="rdl" href="#" download>⬇ Завантажити цю пісню</a></div>
       <p class="rmsg" id="rmsg" hidden></p>
       <details class="rpl"><summary>Усі пісні</summary><ul class="rlist" id="rlist"></ul></details>
     </section>
@@ -1095,9 +1100,11 @@ tick();setInterval(tick,1000)})();
   function mmss(s) { if (!isFinite(s)) return "0:00"; s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   function msg(t) { var m = $("rmsg"); m.hidden = !t; m.textContent = t || ""; }
   function markList() { var bs = $("rlist").querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-current", i === idx ? "true" : "false"); }
+  function dlName(t) { var m = /\.[A-Za-z0-9]{2,4}$/.exec(t.src); return (t.artist ? t.artist + " - " : "") + t.title.replace(/[\\/:*?"<>|]+/g, "") + (m ? m[0] : ".mp3"); }
   function setMeta() {
     var t = tracks[idx];
     $("rtitle").textContent = t.title; $("rartist").textContent = t.artist || "";
+    var dl = $("rdl"); dl.onclick = function () { try { if (window.trackPlay) trackPlay("dl" + (idx + 1)); } catch (e) {} }; dl.href = encodeURI(t.src); dl.setAttribute("download", dlName(t));
     $("mt1").textContent = t.title; $("mt2").textContent = window.RADIO_NAME || "Радіо";
     markList();
     if ("mediaSession" in navigator) {
@@ -1120,7 +1127,8 @@ tick();setInterval(tick,1000)})();
     b.type = "button"; b.innerHTML = '<span class="n"></span><span class="t"></span>';
     b.children[0].textContent = i + 1; b.children[1].textContent = t.title;
     b.onclick = function () { load(i, true); };
-    li.appendChild(b); $("rlist").appendChild(li);
+    var a = document.createElement("a"); a.className = "dl"; a.href = encodeURI(t.src); a.setAttribute("download", dlName(t)); a.onclick = function () { try { if (window.trackPlay) trackPlay("dl" + (i + 1)); } catch (e) {} }; a.setAttribute("aria-label", "Завантажити «" + t.title + "»"); a.title = "Завантажити"; a.textContent = "⬇";
+    li.appendChild(b); li.appendChild(a); $("rlist").appendChild(li);
   });
   $("rplay").onclick = function () { if (audio.paused) audio.play().catch(function () { msg("Не вдалося запустити. Спробуйте ще раз."); }); else audio.pause(); };
   $("rnext").onclick = function () { next(1); };
