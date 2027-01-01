@@ -19,4 +19,12 @@ window.TRACKS = [
   { title: "Ровер, ровер", artist: "zavalnyuk", src: "music/Ровер, ровер.mp3" },
   { title: "Рок-н-рольний автобус", artist: "zavalnyuk", src: "music/Рок-н-рольний автобус.mp3" },
   { title: "Усі різні!", artist: "zavalnyuk", src: "music/Усі різні!.mp3" },
+  { title: "Між вчора і завтра", artist: "zavalnyuk", src: "music/Між вчора і завтра.mp3" },
+  { title: "На повній", artist: "zavalnyuk", src: "music/На повній.mp3" },
+  { title: "Ой, заграймо", artist: "zavalnyuk", src: "music/Ой, заграймо.mp3" },
+  { title: "Планета божевільних", artist: "zavalnyuk", src: "music/ПЛАНЕТА БОЖЕВІЛЬНИХ.mp3" },
+  { title: "Сонце в душі", artist: "zavalnyuk", src: "music/Сонце в душі.mp3" },
+  { title: "У декілька разів", artist: "zavalnyuk", src: "music/У декілька разів.mp3" },
+  { title: "Це життя", artist: "zavalnyuk", src: "music/Це життя.mp3" },
+  { title: "Я стану силою", artist: "zavalnyuk", src: "music/Я стану силою.mp3" },
 ];
